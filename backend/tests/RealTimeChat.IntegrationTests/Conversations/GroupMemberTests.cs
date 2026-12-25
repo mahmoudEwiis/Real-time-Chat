@@ -14,8 +14,10 @@ public class GroupMemberTests(DatabaseApiFactory factory)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [Fact]
-    public async Task New_member_reads_the_history_and_receives_what_follows()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task New_member_receives_what_follows_and_the_history_if_shared(bool shareHistory)
     {
         using var sara = await SignedInClient.CreateAsync(factory);
         using var omar = await SignedInClient.CreateAsync(factory);
@@ -27,7 +29,10 @@ public class GroupMemberTests(DatabaseApiFactory factory)
         var monaId = await GetIdAsync(mona);
 
         // Omar is a member already, which does not matter.
-        using var added = await TryAddAsync(sara, group.Id, monaId, await GetIdAsync(omar), monaId);
+        using var added = await sara.Http.PostAsJsonAsync(
+            $"/api/groups/{group.Id}/members",
+            new AddMembersRequest([monaId, await GetIdAsync(omar), monaId], shareHistory),
+            Token);
 
         Assert.Equal(HttpStatusCode.NoContent, added.StatusCode);
         Assert.Equal(new ConversationAddedEvent(group.Id), await monaDevice.NextAddedAsync());
@@ -35,13 +40,33 @@ public class GroupMemberTests(DatabaseApiFactory factory)
         var forMona = Assert.Single((await ListAsync(mona)).Items);
         Assert.Equal(new GroupResponse("Friends", 3, MemberRole.Member), forMona.Group);
         Assert.Equal(0, forMona.UnreadCount);
-        var history = await mona.Http.GetFromJsonAsync<CursorPage<MessageResponse>>(
-            $"/api/conversations/{group.Id}/messages", Token);
-        Assert.Equal("Before", Assert.Single(history!.Items).Body);
+        string[] before = shareHistory ? ["Before"] : [];
+        Assert.Equal(before.SingleOrDefault(), forMona.LastMessage?.Body);
+        Assert.Equal(before, await ReadAsync(mona, group.Id, "messages"));
+        Assert.Equal(before, await ReadAsync(mona, group.Id, "messages/missed?after=0"));
+        // Omar was there before, so adding him again hides nothing.
+        Assert.Equal(["Before"], await ReadAsync(omar, group.Id, "messages"));
 
         await SendAsync(sara, group.Id, "After");
         Assert.Equal("After", (await monaDevice.NextMessageAsync()).Body);
         Assert.Equal(1, Assert.Single((await ListAsync(mona)).Items).UnreadCount);
+        Assert.Equal(["After", .. before], await ReadAsync(mona, group.Id, "messages"));
+    }
+
+    [Fact]
+    public async Task History_is_only_shared_on_request()
+    {
+        using var sara = await SignedInClient.CreateAsync(factory);
+        using var omar = await SignedInClient.CreateAsync(factory);
+        using var mona = await SignedInClient.CreateAsync(factory);
+        var group = await CreateGroupAsync(sara, "Friends", omar);
+        await SendAsync(sara, group.Id, "Before");
+
+        using var added = await sara.Http.PostAsJsonAsync(
+            $"/api/groups/{group.Id}/members", new { memberIds = new[] { await GetIdAsync(mona) } }, Token);
+
+        Assert.Equal(HttpStatusCode.NoContent, added.StatusCode);
+        Assert.Empty(await ReadAsync(mona, group.Id, "messages"));
     }
 
     [Fact]
@@ -141,8 +166,12 @@ public class GroupMemberTests(DatabaseApiFactory factory)
         Assert.Equal(3, (await ListMembersAsync(sara, group.Id)).Count);
     }
 
+    private static async Task<IEnumerable<string>> ReadAsync(SignedInClient client, Guid groupId, string path) =>
+        (await client.Http.GetFromJsonAsync<CursorPage<MessageResponse>>(
+            $"/api/conversations/{groupId}/{path}", Token))!.Items.Select(message => message.Body);
+
     private static Task<HttpResponseMessage> TryAddAsync(SignedInClient client, Guid groupId, params Guid[] memberIds) =>
-        client.Http.PostAsJsonAsync($"/api/groups/{groupId}/members", new AddMembersRequest(memberIds), Token);
+        client.Http.PostAsJsonAsync($"/api/groups/{groupId}/members", new AddMembersRequest(memberIds, ShareHistory: true), Token);
 
     private static Task<HttpResponseMessage> TryRemoveAsync(SignedInClient client, Guid groupId, Guid memberId) =>
         client.Http.DeleteAsync($"/api/groups/{groupId}/members/{memberId}", Token);

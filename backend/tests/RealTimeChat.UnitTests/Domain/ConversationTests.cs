@@ -42,16 +42,19 @@ public class ConversationTests
         Assert.Throws<ArgumentException>(() => Conversation.StartGroup(
             "Friends", _sara, [.. Enumerable.Range(0, Conversation.GroupMaxMembers).Select(_ => Guid.NewGuid())], Now));
 
-    [Fact]
-    public void New_members_have_nothing_to_catch_up_on()
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public void New_members_have_nothing_to_catch_up_on(bool shareHistory, long hiddenUpTo)
     {
         var group = Conversation.StartGroup("Friends", _sara, [], Now);
         group.Post(_sara, Guid.NewGuid(), "Hello", Now);
 
-        group.AddMembers([_omar], Now.AddDays(1));
+        group.AddMembers([_omar], shareHistory, Now.AddDays(1));
 
         var omar = group.Members.Single(member => member.UserId == _omar);
         Assert.Equal((MemberRole.Member, 1, 1), (omar.Role, omar.DeliveredNumber, omar.ReadNumber));
+        Assert.Equal(hiddenUpTo, omar.HiddenUpToNumber);
         Assert.Equal(Now.AddDays(1), omar.JoinedAt);
     }
 

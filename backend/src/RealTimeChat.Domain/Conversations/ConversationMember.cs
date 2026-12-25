@@ -28,6 +28,9 @@ public sealed class ConversationMember
 
     public DateTimeOffset JoinedAt { get; private set; }
 
+    /// <summary>Messages up to this number were written before the user joined, and are not shown to them.</summary>
+    public long HiddenUpToNumber { get; private set; }
+
     /// <summary>Every message up to this number has reached one of the user's devices.</summary>
     public long DeliveredNumber { get; private set; }
 
@@ -43,6 +46,16 @@ public sealed class ConversationMember
         }
 
         Role = role;
+    }
+
+    /// <summary>
+    /// Counts what was written before the user joined as read, so they do not start with a long list
+    /// of unread messages, and hides it unless the history is shared.
+    /// </summary>
+    internal void SkipHistory(long lastMessageNumber, bool shareHistory)
+    {
+        (DeliveredNumber, ReadNumber) = (lastMessageNumber, lastMessageNumber);
+        HiddenUpToNumber = shareHistory ? 0 : lastMessageNumber;
     }
 
     /// <summary>

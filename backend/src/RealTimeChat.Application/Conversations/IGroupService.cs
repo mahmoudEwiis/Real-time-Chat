@@ -33,7 +33,7 @@ public interface IGroupService
         ChangeRoleRequest request,
         CancellationToken cancellationToken);
 
-    /// <summary>New members can read the whole history, but nothing of it is unread for them.</summary>
+    /// <summary>The request decides whether new members can read the history. None of it is unread for them.</summary>
     Task<Result> AddMembersAsync(
         Guid userId,
         Guid groupId,

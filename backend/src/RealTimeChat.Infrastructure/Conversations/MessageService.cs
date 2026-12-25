@@ -88,12 +88,13 @@ internal sealed class MessageService(
         ListMessagesRequest request,
         CancellationToken cancellationToken)
     {
-        if (!await IsMemberAsync(userId, conversationId, cancellationToken))
+        if (await FindHiddenUpToAsync(userId, conversationId, cancellationToken) is not { } hiddenUpTo)
         {
             return ConversationErrors.NotFound;
         }
 
-        var messages = dbContext.Messages.Where(message => message.ConversationId == conversationId);
+        var messages = dbContext.Messages.Where(message =>
+            message.ConversationId == conversationId && message.Number > hiddenUpTo);
         if (request.Cursor is { } oldestNumber)
         {
             messages = messages.Where(message => message.Number < oldestNumber);
@@ -109,14 +110,16 @@ internal sealed class MessageService(
         ListMissedMessagesRequest request,
         CancellationToken cancellationToken)
     {
-        if (!await IsMemberAsync(userId, conversationId, cancellationToken))
+        if (await FindHiddenUpToAsync(userId, conversationId, cancellationToken) is not { } hiddenUpTo)
         {
             return ConversationErrors.NotFound;
         }
 
         return await ToPageAsync(
             dbContext.Messages
-                .Where(message => message.ConversationId == conversationId && message.Number > request.After)
+                .Where(message => message.ConversationId == conversationId
+                    && message.Number > hiddenUpTo
+                    && message.Number > request.After)
                 .OrderBy(message => message.Number),
             request.Limit,
             cancellationToken);
@@ -142,9 +145,13 @@ internal sealed class MessageService(
         return new CursorPage<MessageResponse>(items, items[^1].Number.ToString(CultureInfo.InvariantCulture));
     }
 
-    private Task<bool> IsMemberAsync(Guid userId, Guid conversationId, CancellationToken cancellationToken) =>
-        dbContext.Conversations.AnyAsync(
-            conversation => conversation.Id == conversationId
-                && conversation.Members.Any(member => member.UserId == userId),
-            cancellationToken);
+    /// <summary>Returns up to which number messages are hidden from the user, or null if they are not a member.</summary>
+    private Task<long?> FindHiddenUpToAsync(
+        Guid userId,
+        Guid conversationId,
+        CancellationToken cancellationToken) =>
+        dbContext.Set<ConversationMember>()
+            .Where(member => member.ConversationId == conversationId && member.UserId == userId)
+            .Select(member => (long?)member.HiddenUpToNumber)
+            .SingleOrDefaultAsync(cancellationToken);
 }

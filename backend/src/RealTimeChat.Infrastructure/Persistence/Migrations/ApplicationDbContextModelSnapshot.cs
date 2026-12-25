@@ -293,6 +293,10 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("delivered_number");
 
+                    b.Property<long>("HiddenUpToNumber")
+                        .HasColumnType("bigint")
+                        .HasColumnName("hidden_up_to_number");
+
                     b.Property<DateTimeOffset>("JoinedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("joined_at");

@@ -148,7 +148,11 @@ internal sealed class ConversationService(
                     .First()),
             dbContext.Messages
                 .Where(message => message.ConversationId == conversation.Id
-                    && message.Number == conversation.LastMessageNumber)
+                    && message.Number == conversation.LastMessageNumber
+                    && message.Number > conversation.Members
+                        .Where(member => member.UserId == userId)
+                        .Select(member => member.HiddenUpToNumber)
+                        .First())
                 .Select(MessageMappings.ToResponse)
                 .FirstOrDefault(),
             conversation.LastActivityAt));

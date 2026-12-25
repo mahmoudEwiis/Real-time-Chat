@@ -111,11 +111,8 @@ public sealed class Conversation : Entity
         Name = name;
     }
 
-    /// <summary>
-    /// The caller checks that they are not members yet, and that there is room. What was written
-    /// before counts as read, so new members do not start with a long list of unread messages.
-    /// </summary>
-    public void AddMembers(IReadOnlyCollection<Guid> userIds, DateTimeOffset now)
+    /// <summary>The caller checks that they are not members yet, and that there is room.</summary>
+    public void AddMembers(IReadOnlyCollection<Guid> userIds, bool shareHistory, DateTimeOffset now)
     {
         if (Name is null || _members.Count + userIds.Count > GroupMaxMembers)
         {
@@ -124,7 +121,7 @@ public sealed class Conversation : Entity
 
         foreach (var userId in userIds)
         {
-            Add(userId, MemberRole.Member, now).Acknowledge(LastMessageNumber, LastMessageNumber, LastMessageNumber);
+            Add(userId, MemberRole.Member, now).SkipHistory(LastMessageNumber, shareHistory);
         }
     }
 

@@ -156,7 +156,7 @@ internal sealed class GroupService(
             return UserErrors.NotFound;
         }
 
-        group.AddMembers(newIds, timeProvider.GetUtcNow());
+        group.AddMembers(newIds, request.ShareHistory, timeProvider.GetUtcNow());
         await SaveAsync(group, transaction, cancellationToken);
         await notifier.ConversationAddedAsync(newIds, new ConversationAddedEvent(groupId));
 
