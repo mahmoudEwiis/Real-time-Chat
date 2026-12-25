@@ -1,0 +1,46 @@
+<app-dialog [heading]="heading()">
+  <form class="grid gap-3" novalidate (submit)="$event.preventDefault(); send()">
+    <p role="status">{{ sent() ? t('reports.sent') : explanation() }}</p>
+    @if (!sent()) {
+      <fieldset [attr.aria-describedby]="missing() ? 'report-reason-missing' : null" #reasonList>
+        <legend class="mb-1 font-medium">{{ t('reports.reason') }}</legend>
+        @for (option of reasons; track option.value) {
+          <label class="flex min-h-11 cursor-pointer items-center gap-3">
+            <input
+              type="radio"
+              name="report-reason"
+              class="size-5 shrink-0"
+              [value]="option.value"
+              [checked]="reason() === option.value"
+              (change)="choose(option.value)"
+            />
+            {{ t(option.label) }}
+          </label>
+        }
+        <p id="report-reason-missing" class="min-h-5 text-sm text-danger">
+          @if (missing()) {
+            <span aria-hidden="true">&#9888;&#xFE0E; </span>{{ t('reports.reason_missing') }}
+          }
+        </p>
+      </fieldset>
+      <label class="grid gap-1 text-sm font-medium">
+        {{ t('reports.details') }}
+        <textarea
+          class="field-sizing-content max-h-40 min-h-20 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 py-2 text-base font-normal"
+          dir="auto"
+          [attr.maxlength]="maxLength"
+          [value]="details()"
+          #text
+          (input)="details.set(text.value)"
+        ></textarea>
+      </label>
+      <app-error-message [error]="error()" />
+      <button type="submit" class="button-primary" [disabled]="busy()">
+        {{ t(busy() ? 'reports.sending' : 'reports.send') }}
+      </button>
+    }
+    <button type="button" class="button-secondary" #close (click)="dialog().close()">
+      {{ t(sent() ? 'reports.close' : 'reports.cancel') }}
+    </button>
+  </form>
+</app-dialog>

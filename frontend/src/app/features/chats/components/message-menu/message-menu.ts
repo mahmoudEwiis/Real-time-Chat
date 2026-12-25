@@ -29,11 +29,12 @@ const COPIED_DELAY = 800;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MessageMenu extends MessagePopup {
-  /** Without this, the user can only copy and delete. */
+  /** Without this, the user cannot reply or edit. */
   readonly canWrite = input(true);
   readonly reply = output<Message>();
   readonly edit = output<Message>();
   readonly remove = output<Message>();
+  readonly report = output<Message>();
 
   private readonly user = inject(AuthStore).user;
   private timer: ReturnType<typeof setTimeout> | undefined;

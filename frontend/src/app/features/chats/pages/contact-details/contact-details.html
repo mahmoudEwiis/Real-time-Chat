@@ -34,18 +34,28 @@
         <p dir="auto" class="mb-6 whitespace-pre-line wrap-anywhere">{{ partner.bio }}</p>
       }
 
-      @if (conversation.isPartnerBlocked) {
-        <app-blocked-notice [userId]="partner.id" (unblocked)="onBlockChanged()" />
-      } @else {
+      <div class="flex flex-wrap items-center gap-3">
+        @if (conversation.isPartnerBlocked) {
+          <app-blocked-notice [userId]="partner.id" (unblocked)="onBlockChanged()" />
+        } @else {
+          <button
+            type="button"
+            class="button-secondary flex items-center gap-2 text-danger hover:border-danger hover:text-danger"
+            (click)="blocking.ask()"
+          >
+            <app-icon name="block" />{{ t('blocks.block') }}
+          </button>
+        }
         <button
           type="button"
           class="button-secondary flex items-center gap-2 text-danger hover:border-danger hover:text-danger"
-          (click)="blocking.ask()"
+          (click)="reporting.ask({ kind: 'user', id: partner.id, name: partner.displayName })"
         >
-          <app-icon name="block" />{{ t('blocks.block') }}
+          <app-icon name="report" />{{ t('reports.report') }}
         </button>
-      }
+      </div>
       <app-block-dialog [user]="partner" (blocked)="onBlockChanged()" #blocking />
+      <app-report-dialog #reporting />
     }
   }
 </section>

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using RealTimeChat.Domain.Authentication;
 using RealTimeChat.Domain.Conversations;
+using RealTimeChat.Domain.Reports;
 using RealTimeChat.Domain.Users;
 using RealTimeChat.Infrastructure.Identity;
 
@@ -20,6 +21,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<Message> Messages => Set<Message>();
 
     public DbSet<Attachment> Attachments => Set<Attachment>();
+
+    public DbSet<Report> Reports => Set<Report>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

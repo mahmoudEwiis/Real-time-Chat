@@ -43,7 +43,7 @@
                     ? 'bubble-tail-start bg-surface'
                     : 'bg-surface'
               "
-              (contextmenu)="openMenu($event, message && hasActions(message) ? message : null)"
+              (contextmenu)="openMenu($event, message)"
             >
               <div class="min-w-0 flex-1">
                 <span
@@ -102,7 +102,7 @@
                   }
                 </div>
               </div>
-              @if (message && hasActions(message)) {
+              @if (message) {
                 <button
                   type="button"
                   class="message-menu-button message-reveal"
@@ -185,6 +185,7 @@
     (reply)="reply.emit($event)"
     (edit)="edit.emit($event)"
     (remove)="remove.emit($event)"
+    (report)="report.emit($event)"
     #menu
   />
   <app-reaction-picker [messages]="thread().shown()" (react)="thread().react($event)" #picker />

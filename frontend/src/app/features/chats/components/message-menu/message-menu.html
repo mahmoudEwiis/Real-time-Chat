@@ -58,6 +58,18 @@
       >
         <app-icon name="delete" />{{ t('deletion.delete') }}
       </button>
+    } @else {
+      <hr class="mx-2 my-1.5 border-line" aria-hidden="true" />
+      <button
+        type="button"
+        role="menuitem"
+        tabindex="-1"
+        class="menu-item text-danger"
+        (pointermove)="focusItem($event)"
+        (click)="choose(report, message)"
+      >
+        <app-icon name="report" />{{ t('reports.report') }}
+      </button>
     }
   }
 </div>

@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RealTimeChat.Application.Authentication;
 using RealTimeChat.Application.Conversations;
 using RealTimeChat.Application.Presence;
+using RealTimeChat.Application.Reports;
 using RealTimeChat.Application.Storage;
 using RealTimeChat.Application.Users;
 using RealTimeChat.Infrastructure.Authentication;
@@ -14,6 +15,7 @@ using RealTimeChat.Infrastructure.Identity;
 using RealTimeChat.Infrastructure.Persistence;
 using RealTimeChat.Infrastructure.Persistence.Interceptors;
 using RealTimeChat.Infrastructure.Presence;
+using RealTimeChat.Infrastructure.Reports;
 using RealTimeChat.Infrastructure.Storage;
 
 namespace RealTimeChat.Infrastructure;
@@ -64,6 +66,7 @@ public static class DependencyInjection
         services.AddHostedService<AttachmentCleanupWorker>();
         services.AddScoped<IReceiptService, ReceiptService>();
         services.AddScoped<ITypingService, TypingService>();
+        services.AddScoped<IReportService, ReportService>();
 
         services.AddOptions<PresenceOptions>()
             .BindConfiguration(PresenceOptions.SectionName)

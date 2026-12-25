@@ -210,6 +210,25 @@ describe('Messages', () => {
     );
   });
 
+  it('reports a message of somebody else', async () => {
+    await open([message(1, 'omar')]);
+
+    await choose(1, en['reports.report']);
+    await vi.waitFor(() =>
+      expect(page.querySelector('dialog[open]')?.textContent).toContain(en['reports.message']),
+    );
+    page.querySelector<HTMLInputElement>('dialog[open] [value=spam]')!.click();
+    button(en['reports.send'])!.click();
+
+    const request = await next('/api/reports/messages/message-1');
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({ reason: 'spam', details: '' });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() =>
+      expect(page.querySelector('dialog[open]')?.textContent).toContain(en['reports.sent']),
+    );
+  });
+
   it('replaces the composer while one person blocks the other', async () => {
     await open([message(2, 'sara'), message(1, 'omar')]);
     const footer = () => page.querySelector('app-conversation-page')!.textContent;
@@ -468,6 +487,8 @@ describe('Messages', () => {
       en['edits.edit'],
       en['deletion.delete'],
     ];
+    const others = [en['replies.reply'], en['message_menu.copy'], en['reports.report']];
+
     const keydown = (key: string) =>
       document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
 
@@ -476,7 +497,7 @@ describe('Messages', () => {
       expect(menuButton(3)).toBeNull();
 
       menuButton(1).click();
-      await vi.waitFor(() => expect(labels()).toEqual(own.slice(0, 2)));
+      await vi.waitFor(() => expect(labels()).toEqual(others));
       expect(menuButton(1).getAttribute('aria-expanded')).toBe('true');
       // A browser moves the focus before the click.
       menuButton(1).focus();
@@ -516,7 +537,7 @@ describe('Messages', () => {
 
       expect(rightClick('app-message-text a')).toBe(false);
       expect(rightClick('app-message-text')).toBe(true);
-      await vi.waitFor(() => expect(labels()).toEqual(own.slice(0, 2)));
+      await vi.waitFor(() => expect(labels()).toEqual(others));
     });
 
     it('copies the text', async () => {
@@ -536,7 +557,7 @@ describe('Messages', () => {
     it('closes when the message is deleted', async () => {
       await open([message(1, 'omar')]);
       menuButton(1).click();
-      await vi.waitFor(() => expect(labels()).toHaveLength(2));
+      await vi.waitFor(() => expect(labels()).toEqual(others));
 
       hub.send('MessageDeleted', deletedMessage(1, 'omar'));
 
@@ -801,7 +822,7 @@ describe('Messages', () => {
     it('are named in quotes, and cannot be copied as text', async () => {
       await open([message(1, 'omar', { body: '', attachments: [paper] })]);
       menuButton(1).click();
-      await vi.waitFor(() => expect(labels()).toEqual([en['replies.reply']]));
+      await vi.waitFor(() => expect(labels()).toEqual([en['replies.reply'], en['reports.report']]));
       items()[0].click();
 
       await vi.waitFor(() =>

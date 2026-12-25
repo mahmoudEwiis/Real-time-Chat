@@ -91,6 +91,7 @@
         (reply)="replyTo($event)"
         (edit)="edit($event)"
         (remove)="deletion.ask($event)"
+        (report)="reportMessage($event)"
         #list
       />
       @if (!list.atNewest()) {
@@ -111,6 +112,7 @@
       (deleted)="list.focusMessage($event.number)"
       #deletion
     />
+    <app-report-dialog />
     @if (thread().reactionError()) {
       <app-error-message class="px-3 pb-3" [error]="thread().reactionError()" />
     }

@@ -508,6 +508,63 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
                     b.ToTable("message_reactions", (string)null);
                 });
 
+            modelBuilder.Entity("RealTimeChat.Domain.Reports.Report", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("details");
+
+                    b.Property<string>("MessageBody")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("message_body");
+
+                    b.Property<Guid?>("MessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("message_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("ReportedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reported_at");
+
+                    b.Property<Guid>("ReportedUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reported_user_id");
+
+                    b.Property<Guid>("ReporterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reporter_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reports");
+
+                    b.HasIndex("ReportedUserId")
+                        .HasDatabaseName("ix_reports_reported_user_id");
+
+                    b.HasIndex("ReporterId", "MessageId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_reports_reporter_id_message_id")
+                        .HasFilter("message_id IS NOT NULL");
+
+                    b.HasIndex("ReporterId", "ReportedUserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_reports_reporter_id_reported_user_id")
+                        .HasFilter("message_id IS NULL");
+
+                    b.ToTable("reports", (string)null);
+                });
+
             modelBuilder.Entity("RealTimeChat.Domain.Users.UserBlock", b =>
                 {
                     b.Property<Guid>("BlockerId")
@@ -792,6 +849,23 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_message_reactions_users_user_id");
+                });
+
+            modelBuilder.Entity("RealTimeChat.Domain.Reports.Report", b =>
+                {
+                    b.HasOne("RealTimeChat.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReportedUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_reports_users_reported_user_id");
+
+                    b.HasOne("RealTimeChat.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReporterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_reports_users_reporter_id");
                 });
 
             modelBuilder.Entity("RealTimeChat.Domain.Users.UserBlock", b =>

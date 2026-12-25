@@ -109,6 +109,28 @@ describe('Contact details', () => {
     expect(document.activeElement?.id).toBe('contact-details');
   });
 
+  it('reports a person who is blocked', async () => {
+    await open(blocked);
+
+    buttons(en['reports.report'])[0].click();
+    await vi.waitFor(() =>
+      expect(page.querySelector('dialog[open] h1')?.textContent).toBe(
+        en['reports.user'].replace('{name}', 'Omar'),
+      ),
+    );
+    const ids = [...page.querySelectorAll('dialog')].map((item) =>
+      item.getAttribute('aria-labelledby'),
+    );
+    expect(new Set(ids).size).toBe(ids.length);
+    page.querySelector<HTMLInputElement>('dialog[open] [value=other]')!.click();
+    buttons(en['reports.send'])[0].click();
+
+    (await next('/api/reports/users/id-omar')).flush(null, done);
+    await vi.waitFor(() =>
+      expect(page.querySelector('dialog[open]')?.textContent).toContain(en['reports.sent']),
+    );
+  });
+
   it('unblocks a person', async () => {
     await open(blocked);
 

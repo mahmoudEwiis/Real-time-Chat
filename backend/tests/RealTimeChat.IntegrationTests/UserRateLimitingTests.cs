@@ -20,6 +20,7 @@ public class UserRateLimitingTests(DatabaseApiFactory factory)
     [InlineData("ConversationChangesPerMinute", "POST", "/api/groups/{0}/members")]
     [InlineData("AttachmentsPerMinute", "POST", "/api/attachments")]
     [InlineData("UploadsPerMinute", "PUT", "/api/users/me/avatar")]
+    [InlineData("ReportsPerMinute", "PUT", "/api/reports/users/{0}")]
     public async Task Each_user_has_their_own_limit(string limit, string method, string path)
     {
         await using var host = factory.WithWebHostBuilder(

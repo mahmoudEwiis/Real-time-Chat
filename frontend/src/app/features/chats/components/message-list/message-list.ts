@@ -107,6 +107,8 @@ export class MessageList implements OnInit, OnDestroy {
   readonly edit = output<Message>();
   /** The user wants to delete this message. */
   readonly remove = output<Message>();
+  /** The user wants to report this message. */
+  readonly report = output<Message>();
 
   private readonly i18n = inject(I18nService);
   private readonly user = inject(AuthStore).user;
@@ -184,11 +186,6 @@ export class MessageList implements OnInit, OnDestroy {
       ),
     ];
   });
-
-  /** Whether there is anything in the menu. */
-  protected hasActions(message: Message): boolean {
-    return this.canWrite() || message.body !== '' || message.senderId === this.user()?.id;
-  }
 
   /** A reply can lead to these, even if they were deleted. */
   protected readonly loadedNumbers = computed(

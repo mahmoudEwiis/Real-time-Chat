@@ -21,6 +21,7 @@ import { I18nService } from '../../../../core/i18n/services/i18n.service';
 import { Avatar } from '../../../../shared/components/avatar/avatar';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { Tooltip } from '../../../../shared/directives/tooltip';
+import { ReportDialog } from '../../../reports/components/report-dialog/report-dialog';
 import { BlockedNotice } from '../../../blocks/components/blocked-notice/blocked-notice';
 import { Composer } from '../../components/composer/composer';
 import { DeleteMessageDialog } from '../../components/delete-message-dialog/delete-message-dialog';
@@ -44,6 +45,7 @@ import { TypingStore } from '../../stores/typing.store';
     Icon,
     MessageList,
     PresenceText,
+    ReportDialog,
     RouterLink,
     RouterOutlet,
     Tooltip,
@@ -63,6 +65,7 @@ export class ConversationPage {
   private readonly threads = inject(ThreadStore);
   private readonly list = viewChild(MessageList);
   private readonly composer = viewChild(Composer);
+  private readonly reporting = viewChild(ReportDialog);
   protected readonly dragging = signal(false);
   protected readonly typing = inject(TypingStore);
   protected readonly removed = computed(() => this.conversations.isRemoved(this.id()));
@@ -141,6 +144,10 @@ export class ConversationPage {
   protected edit(message: Message): void {
     this.thread().startEdit(message);
     this.composer()?.focus();
+  }
+
+  protected reportMessage({ id, senderName }: Message): void {
+    this.reporting()?.ask({ kind: 'message', id, name: senderName });
   }
 
   /** Only files can be dropped here, and not while a message is edited. */

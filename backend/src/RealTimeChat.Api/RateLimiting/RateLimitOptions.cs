@@ -37,4 +37,8 @@ public sealed class RateLimitOptions
     /// <summary>Profile pictures uploaded per minute from one user. Decoding an image takes a lot of memory.</summary>
     [Range(1, int.MaxValue)]
     public int UploadsPerMinute { get; init; } = 10;
+
+    /// <summary>Messages and people reported per minute from one user.</summary>
+    [Range(1, int.MaxValue)]
+    public int ReportsPerMinute { get; init; } = 10;
 }

@@ -18,6 +18,7 @@ import { Icon } from '../../../../shared/components/icon/icon';
 import { Tooltip } from '../../../../shared/directives/tooltip';
 import { BlockDialog } from '../../../blocks/components/block-dialog/block-dialog';
 import { BlockedNotice } from '../../../blocks/components/blocked-notice/blocked-notice';
+import { ReportDialog } from '../../../reports/components/report-dialog/report-dialog';
 import { PresenceText } from '../../components/presence-text/presence-text';
 import { ConversationStore } from '../../stores/conversation.store';
 
@@ -31,6 +32,7 @@ import { ConversationStore } from '../../stores/conversation.store';
     ErrorMessage,
     Icon,
     PresenceText,
+    ReportDialog,
     RouterLink,
     Tooltip,
   ],
