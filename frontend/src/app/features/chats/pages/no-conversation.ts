@@ -1,13 +1,19 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { EmptyState } from '../../../shared/components/empty-state';
 
 @Component({
   selector: 'app-no-conversation',
+  imports: [EmptyState, RouterLink],
   template: `
-    <p class="grid h-full place-content-center p-6 text-center text-ink-muted">
-      {{ t('chats.choose') }}
-    </p>
+    <app-empty-state icon="chats" [text]="t('chats.choose')">
+      <a class="button-primary grid place-items-center" routerLink="/chats/new">{{
+        t('chats.new')
+      }}</a>
+    </app-empty-state>
   `,
+  host: { class: 'grid h-full place-content-center' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NoConversation {

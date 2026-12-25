@@ -86,6 +86,7 @@ const RANKS: Readonly<Record<MemberRole, number>> = { member: 0, admin: 1, owner
               <a
                 class="button-icon -me-2"
                 [routerLink]="['/chats', id(), 'add-members']"
+                [replaceUrl]="true"
                 [appTooltip]="t('group.add')"
                 [attr.aria-label]="t('group.add')"
                 ><app-icon name="add-member"
@@ -312,7 +313,7 @@ export class GroupDetails {
   protected leave(): Promise<void> {
     const id = this.id();
     return this.run(this.groups.leave(id), async () => {
-      await this.router.navigateByUrl('/chats');
+      await this.router.navigateByUrl('/chats', { replaceUrl: true });
       this.conversations.remove(id);
     });
   }

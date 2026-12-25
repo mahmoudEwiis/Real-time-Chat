@@ -32,6 +32,7 @@ import { GroupService } from '../services/group.service';
       <a
         class="button-icon -ms-2"
         [routerLink]="['/chats', id(), 'details']"
+        [replaceUrl]="true"
         [appTooltip]="t('group.back_to_details')"
         [attr.aria-label]="t('group.back_to_details')"
         ><app-icon name="back"
@@ -117,7 +118,7 @@ export class AddMembers {
     try {
       const memberIds = this.members().map(({ id }) => id);
       await firstValueFrom(this.groups.addMembers(this.id(), memberIds, this.shareHistory()));
-      await this.router.navigate(['/chats', this.id(), 'details']);
+      await this.router.navigate(['/chats', this.id(), 'details'], { replaceUrl: true });
     } catch (error) {
       this.error.set(error);
     } finally {

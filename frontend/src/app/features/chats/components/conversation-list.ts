@@ -4,6 +4,7 @@ import { ErrorMessage } from '../../../core/api/error-message';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { Avatar } from '../../../shared/components/avatar';
+import { EmptyState } from '../../../shared/components/empty-state';
 import { Icon } from '../../../shared/components/icon';
 import { Tooltip } from '../../../shared/directives/tooltip';
 import { shortTime } from '../../../shared/utils/time';
@@ -18,7 +19,16 @@ import { MessageStatusIcon } from './message-status-icon';
 
 @Component({
   selector: 'app-conversation-list',
-  imports: [Avatar, ErrorMessage, Icon, MessageStatusIcon, RouterLink, RouterLinkActive, Tooltip],
+  imports: [
+    Avatar,
+    EmptyState,
+    ErrorMessage,
+    Icon,
+    MessageStatusIcon,
+    RouterLink,
+    RouterLinkActive,
+    Tooltip,
+  ],
   template: `
     <div class="flex items-center justify-between gap-3 p-4">
       <h1 class="text-xl font-semibold">{{ t('chats.title') }}</h1>
@@ -57,7 +67,14 @@ import { MessageStatusIcon } from './message-status-icon';
               </span>
               <span class="min-w-0 flex-1">
                 <span class="flex items-baseline justify-between gap-2">
-                  <bdi class="truncate font-medium">{{ row.title }}</bdi>
+                  <span class="flex min-w-0 items-baseline gap-1.5">
+                    <bdi class="truncate font-medium">{{ row.title }}</bdi>
+                    @if (row.userName) {
+                      <bdi dir="ltr" class="min-w-0 truncate text-xs text-ink-muted"
+                        >&#64;{{ row.userName }}</bdi
+                      >
+                    }
+                  </span>
                   <time class="shrink-0 text-xs text-ink-muted" [attr.datetime]="row.time">{{
                     row.shortTime
                   }}</time>
@@ -103,10 +120,16 @@ import { MessageStatusIcon } from './message-status-icon';
               </span>
             </a>
           </li>
-        } @empty {
-          <li class="px-4 py-2 text-ink-muted">{{ t('chats.empty_hint') }}</li>
         }
       </ul>
+      @if (rows.length === 0) {
+        <app-empty-state icon="chats" [text]="t('chats.empty_hint')">
+          <!-- Larger screens have the same button next to the list. -->
+          <a class="button-primary grid place-items-center md:hidden" routerLink="/chats/new">{{
+            t('chats.new')
+          }}</a>
+        </app-empty-state>
+      }
     }
 
     <p role="status" class="px-4 text-sm text-ink-muted">
@@ -145,11 +168,19 @@ export class ConversationList {
   protected readonly store = inject(ConversationStore);
   protected readonly t = this.i18n.t;
 
-  protected readonly rows = computed(() =>
-    this.store.conversations()?.map((conversation) => ({
+  protected readonly rows = computed(() => {
+    const conversations = this.store.conversations();
+    const names = conversations?.map((conversation) => comparable(titleOf(conversation))) ?? [];
+    const repeated = new Set(names.filter((name, index) => names.indexOf(name) !== index));
+
+    return conversations?.map((conversation) => ({
       ...conversation,
       isOwn: conversation.lastMessage?.senderId === this.user()?.id,
       title: titleOf(conversation),
+      /** Only set when the title is not enough to tell people apart. */
+      userName: repeated.has(comparable(titleOf(conversation)))
+        ? conversation.partner?.userName
+        : undefined,
       notice: conversation.lastMessage && this.notices.describe(conversation.lastMessage),
       isTyping: this.typing.isAnyoneTyping(conversation.id),
       isOnline:
@@ -158,6 +189,11 @@ export class ConversationList {
         this.presence.of(conversation.partner.id)?.isOnline === true,
       time: conversation.lastActivityAt,
       shortTime: shortTime(conversation.lastActivityAt, this.i18n.language()),
-    })),
-  );
+    }));
+  });
+}
+
+/** Names that look alike are the same to people. */
+function comparable(name: string): string {
+  return name.normalize('NFKC').trim().toLowerCase();
 }

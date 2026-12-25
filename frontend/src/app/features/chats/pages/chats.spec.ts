@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -108,12 +109,31 @@ describe('Chats', () => {
     expect(page.textContent).toContain(en['chats.choose']);
   });
 
+  it('shows the user names of people with the same name', async () => {
+    const { rows, loaded } = await open('/chats');
+    const named = (userName: string, displayName: string, minute: number) => {
+      const item = conversation(userName, 'Hi', minute);
+      return { ...item, partner: { ...item.partner!, displayName } };
+    };
+    (await next('/api/conversations')).flush({
+      items: [named('omar1', 'Omar', 3), named('omar2', 'omar ', 2), named('mona', 'Mona', 1)],
+      nextCursor: null,
+    });
+    await loaded();
+
+    expect(rows()[0]).toContain('@omar1');
+    expect(rows()[1]).toContain('@omar2');
+    expect(rows()[2]).not.toContain('@');
+  });
+
   it('says when there are no conversations', async () => {
     const { page, loaded } = await open('/chats');
     (await next('/api/conversations')).flush({ items: [], nextCursor: null });
     await loaded();
 
-    expect(page.textContent).toContain(en['chats.empty_hint']);
+    const empty = page.querySelector('app-conversation-list app-empty-state')!;
+    expect(empty.textContent).toContain(en['chats.empty_hint']);
+    expect(empty.querySelector('a')?.getAttribute('href')).toBe('/chats/new');
   });
 
   it('loads more without repeating a conversation that moved', async () => {
@@ -205,6 +225,23 @@ describe('Chats', () => {
 
     (await next('/api/conversations/with-omar')).flush(conversation('omar', 'Hello'));
     expect(TestBed.inject(Router).url).toBe('/chats/with-omar');
+  });
+
+  it('does not go back to a form that has done its work', async () => {
+    const { page } = await open('/chats');
+    (await next('/api/conversations')).flush({ items: [], nextCursor: null });
+    const router = TestBed.inject(Router);
+    // Only starting the whole application does this by itself.
+    router.setUpLocationChangeListener();
+    await router.navigateByUrl('/chats/new');
+    const link = () => page.querySelector<HTMLAnchorElement>('a[href="/chats/new-group"]');
+    await vi.waitFor(() => expect(link()).not.toBeNull());
+    link()!.click();
+    await vi.waitFor(() => expect(router.url).toBe('/chats/new-group'));
+
+    TestBed.inject(Location).back();
+
+    await vi.waitFor(() => expect(router.url).toBe('/chats'));
   });
 
   it('says when nobody was found', async () => {

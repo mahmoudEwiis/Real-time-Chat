@@ -26,6 +26,7 @@ import { ChatService } from '../services/chat.service';
       <a
         class="mb-4 flex min-h-14 items-center gap-3 rounded-lg border border-line bg-surface px-3 font-medium text-brand hover:border-brand"
         routerLink="/chats/new-group"
+        [replaceUrl]="true"
         ><app-icon name="group" />{{ t('new_group.title') }}</a
       >
       <app-user-search (choose)="open($event)" />
@@ -50,7 +51,7 @@ export class NewConversation {
     this.error.set(null);
     try {
       const conversation = await firstValueFrom(this.chat.openDirect(user.id));
-      await this.router.navigate(['/chats', conversation.id]);
+      await this.router.navigate(['/chats', conversation.id], { replaceUrl: true });
     } catch (error) {
       this.error.set(error);
     } finally {

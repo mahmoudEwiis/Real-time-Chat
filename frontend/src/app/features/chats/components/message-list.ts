@@ -11,11 +11,13 @@ import {
 import { ErrorMessage } from '../../../core/api/error-message';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { EmptyState } from '../../../shared/components/empty-state';
 import { clockTime, dayName } from '../../../shared/utils/time';
 import { Message } from '../models/chat.models';
 import { ChatLiveService } from '../services/chat-live.service';
 import { NoticeService } from '../services/notice.service';
 import { MessageStatusIcon } from './message-status-icon';
+import { MessageText } from './message-text';
 import { MessageStatus, PartnerReceiptStore } from '../stores/partner-receipt.store';
 import { Thread } from '../stores/thread';
 
@@ -48,9 +50,9 @@ const NEWEST_MARGIN = 50;
  */
 @Component({
   selector: 'app-message-list',
-  imports: [ErrorMessage, MessageStatusIcon],
+  imports: [EmptyState, ErrorMessage, MessageStatusIcon, MessageText],
   template: `
-    <div class="p-4">
+    <div class="p-4" [class.my-auto]="empty()">
       @if (thread().hasOlder()) {
         <div class="mb-4 text-center">
           <button
@@ -98,7 +100,7 @@ const NEWEST_MARGIN = 50;
                     <bdi>{{ row.sender }}</bdi><span class="sr-only">:</span>
                   }
                 </span>
-                <p dir="auto" class="whitespace-pre-wrap wrap-anywhere">{{ row.body }}</p>
+                <app-message-text [text]="row.body" />
                 @if (row.sending) {
                   <p class="text-end text-xs text-ink-muted">
                     {{ t(thread().waiting() ? 'messages.waiting' : 'messages.sending') }}
@@ -139,13 +141,13 @@ const NEWEST_MARGIN = 50;
       </ol>
 
       <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
-      <p role="status" class="text-center text-sm text-ink-muted">
+      <div role="status" class="text-center text-sm text-ink-muted">
         @if (thread().messages() === null && thread().loading()) {
           {{ t('messages.loading') }}
-        } @else if (thread().messages() !== null && rows().length === 0) {
-          {{ t('messages.empty') }}
+        } @else if (empty()) {
+          <app-empty-state icon="chats" [text]="t('messages.empty')" />
         }
-      </p>
+      </div>
     </div>
   `,
   host: {
@@ -227,6 +229,10 @@ export class MessageList implements OnInit {
         ),
     ];
   });
+
+  protected readonly empty = computed(
+    () => this.thread().messages() !== null && this.rows().length === 0,
+  );
 
   /** Screen readers do not notice new list items by themselves. */
   protected readonly announcement = computed(() => {

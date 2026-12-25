@@ -12,6 +12,7 @@ import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EMPTY, Observable, catchError, tap } from 'rxjs';
 import { ErrorMessage } from '../../../core/api/error-message';
+import { PageTitleService } from '../../../core/browser/page-title.service';
 import { WindowFocusService } from '../../../core/browser/window-focus.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { Avatar } from '../../../shared/components/avatar';
@@ -55,19 +56,22 @@ import { TypingStore } from '../stores/typing.store';
             <h2 class="truncate font-semibold">
               <bdi>{{ title() }}</bdi>
             </h2>
-            @if (typing.isAnyoneTyping(id())) {
-              <p class="truncate text-sm text-brand">
-                {{ t(current.group ? 'chats.someone_typing' : 'chats.typing') }}
-              </p>
-            } @else if (current.group; as group) {
-              <p class="truncate text-sm text-ink-muted">
+            <p class="flex gap-1.5 text-sm text-ink-muted">
+              @if (current.partner; as partner) {
+                <bdi dir="ltr" class="truncate">&#64;{{ partner.userName }}</bdi>
+              }
+              @if (typing.isAnyoneTyping(id())) {
+                <span class="shrink-0 text-brand">{{
+                  t(current.group ? 'chats.someone_typing' : 'chats.typing')
+                }}</span>
+              } @else if (current.group; as group) {
                 @if (!removed()) {
                   {{ t('groups.members', { count: group.memberCount }) }}
                 }
-              </p>
-            } @else if (current.partner; as partner) {
-              <app-presence-text class="block truncate" [userId]="partner.id" />
-            }
+              } @else if (current.partner; as partner) {
+                <app-presence-text class="shrink-0" [userId]="partner.id" />
+              }
+            </p>
           </div>
           @if (current.group && !removed()) {
             <a
@@ -150,6 +154,12 @@ export class ConversationPage {
     const window = inject(WindowFocusService);
     const receipts = inject(ReceiptService);
     const destroyed = takeUntilDestroyed<Conversation>();
+
+    const pageTitle = inject(PageTitleService);
+    effect((onCleanup) => {
+      pageTitle.name.set(this.title() || null);
+      onCleanup(() => pageTitle.name.set(null));
+    });
 
     // The conversation may be too old to be in the list, which is refreshed at the same time.
     inject(ChatLiveService).onConnected(() => {

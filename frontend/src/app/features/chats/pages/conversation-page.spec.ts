@@ -1,11 +1,13 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
+import { Router, TitleStrategy, provideRouter, withComponentInputBinding } from '@angular/router';
+import { Title } from '@angular/platform-browser';
 import { App } from '../../../app';
 import { routes } from '../../../app.routes';
 import { apiErrorInterceptor } from '../../../core/api/api-error.interceptor';
 import { AuthStore } from '../../../core/auth/auth.store';
+import { TranslatedTitleStrategy } from '../../../core/i18n/translated-title-strategy';
 import { en } from '../../../core/i18n/translations/en';
 import { Conversation, Message, Presence, Receipt, UserProfile } from '../models/chat.models';
 import { FakeHub, provideFakeHub } from '../../../../testing/fake-hub';
@@ -30,6 +32,7 @@ describe('Messages', () => {
         provideHttpClient(withInterceptors([apiErrorInterceptor])),
         provideHttpClientTesting(),
         provideFakeHub(hub),
+        { provide: TitleStrategy, useExisting: TranslatedTitleStrategy },
       ],
     });
     server = TestBed.inject(HttpTestingController);
@@ -108,7 +111,9 @@ describe('Messages', () => {
 
   const field = () => page.querySelector<HTMLTextAreaElement>('#message')!;
   const bodies = () =>
-    [...page.querySelectorAll('app-message-list li p[dir=auto]')].map((item) => item.textContent);
+    [...page.querySelectorAll('app-message-list li app-message-text')].map(
+      (item) => item.textContent,
+    );
   const list = () => page.querySelector('app-message-list')!.textContent;
   const button = (label: string) =>
     [...page.querySelectorAll('button')].find((item) => item.textContent?.trim() === label);
@@ -152,6 +157,31 @@ describe('Messages', () => {
       'Wednesday, January 1, 2020',
       'Thursday, January 2, 2020',
     ]);
+  });
+
+  it('says who the partner is, also in the title of the page', async () => {
+    await open([]);
+    const title = TestBed.inject(Title);
+
+    await vi.waitFor(() => expect(title.getTitle()).toBe(`omar · ${en['app.name']}`));
+    expect(page.querySelector('app-conversation-page header')?.textContent).toContain('@omar');
+    expect(page.textContent).toContain(en['messages.empty']);
+
+    await TestBed.inject(Router).navigateByUrl('/chats');
+    await vi.waitFor(() =>
+      expect(title.getTitle()).toBe(`${en['chats.title']} · ${en['app.name']}`),
+    );
+  });
+
+  it('opens links in another tab without changing the text', async () => {
+    const body = 'One\n two https://a.example/x.\nThree';
+    await open([message(1, 'omar', { body })]);
+
+    await vi.waitFor(() => expect(page.querySelector('app-message-text')?.textContent).toBe(body));
+    const link = page.querySelector<HTMLAnchorElement>('app-message-text a')!;
+    expect(link.href).toBe('https://a.example/x');
+    expect(link.target).toBe('_blank');
+    expect(link.rel).toContain('noopener');
   });
 
   it('adds older messages above', async () => {

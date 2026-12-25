@@ -28,6 +28,7 @@ import { groupNameRules } from '../utils/group-name-rules';
       <a
         class="button-icon -ms-2"
         routerLink="/chats/new"
+        [replaceUrl]="true"
         [appTooltip]="t('new_group.back')"
         [attr.aria-label]="t('new_group.back')"
         ><app-icon name="back"
@@ -81,7 +82,8 @@ export class NewGroup {
           const memberIds = this.members().map(({ id }) => id);
           const group = await firstValueFrom(this.groups.create(form().value().name, memberIds));
           this.conversations.add(group);
-          await this.router.navigate(['/chats', group.id]);
+          // Going back should not lead to a form that has been submitted.
+          await this.router.navigate(['/chats', group.id], { replaceUrl: true });
         } catch (error) {
           this.error.set(error);
         }
