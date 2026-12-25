@@ -41,7 +41,9 @@ public class GroupMemberTests(DatabaseApiFactory factory)
         Assert.Equal(new GroupResponse("Friends", 3, MemberRole.Member), forMona.Group);
         Assert.Equal(0, forMona.UnreadCount);
         string[] before = shareHistory ? ["Before"] : [];
-        Assert.Equal(before.SingleOrDefault(), forMona.LastMessage?.Body);
+        // Everybody sees who added her, including Mona herself.
+        Assert.Equal(MessageKind.MembersAdded, forMona.LastMessage!.Kind);
+        Assert.Equal(MessageKind.MembersAdded, (await monaDevice.NextMessageAsync()).Kind);
         Assert.Equal(before, await ReadAsync(mona, group.Id, "messages"));
         Assert.Equal(before, await ReadAsync(mona, group.Id, "messages/missed?after=0"));
         // Omar was there before, so adding him again hides nothing.
@@ -89,15 +91,16 @@ public class GroupMemberTests(DatabaseApiFactory factory)
         using var write = await TrySendAsync(omar, group.Id, "Still here?");
         await ProblemAssert.HasCodeAsync(write, HttpStatusCode.NotFound, "conversations.not_found");
         Assert.Empty((await ListAsync(omar)).Items);
-        Assert.Equal("Mine", Assert.Single((await ListAsync(mona)).Items).LastMessage!.Body);
+        Assert.Contains("Mine", await ReadAsync(mona, group.Id, "messages"));
 
         using var again = await TryRemoveAsync(sara, group.Id, omarId);
         await ProblemAssert.HasCodeAsync(again, HttpStatusCode.NotFound, "groups.member_not_found");
 
-        // The next message only reaches the members, and the first one Omar gets is the last one here.
+        // The next message only reaches the members. The first one Omar gets says that he was added.
         await SendAsync(sara, group.Id, "Without Omar");
         using var added = await TryAddAsync(sara, group.Id, omarId);
         await SendAsync(sara, group.Id, "Welcome back");
+        Assert.Equal(MessageKind.MembersAdded, (await omarDevice.NextMessageAsync()).Kind);
         Assert.Equal("Welcome back", (await omarDevice.NextMessageAsync()).Body);
     }
 
@@ -166,9 +169,12 @@ public class GroupMemberTests(DatabaseApiFactory factory)
         Assert.Equal(3, (await ListMembersAsync(sara, group.Id)).Count);
     }
 
+    /// <summary>Reads what people wrote, without the messages of the system.</summary>
     private static async Task<IEnumerable<string>> ReadAsync(SignedInClient client, Guid groupId, string path) =>
         (await client.Http.GetFromJsonAsync<CursorPage<MessageResponse>>(
-            $"/api/conversations/{groupId}/{path}", Token))!.Items.Select(message => message.Body);
+            $"/api/conversations/{groupId}/{path}", Token))!.Items
+        .Where(message => message.Kind is MessageKind.Text)
+        .Select(message => message.Body);
 
     private static Task<HttpResponseMessage> TryAddAsync(SignedInClient client, Guid groupId, params Guid[] memberIds) =>
         client.Http.PostAsJsonAsync($"/api/groups/{groupId}/members", new AddMembersRequest(memberIds, ShareHistory: true), Token);

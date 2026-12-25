@@ -23,9 +23,9 @@ public class ChatHubTests(DatabaseApiFactory factory)
 
         var sent = await SendAsync(sara, conversation.Id, "أهلا 👋");
 
-        Assert.Equal(sent, await saraPhone.NextMessageAsync());
-        Assert.Equal(sent, await omarPhone.NextMessageAsync());
-        Assert.Equal(sent, await omarLaptop.NextMessageAsync());
+        Assert.Equivalent(sent, await saraPhone.NextMessageAsync(), strict: true);
+        Assert.Equivalent(sent, await omarPhone.NextMessageAsync(), strict: true);
+        Assert.Equivalent(sent, await omarLaptop.NextMessageAsync(), strict: true);
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public class ChatHubTests(DatabaseApiFactory factory)
         // Events arrive in order, so this one would come second if the other had been delivered.
         var forMona = await SendAsync(sara, (await OpenAsync(sara, mona)).Id, "For Mona");
 
-        Assert.Equal(forMona, await live.NextMessageAsync());
+        Assert.Equivalent(forMona, await live.NextMessageAsync(), strict: true);
     }
 
     [Fact]
@@ -56,8 +56,8 @@ public class ChatHubTests(DatabaseApiFactory factory)
         await SendAsync(sara, conversation.Id, "Hello", clientId);
         var second = await SendAsync(sara, conversation.Id, "Next");
 
-        Assert.Equal(first, await live.NextMessageAsync());
-        Assert.Equal(second, await live.NextMessageAsync());
+        Assert.Equivalent(first, await live.NextMessageAsync(), strict: true);
+        Assert.Equivalent(second, await live.NextMessageAsync(), strict: true);
     }
 
     [Theory]

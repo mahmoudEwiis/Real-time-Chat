@@ -46,7 +46,7 @@ public class MessageHistoryTests(DatabaseApiFactory factory)
         var sent = await SendAsync(sara, conversation.Id, "Hello");
         var page = await ReadAsync(omar, conversation.Id, "limit=1");
 
-        Assert.Equal(sent, Assert.Single(page.Items));
+        Assert.Equivalent(sent, Assert.Single(page.Items), strict: true);
         Assert.Null(page.NextCursor);
     }
 

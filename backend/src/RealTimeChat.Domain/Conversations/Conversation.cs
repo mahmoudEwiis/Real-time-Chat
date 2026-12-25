@@ -100,6 +100,29 @@ public sealed class Conversation : Entity
         return message;
     }
 
+    /// <summary>
+    /// Creates a message that tells the members about a change to the group. Call it after the
+    /// change, and make sure that simultaneous messages wait, like for <see cref="Post"/>.
+    /// </summary>
+    public Message Announce(
+        MessageKind kind,
+        Guid actorId,
+        IReadOnlyList<Guid> affectedUserIds,
+        DateTimeOffset now)
+    {
+        if (Name is null || kind is MessageKind.Text)
+        {
+            throw new InvalidOperationException("Only changes to groups are announced.");
+        }
+
+        var body = kind is MessageKind.GroupCreated or MessageKind.GroupRenamed ? Name : string.Empty;
+        var message = Message.CreateNotice(Id, LastMessageNumber + 1, kind, actorId, body, affectedUserIds, now);
+        LastMessageNumber = message.Number;
+        LastActivityAt = now;
+
+        return message;
+    }
+
     /// <summary>The caller checks the length of the name, and that the user may do this.</summary>
     public void Rename(string name)
     {

@@ -33,6 +33,8 @@ internal sealed class GroupService(
 
         var group = Conversation.StartGroup(request.Name.Trim(), userId, otherIds, timeProvider.GetUtcNow());
         dbContext.Conversations.Add(group);
+        dbContext.Messages.Add(
+            group.Announce(MessageKind.GroupCreated, userId, otherIds, timeProvider.GetUtcNow()));
         await dbContext.SaveChangesAsync(cancellationToken);
 
         // It exists now, so tell the others even when the user disconnects at this moment.
@@ -86,8 +88,12 @@ internal sealed class GroupService(
             return GroupErrors.NotAllowed;
         }
 
-        group!.Rename(request.Name.Trim());
-        await SaveAsync(group, transaction, cancellationToken);
+        var name = request.Name.Trim();
+        if (group!.Name != name)
+        {
+            group.Rename(name);
+            await AnnounceAsync(group, MessageKind.GroupRenamed, userId, [], transaction, cancellationToken);
+        }
 
         return await conversations.GetAsync(userId, groupId, CancellationToken.None);
     }
@@ -121,8 +127,13 @@ internal sealed class GroupService(
             return GroupErrors.OwnerRole;
         }
 
-        member.ChangeRole(request.Role!.Value);
-        await SaveAsync(group!, transaction, cancellationToken);
+        var role = request.Role!.Value;
+        if (member.Role != role)
+        {
+            member.ChangeRole(role);
+            var kind = role is MemberRole.Admin ? MessageKind.AdminAdded : MessageKind.AdminRemoved;
+            await AnnounceAsync(group!, kind, userId, [memberId], transaction, cancellationToken);
+        }
 
         return Result.Success();
     }
@@ -146,6 +157,11 @@ internal sealed class GroupService(
         }
 
         var newIds = request.MemberIds.Except(group!.Members.Select(member => member.UserId)).ToList();
+        if (newIds.Count == 0)
+        {
+            return Result.Success();
+        }
+
         if (group.Members.Count + newIds.Count > Conversation.GroupMaxMembers)
         {
             return GroupErrors.Full;
@@ -157,8 +173,7 @@ internal sealed class GroupService(
         }
 
         group.AddMembers(newIds, request.ShareHistory, timeProvider.GetUtcNow());
-        await SaveAsync(group, transaction, cancellationToken);
-        await notifier.ConversationAddedAsync(newIds, new ConversationAddedEvent(groupId));
+        await AnnounceAsync(group, MessageKind.MembersAdded, userId, newIds, transaction, cancellationToken);
 
         return Result.Success();
     }
@@ -192,7 +207,7 @@ internal sealed class GroupService(
         }
 
         group!.RemoveMember(member);
-        await SaveAsync(group, transaction, cancellationToken);
+        await AnnounceAsync(group, MessageKind.MemberRemoved, userId, [memberId], transaction, cancellationToken);
         await notifier.ConversationRemovedAsync([memberId], new ConversationRemovedEvent(groupId));
 
         return Result.Success();
@@ -220,7 +235,7 @@ internal sealed class GroupService(
         else
         {
             group.RemoveMember(user);
-            await SaveAsync(group, transaction, cancellationToken);
+            await AnnounceAsync(group, MessageKind.MemberLeft, userId, [], transaction, cancellationToken);
         }
 
         // The user can have the group open on other devices.
@@ -255,7 +270,8 @@ internal sealed class GroupService(
         if (newOwner != user)
         {
             user.HandOwnershipTo(newOwner);
-            await SaveAsync(group!, transaction, cancellationToken);
+            await AnnounceAsync(
+                group!, MessageKind.OwnerChanged, userId, [newOwner.UserId], transaction, cancellationToken);
         }
 
         return Result.Success();
@@ -286,18 +302,33 @@ internal sealed class GroupService(
         return group;
     }
 
-    private async Task SaveAsync(
+    /// <summary>Saves a change to the group with a message about it, and tells the members.</summary>
+    private async Task AnnounceAsync(
         Conversation group,
+        MessageKind kind,
+        Guid userId,
+        IReadOnlyList<Guid> affectedUserIds,
         IDbContextTransaction transaction,
         CancellationToken cancellationToken)
     {
-        var changed = await dbContext.SaveChangesAsync(cancellationToken) > 0;
+        var message = group.Announce(kind, userId, affectedUserIds, timeProvider.GetUtcNow());
+        dbContext.Messages.Add(message);
+        await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        if (changed)
+        // It is saved now, so tell the others even when the user disconnects at this moment.
+        var response = await dbContext.Messages
+            .Where(item => item.Id == message.Id)
+            .Select(MessageMappings.ToResponse(dbContext))
+            .SingleAsync(CancellationToken.None);
+        var memberIds = group.Members.Select(member => member.UserId).ToList();
+        if (kind is MessageKind.MembersAdded)
         {
-            await notifier.ConversationChangedAsync(
-                [.. group.Members.Select(member => member.UserId)], new ConversationChangedEvent(group.Id));
+            // First, so that new members know the conversation before its message arrives.
+            await notifier.ConversationAddedAsync(affectedUserIds, new ConversationAddedEvent(group.Id));
         }
+
+        await notifier.ConversationChangedAsync(memberIds, new ConversationChangedEvent(group.Id));
+        await notifier.MessageSentAsync(memberIds, response);
     }
 }

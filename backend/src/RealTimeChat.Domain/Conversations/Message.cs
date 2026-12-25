@@ -18,12 +18,19 @@ public sealed class Message : Entity
     /// </summary>
     public long Number { get; private set; }
 
+    public MessageKind Kind { get; private set; }
+
+    /// <summary>Who wrote the text, or who changed the group.</summary>
     public Guid SenderId { get; private set; }
 
     /// <summary>Chosen by the sender's device, so that sending again after a lost response creates no duplicate.</summary>
     public Guid ClientId { get; private set; }
 
+    /// <summary>The text, or the name of a group that was created or renamed. Otherwise empty.</summary>
     public string Body { get; private set; } = null!;
+
+    /// <summary>The other people whom a change of the group was about.</summary>
+    public IReadOnlyList<Guid> AffectedUserIds { get; private set; } = [];
 
     public DateTimeOffset SentAt { get; private set; }
 
@@ -48,4 +55,24 @@ public sealed class Message : Entity
             SentAt = now,
         };
     }
+
+    internal static Message CreateNotice(
+        Guid conversationId,
+        long number,
+        MessageKind kind,
+        Guid actorId,
+        string body,
+        IReadOnlyList<Guid> affectedUserIds,
+        DateTimeOffset now) =>
+        new()
+        {
+            ConversationId = conversationId,
+            Number = number,
+            Kind = kind,
+            SenderId = actorId,
+            ClientId = Guid.NewGuid(),
+            Body = body,
+            AffectedUserIds = affectedUserIds,
+            SentAt = now,
+        };
 }

@@ -89,6 +89,32 @@ public class ConversationTests
     }
 
     [Fact]
+    public void Changes_to_a_group_take_the_next_number()
+    {
+        var group = Conversation.StartGroup("Friends", _sara, [_omar], Now);
+        group.Post(_sara, Guid.NewGuid(), "Hello", Now);
+        group.Rename("Family");
+
+        var renamed = group.Announce(MessageKind.GroupRenamed, _sara, [], Now.AddDays(1));
+        var removed = group.Announce(MessageKind.MemberRemoved, _sara, [_omar], Now.AddDays(2));
+
+        Assert.Equal((2, "Family"), (renamed.Number, renamed.Body));
+        Assert.Equal((3, string.Empty), (removed.Number, removed.Body));
+        Assert.Equal([_omar], removed.AffectedUserIds);
+        Assert.Equal((3, Now.AddDays(2)), (group.LastMessageNumber, group.LastActivityAt));
+    }
+
+    [Fact]
+    public void Only_changes_to_groups_are_announced()
+    {
+        var direct = Conversation.StartDirect(_sara, _omar, Now);
+        var group = Conversation.StartGroup("Friends", _sara, [_omar], Now);
+
+        Assert.Throws<InvalidOperationException>(() => direct.Announce(MessageKind.MemberLeft, _sara, [], Now));
+        Assert.Throws<InvalidOperationException>(() => group.Announce(MessageKind.Text, _sara, [], Now));
+    }
+
+    [Fact]
     public void Direct_key_does_not_depend_on_who_starts()
     {
         var bySara = Conversation.StartDirect(_sara, _omar, Now);

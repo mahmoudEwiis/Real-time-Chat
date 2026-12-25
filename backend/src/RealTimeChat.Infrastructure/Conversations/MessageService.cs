@@ -40,7 +40,7 @@ internal sealed class MessageService(
         var body = request.Body.Trim();
         var existing = await dbContext.Messages
             .Where(message => message.SenderId == senderId && message.ClientId == clientId)
-            .Select(MessageMappings.ToResponse)
+            .Select(MessageMappings.ToResponse(dbContext))
             .SingleOrDefaultAsync(cancellationToken);
         if (existing is not null)
         {
@@ -70,7 +70,7 @@ internal sealed class MessageService(
         // The message is sent now, so tell the others even when the sender disconnects at this moment.
         var response = await dbContext.Messages
             .Where(message => message.Id == sent.Id)
-            .Select(MessageMappings.ToResponse)
+            .Select(MessageMappings.ToResponse(dbContext))
             .SingleAsync(CancellationToken.None);
         var memberIds = await dbContext.Conversations
             .Where(item => item.Id == conversationId)
@@ -125,7 +125,7 @@ internal sealed class MessageService(
             cancellationToken);
     }
 
-    private static async Task<CursorPage<MessageResponse>> ToPageAsync(
+    private async Task<CursorPage<MessageResponse>> ToPageAsync(
         IQueryable<Message> messages,
         int limit,
         CancellationToken cancellationToken)
@@ -133,7 +133,7 @@ internal sealed class MessageService(
         // One extra row tells whether there is another page.
         var items = await messages
             .Take(limit + 1)
-            .Select(MessageMappings.ToResponse)
+            .Select(MessageMappings.ToResponse(dbContext))
             .ToListAsync(cancellationToken);
 
         if (items.Count <= limit)

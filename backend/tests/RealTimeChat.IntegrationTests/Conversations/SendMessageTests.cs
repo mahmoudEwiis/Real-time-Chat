@@ -23,7 +23,7 @@ public class SendMessageTests(DatabaseApiFactory factory)
         Assert.Equal(1, sent.Number);
         Assert.Equal(await GetIdAsync(sara), sent.SenderId);
         var received = Assert.Single((await ListAsync(omar)).Items);
-        Assert.Equal(sent, received.LastMessage);
+        Assert.Equivalent(sent, received.LastMessage, strict: true);
         Assert.Equal(sent.SentAt, received.LastActivityAt);
     }
 
@@ -39,7 +39,7 @@ public class SendMessageTests(DatabaseApiFactory factory)
 
         var repeated = await SendAsync(sara, conversation.Id, "Hello", clientId);
 
-        Assert.Equal(first, repeated);
+        Assert.Equivalent(first, repeated, strict: true);
         Assert.Equal(3, (await SendAsync(sara, conversation.Id, "Next")).Number);
     }
 
@@ -54,7 +54,7 @@ public class SendMessageTests(DatabaseApiFactory factory)
         var sent = await Task.WhenAll(
             Enumerable.Range(0, 8).Select(_ => SendAsync(sara, conversation.Id, "Hello", clientId)));
 
-        Assert.Single(sent.Distinct());
+        Assert.All(sent, message => Assert.Equivalent(sent[0], message, strict: true));
         Assert.Equal(2, (await SendAsync(sara, conversation.Id, "Next")).Number);
     }
 

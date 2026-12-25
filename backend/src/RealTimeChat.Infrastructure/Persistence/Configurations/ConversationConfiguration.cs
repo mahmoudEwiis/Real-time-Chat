@@ -15,6 +15,7 @@ internal sealed class ConversationConfiguration :
     public const string ClientIdIndex = "ix_messages_sender_id_client_id";
 
     private const int RoleMaxLength = 20;
+    private const int KindMaxLength = 20;
 
     // Two ids of 32 digits and a separator.
     private const int DirectKeyLength = 65;
@@ -52,6 +53,7 @@ internal sealed class ConversationConfiguration :
     {
         builder.ToTable("messages");
         builder.Property(message => message.Id).ValueGeneratedNever();
+        builder.Property(message => message.Kind).HasConversion<string>().HasMaxLength(KindMaxLength);
         builder.Property(message => message.Body).HasMaxLength(Message.BodyMaxLength);
 
         // Also serves reading the history of a conversation page by page.

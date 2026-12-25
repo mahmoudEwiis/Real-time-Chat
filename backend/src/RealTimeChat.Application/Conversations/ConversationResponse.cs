@@ -13,7 +13,7 @@ namespace RealTimeChat.Application.Conversations;
 /// <param name="PartnerPresence">Whether the other person is online.</param>
 /// <param name="Receipt">How far the user has received and read the conversation.</param>
 /// <param name="PartnerReceipt">How far the other person has.</param>
-/// <param name="UnreadCount">How many messages of others the user has not read.</param>
+/// <param name="UnreadCount">How many texts of others the user has not read.</param>
 /// <param name="LastMessage">The newest message, if there is one.</param>
 /// <param name="LastActivityAt">When the newest message was sent, or when the conversation started.</param>
 public sealed record ConversationResponse(
@@ -38,15 +38,25 @@ public sealed record GroupResponse(
 /// <param name="Id">The message.</param>
 /// <param name="ConversationId">The conversation it belongs to.</param>
 /// <param name="Number">The position in the conversation, starting at 1 and without gaps.</param>
+/// <param name="Kind">Either "text", or how the sender changed the group, like "membersAdded".</param>
 /// <param name="SenderId">The user who sent it.</param>
+/// <param name="SenderName">Their display name. They may have left the group.</param>
 /// <param name="ClientId">The id chosen by the sender's device.</param>
-/// <param name="Body">The text.</param>
+/// <param name="Body">The text, or the name of a group that was created or renamed. Otherwise empty.</param>
+/// <param name="AffectedUsers">The other people whom a change of the group was about.</param>
 /// <param name="SentAt">When the server received it.</param>
 public sealed record MessageResponse(
     Guid Id,
     Guid ConversationId,
     long Number,
+    [property: JsonConverter(typeof(CamelCaseEnumConverter<MessageKind>))] MessageKind Kind,
     Guid SenderId,
+    string SenderName,
     Guid ClientId,
     string Body,
+    IReadOnlyList<AffectedUserResponse> AffectedUsers,
     DateTimeOffset SentAt);
+
+/// <param name="Id">The user.</param>
+/// <param name="DisplayName">Their display name.</param>
+public sealed record AffectedUserResponse(Guid Id, string DisplayName);

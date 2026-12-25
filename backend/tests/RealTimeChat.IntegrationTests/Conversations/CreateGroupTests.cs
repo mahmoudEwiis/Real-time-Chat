@@ -30,11 +30,13 @@ public class CreateGroupTests(DatabaseApiFactory factory)
         Assert.Null(group.Partner);
         Assert.Null(group.PartnerPresence);
         Assert.Null(group.PartnerReceipt);
-        Assert.Equal(
-            group, await sara.Http.GetFromJsonAsync<ConversationResponse>(response.Headers.Location, Token));
+        Assert.Equivalent(
+            group,
+            await sara.Http.GetFromJsonAsync<ConversationResponse>(response.Headers.Location, Token),
+            strict: true);
 
         // Unlike an empty direct conversation, a new group is not a secret.
-        Assert.Equal(group, Assert.Single((await ListAsync(sara)).Items));
+        Assert.Equivalent(group, Assert.Single((await ListAsync(sara)).Items), strict: true);
         var forOmar = Assert.Single((await ListAsync(omar)).Items);
         Assert.Equal(new GroupResponse("Friends", 3, MemberRole.Member), forOmar.Group);
 

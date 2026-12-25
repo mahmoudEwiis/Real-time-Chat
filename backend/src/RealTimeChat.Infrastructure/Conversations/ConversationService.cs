@@ -141,6 +141,7 @@ internal sealed class ConversationService(
                 .Select(member => new ReceiptResponse(member.DeliveredNumber, member.ReadNumber))
                 .FirstOrDefault(),
             dbContext.Messages.Count(message => message.ConversationId == conversation.Id
+                && message.Kind == MessageKind.Text
                 && message.SenderId != userId
                 && message.Number > conversation.Members
                     .Where(member => member.UserId == userId)
@@ -153,7 +154,7 @@ internal sealed class ConversationService(
                         .Where(member => member.UserId == userId)
                         .Select(member => member.HiddenUpToNumber)
                         .First())
-                .Select(MessageMappings.ToResponse)
+                .Select(MessageMappings.ToResponse(dbContext))
                 .FirstOrDefault(),
             conversation.LastActivityAt));
 }

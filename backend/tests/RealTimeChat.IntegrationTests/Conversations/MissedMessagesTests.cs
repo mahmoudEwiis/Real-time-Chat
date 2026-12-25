@@ -58,7 +58,7 @@ public class MissedMessagesTests(DatabaseApiFactory factory)
 
         var page = await ReadAsync(omar, conversation.Id, "after=0");
 
-        Assert.Equal(sent, Assert.Single(page.Items));
+        Assert.Equivalent(sent, Assert.Single(page.Items), strict: true);
     }
 
     [Fact]
