@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using RealTimeChat.Application.Authentication;
 using RealTimeChat.Application.Conversations;
+using RealTimeChat.Application.Presence;
 using RealTimeChat.Application.Storage;
 using RealTimeChat.Application.Users;
 using RealTimeChat.Infrastructure.Authentication;
@@ -12,6 +13,7 @@ using RealTimeChat.Infrastructure.Conversations;
 using RealTimeChat.Infrastructure.Identity;
 using RealTimeChat.Infrastructure.Persistence;
 using RealTimeChat.Infrastructure.Persistence.Interceptors;
+using RealTimeChat.Infrastructure.Presence;
 using RealTimeChat.Infrastructure.Storage;
 
 namespace RealTimeChat.Infrastructure;
@@ -52,6 +54,14 @@ public static class DependencyInjection
         services.AddScoped<IAvatarService, AvatarService>();
         services.AddScoped<IConversationService, ConversationService>();
         services.AddScoped<IMessageService, MessageService>();
+
+        services.AddOptions<PresenceOptions>()
+            .BindConfiguration(PresenceOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddSingleton<PresenceTracker>();
+        services.AddSingleton<IPresenceTracker>(provider => provider.GetRequiredService<PresenceTracker>());
+        services.AddHostedService<PresenceWorker>();
 
         services.AddOptions<StorageOptions>()
             .BindConfiguration(StorageOptions.SectionName)

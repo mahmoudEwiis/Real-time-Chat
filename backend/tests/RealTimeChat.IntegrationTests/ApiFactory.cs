@@ -32,6 +32,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         // Every test comes from the same address, so only the rate limit tests use real limits.
         builder.UseSetting("RateLimiting:CredentialsPerMinute", "100000");
         builder.UseSetting("RateLimiting:SessionPerMinute", "100000");
+        builder.UseSetting("Presence:OfflineDelay", "00:00:00.2");
         builder.ConfigureTestServices(services =>
         {
             services.AddControllers().AddApplicationPart(typeof(SampleController).Assembly);

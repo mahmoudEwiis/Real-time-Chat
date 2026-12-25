@@ -1,3 +1,5 @@
+using RealTimeChat.Application.Presence;
+
 namespace RealTimeChat.Application.Conversations;
 
 /// <summary>
@@ -8,4 +10,6 @@ public interface IChatNotifier
 {
     /// <summary>Goes to every device of the members, including the sender's other ones.</summary>
     Task MessageSentAsync(IReadOnlyCollection<Guid> memberIds, MessageResponse message);
+
+    Task PresenceChangedAsync(IReadOnlyCollection<Guid> userIds, PresenceChangedEvent change);
 }

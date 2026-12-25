@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using RealTimeChat.Application.Common;
 using RealTimeChat.Application.Conversations;
+using RealTimeChat.Application.Presence;
 using RealTimeChat.Application.Users;
 using RealTimeChat.Domain.Common;
 using RealTimeChat.Domain.Conversations;
@@ -11,8 +12,10 @@ using RealTimeChat.Infrastructure.Persistence.Configurations;
 
 namespace RealTimeChat.Infrastructure.Conversations;
 
-internal sealed class ConversationService(ApplicationDbContext dbContext, TimeProvider timeProvider)
-    : IConversationService
+internal sealed class ConversationService(
+    ApplicationDbContext dbContext,
+    IPresenceTracker presence,
+    TimeProvider timeProvider) : IConversationService
 {
     public async Task<Result<ConversationResponse>> OpenDirectAsync(
         Guid userId,
@@ -49,7 +52,7 @@ internal sealed class ConversationService(ApplicationDbContext dbContext, TimePr
             }
         }
 
-        return await Project(existing, userId).SingleAsync(cancellationToken);
+        return WithPresence(await Project(existing, userId).SingleAsync(cancellationToken));
     }
 
     public async Task<Result<ConversationResponse>> GetAsync(
@@ -60,7 +63,7 @@ internal sealed class ConversationService(ApplicationDbContext dbContext, TimePr
         var conversation = await Project(OfUser(userId).Where(item => item.Id == conversationId), userId)
             .SingleOrDefaultAsync(cancellationToken);
 
-        return conversation is null ? ConversationErrors.NotFound : conversation;
+        return conversation is null ? ConversationErrors.NotFound : WithPresence(conversation);
     }
 
     public async Task<CursorPage<ConversationResponse>> ListAsync(
@@ -83,6 +86,7 @@ internal sealed class ConversationService(ApplicationDbContext dbContext, TimePr
             .ThenByDescending(conversation => conversation.Id)
             .Take(request.Limit + 1);
         var items = await Project(page, userId).ToListAsync(cancellationToken);
+        items = items.ConvertAll(WithPresence);
 
         if (items.Count <= request.Limit)
         {
@@ -97,6 +101,12 @@ internal sealed class ConversationService(ApplicationDbContext dbContext, TimePr
     private IQueryable<Conversation> OfUser(Guid userId) =>
         dbContext.Conversations.Where(conversation => conversation.Members.Any(member => member.UserId == userId));
 
+    // Connections are only known in memory. The query fills in when the partner was last seen.
+    private ConversationResponse WithPresence(ConversationResponse conversation) =>
+        presence.IsOnline(conversation.Partner.Id)
+            ? conversation with { PartnerPresence = new PresenceResponse(IsOnline: true, LastSeenAt: null) }
+            : conversation;
+
     private IQueryable<ConversationResponse> Project(IQueryable<Conversation> conversations, Guid userId) =>
         conversations.Select(conversation => new ConversationResponse(
             conversation.Id,
@@ -104,6 +114,12 @@ internal sealed class ConversationService(ApplicationDbContext dbContext, TimePr
                 .Where(user => user.Id != userId && conversation.Members.Any(member => member.UserId == user.Id))
                 .Select(UserMappings.ToProfile)
                 .First(),
+            new PresenceResponse(
+                false,
+                dbContext.Users
+                    .Where(user => user.Id != userId && conversation.Members.Any(member => member.UserId == user.Id))
+                    .Select(user => user.LastSeenAt)
+                    .First()),
             dbContext.Messages
                 .Where(message => message.ConversationId == conversation.Id
                     && message.Number == conversation.LastMessageNumber)

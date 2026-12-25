@@ -2,6 +2,7 @@ using System.Threading.Channels;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
 using RealTimeChat.Application.Conversations;
+using RealTimeChat.Application.Presence;
 using RealTimeChat.IntegrationTests.Auth;
 
 namespace RealTimeChat.IntegrationTests.RealTime;
@@ -13,12 +14,14 @@ internal sealed class LiveConnection : IAsyncDisposable
 
     private readonly HubConnection _connection;
     private readonly Channel<MessageResponse> _messages = Channel.CreateUnbounded<MessageResponse>();
+    private readonly Channel<PresenceChangedEvent> _presence = Channel.CreateUnbounded<PresenceChangedEvent>();
     private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private LiveConnection(HubConnection connection)
     {
         _connection = connection;
         connection.On<MessageResponse>("MessageSent", message => _messages.Writer.TryWrite(message));
+        connection.On<PresenceChangedEvent>("PresenceChanged", change => _presence.Writer.TryWrite(change));
         connection.Closed += _ =>
         {
             _closed.TrySetResult();
@@ -47,6 +50,9 @@ internal sealed class LiveConnection : IAsyncDisposable
 
     public Task<MessageResponse> NextMessageAsync() =>
         _messages.Reader.ReadAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(Timeout);
+
+    public Task<PresenceChangedEvent> NextPresenceAsync() =>
+        _presence.Reader.ReadAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(Timeout);
 
     public Task WaitUntilClosedAsync() => _closed.Task.WaitAsync(Timeout);
 

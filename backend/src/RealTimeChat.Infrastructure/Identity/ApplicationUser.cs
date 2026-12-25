@@ -14,6 +14,9 @@ public sealed class ApplicationUser : IdentityUser<Guid>, IAuditable
     /// <summary>Changes with every upload, so avatar URLs can be cached forever.</summary>
     public Guid? AvatarId { get; set; }
 
+    /// <summary>When the user was last connected. Only up to date while they are offline.</summary>
+    public DateTimeOffset? LastSeenAt { get; set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset? UpdatedAt { get; private set; }
