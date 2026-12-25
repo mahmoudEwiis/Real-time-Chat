@@ -11,20 +11,22 @@ import { ThemePicker } from '../../../core/theme/theme-picker';
   selector: 'app-auth-layout',
   imports: [LanguagePicker, ThemePicker],
   template: `
-    <main
-      tabindex="-1"
-      class="outline-none mx-auto grid min-h-dvh max-w-md content-center gap-8 p-4 sm:p-6"
-    >
-      <div class="rounded-2xl border border-line bg-surface p-6 sm:p-8">
-        <p class="text-sm font-medium text-brand">{{ t('app.name') }}</p>
-        <h1 class="mt-1 mb-6 text-2xl font-semibold">{{ t(heading()) }}</h1>
-        <ng-content />
-      </div>
-      <div class="flex flex-wrap justify-between gap-6 px-2">
-        <app-language-picker />
-        <app-theme-picker />
-      </div>
-    </main>
+    <div class="flex min-h-dvh flex-col">
+      <header class="flex flex-wrap justify-end gap-2 p-4">
+        <app-language-picker [compact]="true" />
+        <app-theme-picker [compact]="true" />
+      </header>
+      <main
+        tabindex="-1"
+        class="mx-auto grid w-full max-w-md flex-1 content-center p-4 outline-none sm:p-6"
+      >
+        <div class="rounded-2xl border border-line bg-surface p-6 sm:p-8">
+          <p class="text-sm font-medium text-brand">{{ t('app.name') }}</p>
+          <h1 class="mt-1 mb-6 text-2xl font-semibold">{{ t(heading()) }}</h1>
+          <ng-content />
+        </div>
+      </main>
+    </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

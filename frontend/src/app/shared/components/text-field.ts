@@ -2,14 +2,16 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { FieldTree, FormField, ValidationError } from '@angular/forms/signals';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey, en } from '../../core/i18n/translations/en';
+import { Tooltip } from '../directives/tooltip';
+import { Icon } from './icon';
 
 /** A labelled text input that explains what is wrong with its value. */
 @Component({
   selector: 'app-text-field',
-  imports: [FormField],
+  imports: [FormField, Icon, Tooltip],
   template: `
     <label class="mb-1 block text-sm font-medium" [for]="name()">{{ t(label()) }}</label>
-    <div class="flex gap-2">
+    <div class="relative">
       @if (multiline()) {
         <textarea
           class="field-sizing-content min-h-28 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 py-2 text-base aria-invalid:border-danger"
@@ -23,6 +25,7 @@ import { TranslationKey, en } from '../../core/i18n/translations/en';
       } @else {
         <input
           class="min-h-12 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-base aria-invalid:border-danger"
+          [class.pr-13]="type() === 'password'"
           [id]="name()"
           [type]="revealed() ? 'text' : type()"
           [attr.autocomplete]="autocomplete()"
@@ -36,14 +39,16 @@ import { TranslationKey, en } from '../../core/i18n/translations/en';
         />
       }
       @if (type() === 'password') {
+        <!-- A password starts on the left in every language, so this is always on the right. -->
         <button
           type="button"
-          class="min-h-12 shrink-0 cursor-pointer rounded-lg border border-line-strong px-3 text-sm"
+          class="absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center rounded-lg text-ink-muted hover:text-brand"
           [attr.aria-pressed]="revealed()"
+          [appTooltip]="t('field.show_password')"
           [attr.aria-label]="t('field.show_password')"
           (click)="revealed.set(!revealed())"
         >
-          {{ t('field.show') }}
+          <app-icon [name]="revealed() ? 'eye-off' : 'eye'" />
         </button>
       }
     </div>

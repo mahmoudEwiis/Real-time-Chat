@@ -71,7 +71,7 @@ describe('Internationalization', () => {
 
     await vi.waitFor(() => expect(localStorage.getItem('language')).toBe('ar'));
     await fixture.whenStable();
-    expect(element.querySelector('legend')?.textContent).toBe(ar['language.label']);
+    expect(element.querySelector('legend')?.textContent?.trim()).toBe(ar['language.label']);
   });
 
   it('translates the page title and updates it with the language', async () => {

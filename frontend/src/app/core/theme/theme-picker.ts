@@ -1,31 +1,42 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { I18nService } from '../i18n/i18n.service';
 import { TranslationKey } from '../i18n/translations/en';
+import { Icon } from '../../shared/components/icon';
+import { Tooltip } from '../../shared/directives/tooltip';
 import { Theme, ThemeService } from './theme.service';
 
 @Component({
   selector: 'app-theme-picker',
+  imports: [Icon, Tooltip],
   template: `
-    <fieldset class="flex flex-wrap items-center gap-x-5 gap-y-2">
-      <legend class="mb-2 text-sm font-medium">{{ t('theme.label') }}</legend>
-      @for (option of options; track option.value) {
-        <label class="flex min-h-6 cursor-pointer items-center gap-2 text-sm">
-          <input
-            type="radio"
-            name="theme"
-            class="size-4"
-            [value]="option.value"
-            [checked]="themes.theme() === option.value"
-            (change)="themes.select(option.value)"
-          />
-          {{ t(option.label) }}
-        </label>
-      }
+    <fieldset>
+      <legend class="mb-2 text-sm font-medium" [class.sr-only]="compact()">
+        {{ t('theme.label') }}
+      </legend>
+      <div class="segments">
+        @for (option of options; track option.value) {
+          <label>
+            <input
+              type="radio"
+              name="theme"
+              [value]="option.value"
+              [checked]="themes.theme() === option.value"
+              [appTooltip]="compact() ? t(option.label) : ''"
+              (change)="themes.select(option.value)"
+            />
+            <app-icon [name]="option.value" />
+            <span [class.sr-only]="compact()">{{ t(option.label) }}</span>
+          </label>
+        }
+      </div>
     </fieldset>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ThemePicker {
+  /** For places outside the settings, where the control explains itself. */
+  readonly compact = input(false);
+
   protected readonly themes = inject(ThemeService);
   protected readonly t = inject(I18nService).t;
 

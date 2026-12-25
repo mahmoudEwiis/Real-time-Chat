@@ -60,7 +60,6 @@ export const ar: Translations = {
   'field.email': 'البريد الإلكتروني',
   'field.password': 'كلمة المرور',
   'field.password_hint': '8 أحرف على الأقل.',
-  'field.show': 'إظهار',
   'field.show_password': 'إظهار كلمة المرور',
   'field.user_name': 'اسم المستخدم',
   'field.user_name_hint': 'حروف إنجليزية وأرقام ونقاط وشرطات سفلية.',

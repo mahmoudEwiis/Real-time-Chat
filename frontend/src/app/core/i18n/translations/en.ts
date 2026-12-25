@@ -60,7 +60,6 @@ export const en = {
   'field.email': 'Email',
   'field.password': 'Password',
   'field.password_hint': 'At least 8 characters.',
-  'field.show': 'Show',
   'field.show_password': 'Show password',
   'field.user_name': 'User name',
   'field.user_name_hint': 'English letters, numbers, dots and underscores.',

@@ -43,6 +43,11 @@
     }
   }
 
+  /* Edge adds its own button, next to the one that works in every browser. */
+  ::-ms-reveal {
+    display: none;
+  }
+
   body {
     background-color: var(--color-canvas);
     color: var(--color-ink);
@@ -65,6 +70,26 @@
 /* A control that only shows an icon. */
 @utility button-icon {
   @apply inline-grid size-12 shrink-0 cursor-pointer place-items-center rounded-xl text-brand hover:bg-canvas;
+}
+
+/* Radio buttons that look like one control. The radio itself covers its label. */
+@utility segments {
+  @apply inline-flex rounded-xl border border-line bg-surface p-1;
+
+  & label {
+    @apply relative flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-lg px-2.5 text-sm text-ink-muted hover:text-brand has-checked:bg-bubble has-checked:font-medium has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-brand;
+
+    /* This mode removes the backgrounds that show the choice. */
+    @media (forced-colors: active) {
+      &:has(:checked) {
+        border: 1px solid Highlight;
+      }
+    }
+  }
+
+  & input {
+    @apply absolute inset-0 size-full cursor-pointer opacity-0;
+  }
 }
 
 /* See the Tooltip directive, which sets the position. */

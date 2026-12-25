@@ -20,6 +20,7 @@ const GAP = 8;
   },
 })
 export class Tooltip {
+  /** Empty when the name is already visible. */
   readonly text = input.required<string>({ alias: 'appTooltip' });
   /** "End" is next to the control, in the reading direction. */
   readonly side = input<'top' | 'bottom' | 'end'>('bottom', { alias: 'appTooltipSide' });
@@ -63,7 +64,7 @@ export class Tooltip {
 
   private show(): void {
     clearTimeout(this.timer);
-    if (this.tooltip !== null) {
+    if (this.tooltip !== null || this.text() === '') {
       return;
     }
 
