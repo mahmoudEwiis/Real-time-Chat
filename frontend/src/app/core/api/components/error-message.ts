@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { I18nService } from '../i18n/i18n.service';
-import { TranslationKey, en } from '../i18n/translations/en';
-import { ApiError } from './api-error';
+import { I18nService } from '../../i18n/services/i18n.service';
+import { TranslationKey } from '../../i18n/models/translation.models';
+import en from '../../i18n/translations/en.json';
+import { ApiError } from '../models/api-error';
 
 /**
  * Explains a failed action in the page, next to what caused it. Keep the element in the template

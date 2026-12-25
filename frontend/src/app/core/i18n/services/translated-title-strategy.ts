@@ -1,9 +1,10 @@
 import { Injectable, effect, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
-import { PageTitleService } from '../browser/page-title.service';
+import { PageTitleService } from '../../browser/services/page-title.service';
 import { I18nService } from './i18n.service';
-import { TranslationKey, en } from './translations/en';
+import { TranslationKey } from '../models/translation.models';
+import en from '../translations/en.json';
 
 /** Treats route titles as translation keys and keeps the page title in the current language. */
 @Injectable({ providedIn: 'root' })

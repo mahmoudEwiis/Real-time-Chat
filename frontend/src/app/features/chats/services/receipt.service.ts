@@ -1,6 +1,6 @@
 import { Injectable, effect, inject, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AuthStore } from '../../../core/auth/auth.store';
+import { AuthStore } from '../../../core/auth/stores/auth.store';
 import { Conversation, Message, Receipt } from '../models/chat.models';
 import { ConversationStore } from '../stores/conversation.store';
 import { highest } from '../stores/partner-receipt.store';

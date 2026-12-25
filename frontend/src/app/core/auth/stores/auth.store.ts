@@ -1,8 +1,8 @@
 import { DOCUMENT, Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom, retry, throwError, timer } from 'rxjs';
-import { ApiError } from '../api/api-error';
-import { HttpService } from '../api/http.service';
-import { LoginRequest, RegisterRequest, Session, User } from './auth.models';
+import { ApiError } from '../../api/models/api-error';
+import { HttpService } from '../../api/services/http.service';
+import { LoginRequest, RegisterRequest, Session, User } from '../models/auth.models';
 
 /**
  * Holds the id of the signed-in user. It is not a credential: it tells a new page whether

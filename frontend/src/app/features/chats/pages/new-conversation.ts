@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { ErrorMessage } from '../../../core/api/error-message';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { ErrorMessage } from '../../../core/api/components/error-message';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
 import { Icon } from '../../../shared/components/icon';
 import { Tooltip } from '../../../shared/directives/tooltip';
 import { UserSearch } from '../components/user-search';

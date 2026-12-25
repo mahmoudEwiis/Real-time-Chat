@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
 import { clockTime, relativeDay, shortTime } from '../../../shared/utils/time';
 import { ChatLiveService } from '../services/chat-live.service';
 import { PresenceStore } from '../stores/presence.store';

@@ -1,9 +1,9 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, from, switchMap, throwError } from 'rxjs';
-import { environment } from '../../../environments/environment';
-import { Session } from './auth.models';
-import { AuthStore } from './auth.store';
+import { environment } from '../../../../environments/environment';
+import { Session } from '../models/auth.models';
+import { AuthStore } from '../stores/auth.store';
 
 /** Signs requests to our API, and repeats them once with a new access token when theirs expired. */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {

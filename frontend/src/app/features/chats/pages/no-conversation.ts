@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
 import { EmptyState } from '../../../shared/components/empty-state';
 
 @Component({

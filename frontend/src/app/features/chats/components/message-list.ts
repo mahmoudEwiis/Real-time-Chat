@@ -9,9 +9,9 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { ErrorMessage } from '../../../core/api/error-message';
-import { AuthStore } from '../../../core/auth/auth.store';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { ErrorMessage } from '../../../core/api/components/error-message';
+import { AuthStore } from '../../../core/auth/stores/auth.store';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
 import { EmptyState } from '../../../shared/components/empty-state';
 import { Icon } from '../../../shared/components/icon';
 import { Tooltip } from '../../../shared/directives/tooltip';

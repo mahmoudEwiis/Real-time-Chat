@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { HttpService } from '../../../core/api/http.service';
+import { HttpService } from '../../../core/api/services/http.service';
 import { Conversation, GroupMember, MemberRole } from '../models/chat.models';
 
 /** Manages groups. Reading them and writing to them works like in every other conversation. */

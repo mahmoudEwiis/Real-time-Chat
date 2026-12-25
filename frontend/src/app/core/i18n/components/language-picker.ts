@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { I18nService, Language } from './i18n.service';
+import { I18nService, Language } from '../services/i18n.service';
 
 @Component({
   selector: 'app-language-picker',

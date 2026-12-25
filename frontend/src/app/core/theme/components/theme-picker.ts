@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { I18nService } from '../i18n/i18n.service';
-import { TranslationKey } from '../i18n/translations/en';
-import { Icon } from '../../shared/components/icon';
-import { Tooltip } from '../../shared/directives/tooltip';
-import { Theme, ThemeService } from './theme.service';
+import { I18nService } from '../../i18n/services/i18n.service';
+import { TranslationKey } from '../../i18n/models/translation.models';
+import { Icon } from '../../../shared/components/icon';
+import { Tooltip } from '../../../shared/directives/tooltip';
+import { Theme, ThemeService } from '../services/theme.service';
 
 @Component({
   selector: 'app-theme-picker',

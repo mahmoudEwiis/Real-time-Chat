@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { Backoff } from './backoff';
+import { Backoff } from '../utils/backoff';
 import { LiveHub } from './hub-connection';
 
 /**

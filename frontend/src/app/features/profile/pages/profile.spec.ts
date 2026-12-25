@@ -1,10 +1,10 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { apiErrorInterceptor } from '../../../core/api/api-error.interceptor';
-import { User } from '../../../core/auth/auth.models';
-import { AuthStore } from '../../../core/auth/auth.store';
-import { en } from '../../../core/i18n/translations/en';
+import { apiErrorInterceptor } from '../../../core/api/interceptors/api-error.interceptor';
+import { User } from '../../../core/auth/models/auth.models';
+import { AuthStore } from '../../../core/auth/stores/auth.store';
+import en from '../../../core/i18n/translations/en.json';
 import { Profile } from './profile';
 
 describe('Profile', () => {

@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
-import { signedInGuard, signedOutGuard } from './core/auth/auth.guards';
-import { TranslationKey } from './core/i18n/translations/en';
+import { signedInGuard, signedOutGuard } from './core/auth/guards/auth.guards';
+import { TranslationKey } from './core/i18n/models/translation.models';
 
 export const routes: Routes = [
   {

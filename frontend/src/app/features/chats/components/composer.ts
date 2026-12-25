@@ -9,7 +9,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
 import { Icon } from '../../../shared/components/icon';
 import { Tooltip } from '../../../shared/directives/tooltip';
 import { ChatLiveService } from '../services/chat-live.service';

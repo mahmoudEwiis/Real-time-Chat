@@ -4,9 +4,10 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../../app.routes';
-import { apiErrorInterceptor } from '../../../core/api/api-error.interceptor';
-import { AuthStore } from '../../../core/auth/auth.store';
-import { TranslationKey, en } from '../../../core/i18n/translations/en';
+import { apiErrorInterceptor } from '../../../core/api/interceptors/api-error.interceptor';
+import { AuthStore } from '../../../core/auth/stores/auth.store';
+import { TranslationKey } from '../../../core/i18n/models/translation.models';
+import en from '../../../core/i18n/translations/en.json';
 import { provideFakeHub } from '../../../../testing/fake-hub';
 
 describe('Authentication pages', () => {

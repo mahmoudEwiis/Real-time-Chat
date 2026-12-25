@@ -10,12 +10,12 @@ import {
   validate,
 } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { ApiError } from '../../../core/api/api-error';
-import { ErrorMessage } from '../../../core/api/error-message';
-import { RegisterRequest } from '../../../core/auth/auth.models';
-import { AuthStore } from '../../../core/auth/auth.store';
-import { I18nService } from '../../../core/i18n/i18n.service';
-import { TranslationKey } from '../../../core/i18n/translations/en';
+import { ApiError } from '../../../core/api/models/api-error';
+import { ErrorMessage } from '../../../core/api/components/error-message';
+import { RegisterRequest } from '../../../core/auth/models/auth.models';
+import { AuthStore } from '../../../core/auth/stores/auth.store';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
+import { TranslationKey } from '../../../core/i18n/models/translation.models';
 import { focusFirstError } from '../../../shared/utils/focus-first-error';
 import { TextField } from '../../../shared/components/text-field';
 import { AuthLayout } from '../components/auth-layout';

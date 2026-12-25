@@ -1,7 +1,7 @@
 import { computed, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ApiError } from '../../../core/api/api-error';
-import { Backoff } from '../../../core/realtime/backoff';
+import { ApiError } from '../../../core/api/models/api-error';
+import { Backoff } from '../../../core/realtime/utils/backoff';
 import { ChatService } from '../services/chat.service';
 import { Message, RepliedMessage } from '../models/chat.models';
 

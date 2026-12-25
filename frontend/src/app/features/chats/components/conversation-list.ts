@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { ErrorMessage } from '../../../core/api/error-message';
-import { AuthStore } from '../../../core/auth/auth.store';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { ErrorMessage } from '../../../core/api/components/error-message';
+import { AuthStore } from '../../../core/auth/stores/auth.store';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
 import { Avatar } from '../../../shared/components/avatar';
 import { EmptyState } from '../../../shared/components/empty-state';
 import { Icon } from '../../../shared/components/icon';

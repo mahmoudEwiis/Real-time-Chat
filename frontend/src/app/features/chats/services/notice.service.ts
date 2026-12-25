@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
-import { AuthStore } from '../../../core/auth/auth.store';
-import { I18nService } from '../../../core/i18n/i18n.service';
-import { TranslationKey } from '../../../core/i18n/translations/en';
+import { AuthStore } from '../../../core/auth/stores/auth.store';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
+import { TranslationKey } from '../../../core/i18n/models/translation.models';
 import { Message, MessageKind } from '../models/chat.models';
 
 interface Texts {

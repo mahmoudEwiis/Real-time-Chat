@@ -9,8 +9,8 @@ import {
 } from '@angular/core';
 import { FormRoot, form } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
-import { ErrorMessage } from '../../../core/api/error-message';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { ErrorMessage } from '../../../core/api/components/error-message';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
 import { TextField } from '../../../shared/components/text-field';
 import { focusFirstError } from '../../../shared/utils/focus-first-error';
 import { Conversation } from '../models/chat.models';

@@ -1,4 +1,4 @@
-import { Language } from '../../core/i18n/i18n.service';
+import { Language } from '../../core/i18n/services/i18n.service';
 
 // The rest of the interface uses Latin digits in Arabic too.
 const LOCALES: Readonly<Record<Language, string>> = { en: 'en', ar: 'ar-u-nu-latn' };

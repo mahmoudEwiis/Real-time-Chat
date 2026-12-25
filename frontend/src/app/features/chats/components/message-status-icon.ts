@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
 import { MessageStatus } from '../stores/partner-receipt.store';
 
 /** One tick for a sent message, two for a delivered one, and two bold ones when it was read. */

@@ -12,8 +12,8 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { switchMap, timer } from 'rxjs';
-import { ErrorMessage } from '../../../core/api/error-message';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { ErrorMessage } from '../../../core/api/components/error-message';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
 import { Avatar } from '../../../shared/components/avatar';
 import { UserProfile } from '../models/chat.models';
 import { ChatService } from '../services/chat.service';

@@ -7,10 +7,10 @@ import { PartnerReceiptStore } from '../features/chats/stores/partner-receipt.st
 import { PresenceStore } from '../features/chats/stores/presence.store';
 import { ThreadStore } from '../features/chats/stores/thread.store';
 import { TypingStore } from '../features/chats/stores/typing.store';
-import { loginUrl } from '../core/auth/auth.guards';
-import { AuthStore } from '../core/auth/auth.store';
-import { I18nService } from '../core/i18n/i18n.service';
-import { TranslationKey } from '../core/i18n/translations/en';
+import { loginUrl } from '../core/auth/guards/auth.guards';
+import { AuthStore } from '../core/auth/stores/auth.store';
+import { I18nService } from '../core/i18n/services/i18n.service';
+import { TranslationKey } from '../core/i18n/models/translation.models';
 import { Icon, IconName } from '../shared/components/icon';
 import { Tooltip } from '../shared/directives/tooltip';
 

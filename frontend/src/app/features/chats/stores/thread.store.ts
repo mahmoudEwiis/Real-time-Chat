@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
-import { AuthStore } from '../../../core/auth/auth.store';
+import { AuthStore } from '../../../core/auth/stores/auth.store';
 import { ChatService } from '../services/chat.service';
 import { Message } from '../models/chat.models';
 import { ConversationStore } from './conversation.store';

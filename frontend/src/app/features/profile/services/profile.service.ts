@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
-import { HttpService } from '../../../core/api/http.service';
-import { User } from '../../../core/auth/auth.models';
-import { AuthStore } from '../../../core/auth/auth.store';
+import { HttpService } from '../../../core/api/services/http.service';
+import { User } from '../../../core/auth/models/auth.models';
+import { AuthStore } from '../../../core/auth/stores/auth.store';
 
 /** Photos can be large, and mobile connections slow. */
 const UPLOAD_TIMEOUT = 120_000;

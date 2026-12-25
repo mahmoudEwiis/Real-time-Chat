@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Subject, firstValueFrom } from 'rxjs';
-import { AuthStore } from '../../../core/auth/auth.store';
+import { AuthStore } from '../../../core/auth/stores/auth.store';
 import { ChatService } from '../services/chat.service';
 import { Conversation, CursorPage, Message, Receipt } from '../models/chat.models';
 import { PartnerReceiptStore } from './partner-receipt.store';

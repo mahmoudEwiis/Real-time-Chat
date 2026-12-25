@@ -1,5 +1,5 @@
 import { FactoryProvider } from '@angular/core';
-import { CREATE_HUB, LiveHub } from '../app/core/realtime/hub-connection';
+import { CREATE_HUB, LiveHub } from '../app/core/realtime/services/hub-connection';
 
 /** Stands in for the server's side of the live connection. */
 export class FakeHub implements LiveHub {

@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, UrlTree } from '@angular/router';
-import { AuthStore } from './auth.store';
+import { AuthStore } from '../stores/auth.store';
 
 const START_PAGE = '/chats';
 

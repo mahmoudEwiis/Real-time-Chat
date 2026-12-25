@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { AuthStore } from '../../../core/auth/auth.store';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { AuthStore } from '../../../core/auth/stores/auth.store';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
 import { RepliedMessage } from '../models/chat.models';
 
 /** The beginning of a message that somebody answers. */

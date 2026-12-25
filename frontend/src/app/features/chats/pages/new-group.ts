@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@
 import { FormRoot, form } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { ErrorMessage } from '../../../core/api/error-message';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { ErrorMessage } from '../../../core/api/components/error-message';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
 import { Icon } from '../../../shared/components/icon';
 import { TextField } from '../../../shared/components/text-field';
 import { Tooltip } from '../../../shared/directives/tooltip';

@@ -7,11 +7,11 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { ApiError } from '../../../core/api/api-error';
-import { ErrorMessage } from '../../../core/api/error-message';
-import { User } from '../../../core/auth/auth.models';
-import { I18nService } from '../../../core/i18n/i18n.service';
-import { TranslationKey } from '../../../core/i18n/translations/en';
+import { ApiError } from '../../../core/api/models/api-error';
+import { ErrorMessage } from '../../../core/api/components/error-message';
+import { User } from '../../../core/auth/models/auth.models';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
+import { TranslationKey } from '../../../core/i18n/models/translation.models';
 import { Avatar } from '../../../shared/components/avatar';
 import { ProfileService } from '../services/profile.service';
 

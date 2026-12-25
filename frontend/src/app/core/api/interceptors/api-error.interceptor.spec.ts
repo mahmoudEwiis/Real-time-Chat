@@ -2,11 +2,11 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { I18nService } from '../i18n/i18n.service';
-import { en } from '../i18n/translations/en';
-import { ApiError } from './api-error';
+import { I18nService } from '../../i18n/services/i18n.service';
+import en from '../../i18n/translations/en.json';
+import { ApiError } from '../models/api-error';
 import { apiErrorInterceptor } from './api-error.interceptor';
-import { ErrorMessage, errorKey } from './error-message';
+import { ErrorMessage, errorKey } from '../components/error-message';
 
 describe('API errors', () => {
   beforeEach(() => {

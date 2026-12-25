@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormRoot, form, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { ErrorMessage } from '../../../core/api/error-message';
-import { LoginRequest } from '../../../core/auth/auth.models';
-import { AuthStore } from '../../../core/auth/auth.store';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { ErrorMessage } from '../../../core/api/components/error-message';
+import { LoginRequest } from '../../../core/auth/models/auth.models';
+import { AuthStore } from '../../../core/auth/stores/auth.store';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
 import { focusFirstError } from '../../../shared/utils/focus-first-error';
 import { TextField } from '../../../shared/components/text-field';
 import { AuthLayout } from '../components/auth-layout';

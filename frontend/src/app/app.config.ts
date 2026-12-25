@@ -7,11 +7,11 @@ import {
 } from '@angular/core';
 import { TitleStrategy, provideRouter, withComponentInputBinding } from '@angular/router';
 import { routes } from './app.routes';
-import { apiErrorInterceptor } from './core/api/api-error.interceptor';
-import { authInterceptor } from './core/auth/auth.interceptor';
-import { AuthStore } from './core/auth/auth.store';
-import { I18nService } from './core/i18n/i18n.service';
-import { TranslatedTitleStrategy } from './core/i18n/translated-title-strategy';
+import { apiErrorInterceptor } from './core/api/interceptors/api-error.interceptor';
+import { authInterceptor } from './core/auth/interceptors/auth.interceptor';
+import { AuthStore } from './core/auth/stores/auth.store';
+import { I18nService } from './core/i18n/services/i18n.service';
+import { TranslatedTitleStrategy } from './core/i18n/services/translated-title-strategy';
 
 export const appConfig: ApplicationConfig = {
   providers: [

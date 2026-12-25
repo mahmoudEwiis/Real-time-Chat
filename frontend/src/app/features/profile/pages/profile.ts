@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormRoot, form, maxLength, required, validate } from '@angular/forms/signals';
-import { ErrorMessage } from '../../../core/api/error-message';
-import { User } from '../../../core/auth/auth.models';
-import { AuthStore } from '../../../core/auth/auth.store';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { ErrorMessage } from '../../../core/api/components/error-message';
+import { User } from '../../../core/auth/models/auth.models';
+import { AuthStore } from '../../../core/auth/stores/auth.store';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
 import { focusFirstError } from '../../../shared/utils/focus-first-error';
 import { TextField } from '../../../shared/components/text-field';
 import { AvatarEditor } from '../components/avatar-editor';

@@ -2,9 +2,9 @@ import { HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { environment } from '../../../environments/environment';
-import { ApiError } from './api-error';
-import { apiErrorInterceptor } from './api-error.interceptor';
+import { environment } from '../../../../environments/environment';
+import { ApiError } from '../models/api-error';
+import { apiErrorInterceptor } from '../interceptors/api-error.interceptor';
 import { HttpService } from './http.service';
 
 describe('HttpService', () => {

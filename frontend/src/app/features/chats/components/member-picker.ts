@@ -7,7 +7,7 @@ import {
   model,
   viewChild,
 } from '@angular/core';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
 import { Avatar } from '../../../shared/components/avatar';
 import { Icon } from '../../../shared/components/icon';
 import { Tooltip } from '../../../shared/directives/tooltip';

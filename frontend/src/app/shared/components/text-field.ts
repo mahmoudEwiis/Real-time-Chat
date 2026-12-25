@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FieldTree, FormField, ValidationError } from '@angular/forms/signals';
-import { I18nService } from '../../core/i18n/i18n.service';
-import { TranslationKey, en } from '../../core/i18n/translations/en';
+import { I18nService } from '../../core/i18n/services/i18n.service';
+import { TranslationKey } from '../../core/i18n/models/translation.models';
+import en from '../../core/i18n/translations/en.json';
 import { Tooltip } from '../directives/tooltip';
 import { Icon } from './icon';
 

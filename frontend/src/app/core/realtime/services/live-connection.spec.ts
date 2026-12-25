@@ -1,4 +1,4 @@
-import { FakeHub } from '../../../testing/fake-hub';
+import { FakeHub } from '../../../../testing/fake-hub';
 import { LiveConnection } from './live-connection';
 
 describe('LiveConnection', () => {

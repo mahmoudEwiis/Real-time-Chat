@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { returnUrl } from '../../../core/auth/auth.guards';
-import { AuthStore } from '../../../core/auth/auth.store';
-import { I18nService } from '../../../core/i18n/i18n.service';
-import { LanguagePicker } from '../../../core/i18n/language-picker';
-import { TranslationKey } from '../../../core/i18n/translations/en';
-import { ThemePicker } from '../../../core/theme/theme-picker';
+import { returnUrl } from '../../../core/auth/guards/auth.guards';
+import { AuthStore } from '../../../core/auth/stores/auth.store';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
+import { LanguagePicker } from '../../../core/i18n/components/language-picker';
+import { TranslationKey } from '../../../core/i18n/models/translation.models';
+import { ThemePicker } from '../../../core/theme/components/theme-picker';
 
 @Component({
   selector: 'app-auth-layout',

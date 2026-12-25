@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { ErrorMessage } from '../../../core/api/error-message';
-import { AuthStore } from '../../../core/auth/auth.store';
-import { I18nService } from '../../../core/i18n/i18n.service';
-import { LanguagePicker } from '../../../core/i18n/language-picker';
-import { ThemePicker } from '../../../core/theme/theme-picker';
+import { ErrorMessage } from '../../../core/api/components/error-message';
+import { AuthStore } from '../../../core/auth/stores/auth.store';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
+import { LanguagePicker } from '../../../core/i18n/components/language-picker';
+import { ThemePicker } from '../../../core/theme/components/theme-picker';
 
 @Component({
   selector: 'app-settings',

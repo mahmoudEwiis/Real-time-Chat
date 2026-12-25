@@ -2,9 +2,9 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { apiErrorInterceptor } from '../api/api-error.interceptor';
-import { authInterceptor } from './auth.interceptor';
-import { Session } from './auth.models';
+import { apiErrorInterceptor } from '../../api/interceptors/api-error.interceptor';
+import { authInterceptor } from '../interceptors/auth.interceptor';
+import { Session } from '../models/auth.models';
 import { AuthStore } from './auth.store';
 
 describe('Authentication', () => {

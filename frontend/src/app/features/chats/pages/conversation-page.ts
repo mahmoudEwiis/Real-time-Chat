@@ -11,10 +11,10 @@ import {
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EMPTY, Observable, catchError, tap } from 'rxjs';
-import { ErrorMessage } from '../../../core/api/error-message';
-import { PageTitleService } from '../../../core/browser/page-title.service';
-import { WindowFocusService } from '../../../core/browser/window-focus.service';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { ErrorMessage } from '../../../core/api/components/error-message';
+import { PageTitleService } from '../../../core/browser/services/page-title.service';
+import { WindowFocusService } from '../../../core/browser/services/window-focus.service';
+import { I18nService } from '../../../core/i18n/services/i18n.service';
 import { Avatar } from '../../../shared/components/avatar';
 import { Icon } from '../../../shared/components/icon';
 import { Tooltip } from '../../../shared/directives/tooltip';

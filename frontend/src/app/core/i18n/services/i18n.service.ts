@@ -1,5 +1,6 @@
 import { DOCUMENT, Injectable, inject, signal } from '@angular/core';
-import { TranslationKey, Translations, en } from './translations/en';
+import { TranslationKey, Translations } from '../models/translation.models';
+import en from '../translations/en.json';
 
 export type Language = 'en' | 'ar';
 export type TranslationParams = Readonly<Record<string, string | number>>;
@@ -11,7 +12,7 @@ const DIRECTIONS: Readonly<Record<Language, 'ltr' | 'rtl'>> = { en: 'ltr', ar: '
 /** English is bundled as the fallback; other languages are only downloaded when they are used. */
 const LOADERS: Readonly<Record<Language, () => Promise<Translations>>> = {
   en: () => Promise.resolve(en),
-  ar: () => import('./translations/ar').then((module) => module.ar),
+  ar: () => import('../translations/ar.json').then((module) => module.default),
 };
 
 @Injectable({ providedIn: 'root' })

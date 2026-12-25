@@ -5,9 +5,9 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { App } from '../../../app';
 import { routes } from '../../../app.routes';
-import { apiErrorInterceptor } from '../../../core/api/api-error.interceptor';
-import { AuthStore } from '../../../core/auth/auth.store';
-import { en } from '../../../core/i18n/translations/en';
+import { apiErrorInterceptor } from '../../../core/api/interceptors/api-error.interceptor';
+import { AuthStore } from '../../../core/auth/stores/auth.store';
+import en from '../../../core/i18n/translations/en.json';
 import { Conversation, UserProfile } from '../models/chat.models';
 import { provideFakeHub } from '../../../../testing/fake-hub';
 

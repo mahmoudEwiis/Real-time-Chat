@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { HttpService } from '../../../core/api/http.service';
+import { HttpService } from '../../../core/api/services/http.service';
 import { Conversation, CursorPage, Message, Receipt, UserProfile } from '../models/chat.models';
 
 const SEND_TIMEOUT = 15_000;

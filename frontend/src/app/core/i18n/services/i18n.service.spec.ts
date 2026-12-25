@@ -4,10 +4,11 @@ import { Title } from '@angular/platform-browser';
 import { TitleStrategy, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { I18nService } from './i18n.service';
-import { LanguagePicker } from './language-picker';
+import { LanguagePicker } from '../components/language-picker';
 import { TranslatedTitleStrategy } from './translated-title-strategy';
-import { ar } from './translations/ar';
-import { TranslationKey, en } from './translations/en';
+import ar from '../translations/ar.json';
+import { TranslationKey } from '../models/translation.models';
+import en from '../translations/en.json';
 
 describe('Internationalization', () => {
   const root = document.documentElement;
@@ -92,6 +93,10 @@ describe('Internationalization', () => {
     await harness.fixture.whenStable();
 
     expect(title.getTitle()).toBe(`${ar['theme.label']} · ${ar['app.name']}`);
+  });
+
+  it('has the same keys in every language', () => {
+    expect(Object.keys(ar)).toEqual(Object.keys(en));
   });
 
   it('has the same placeholders in every language', () => {

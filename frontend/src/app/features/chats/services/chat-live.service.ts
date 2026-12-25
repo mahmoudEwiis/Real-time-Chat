@@ -1,8 +1,8 @@
 import { DOCUMENT, DestroyRef, Injectable, effect, inject, untracked } from '@angular/core';
 import { Subject } from 'rxjs';
-import { AuthStore } from '../../../core/auth/auth.store';
-import { CREATE_HUB, LiveHub } from '../../../core/realtime/hub-connection';
-import { LiveConnection } from '../../../core/realtime/live-connection';
+import { AuthStore } from '../../../core/auth/stores/auth.store';
+import { CREATE_HUB, LiveHub } from '../../../core/realtime/services/hub-connection';
+import { LiveConnection } from '../../../core/realtime/services/live-connection';
 import {
   ConversationEvent,
   Message,

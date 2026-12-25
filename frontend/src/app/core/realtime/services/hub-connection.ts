@@ -9,8 +9,8 @@ import {
   HttpClient as SignalRHttpClient,
 } from '@microsoft/signalr';
 import { firstValueFrom } from 'rxjs';
-import { environment } from '../../../environments/environment';
-import { AuthStore } from '../auth/auth.store';
+import { environment } from '../../../../environments/environment';
+import { AuthStore } from '../../auth/stores/auth.store';
 
 /** The parts of a connection that the application uses. */
 export interface LiveHub extends Pick<HubConnection, 'on' | 'onclose' | 'start' | 'stop'> {

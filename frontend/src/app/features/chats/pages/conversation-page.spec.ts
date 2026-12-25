@@ -5,10 +5,10 @@ import { Router, TitleStrategy, provideRouter, withComponentInputBinding } from 
 import { Title } from '@angular/platform-browser';
 import { App } from '../../../app';
 import { routes } from '../../../app.routes';
-import { apiErrorInterceptor } from '../../../core/api/api-error.interceptor';
-import { AuthStore } from '../../../core/auth/auth.store';
-import { TranslatedTitleStrategy } from '../../../core/i18n/translated-title-strategy';
-import { en } from '../../../core/i18n/translations/en';
+import { apiErrorInterceptor } from '../../../core/api/interceptors/api-error.interceptor';
+import { AuthStore } from '../../../core/auth/stores/auth.store';
+import { TranslatedTitleStrategy } from '../../../core/i18n/services/translated-title-strategy';
+import en from '../../../core/i18n/translations/en.json';
 import { Conversation, Message, Presence, Receipt, UserProfile } from '../models/chat.models';
 import { FakeHub, provideFakeHub } from '../../../../testing/fake-hub';
 
