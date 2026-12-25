@@ -26,6 +26,9 @@ export class Thread {
   private loadQueue = Promise.resolve();
   private sendQueue = Promise.resolve();
 
+  /** The latest message that arrived while the page was open. */
+  readonly latestReceived = signal<Message | null>(null);
+
   /** What the user is typing. It survives switching to another conversation. */
   readonly draft = signal('');
 
@@ -85,6 +88,11 @@ export class Thread {
     await this.failure()?.retry();
   }
 
+  async receive(message: Message): Promise<void> {
+    await this.add(message);
+    this.latestReceived.set(message);
+  }
+
   send(body: string): Promise<void> {
     const message: OutgoingMessage = {
       clientId: crypto.randomUUID(),
@@ -129,7 +137,7 @@ export class Thread {
     if (current !== null && message.number <= lastNumber(current) + 1) {
       this.items.set(merge(current, [message]));
     } else {
-      // Others wrote something in between.
+      // Something in between is missing.
       await this.refresh();
     }
   }

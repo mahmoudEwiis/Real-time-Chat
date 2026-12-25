@@ -8,6 +8,7 @@ import { apiErrorInterceptor } from './core/api/api-error.interceptor';
 import { returnUrl } from './core/auth/auth.guards';
 import { AuthStore } from './core/auth/auth.store';
 import { en } from './core/i18n/translations/en';
+import { provideFakeHub } from '../testing/fake-hub';
 
 describe('App', () => {
   let server: HttpTestingController;
@@ -20,6 +21,7 @@ describe('App', () => {
         provideRouter(routes),
         provideHttpClient(withInterceptors([apiErrorInterceptor])),
         provideHttpClientTesting(),
+        provideFakeHub(),
       ],
     });
     server = TestBed.inject(HttpTestingController);

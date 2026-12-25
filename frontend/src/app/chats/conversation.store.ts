@@ -14,6 +14,7 @@ export class ConversationStore {
   private readonly nextCursor = signal<string | null>(null);
   private readonly pending = signal(false);
   private readonly failure = signal<unknown>(null);
+  private outdated = false;
 
   /** Null until the list has been loaded for the first time. */
   readonly conversations = this.items.asReadonly();
@@ -51,6 +52,8 @@ export class ConversationStore {
 
   private async load(cursor?: string): Promise<void> {
     if (this.pending()) {
+      // The answer that is on its way may be older than the reason for this call.
+      this.outdated ||= cursor === undefined;
       return;
     }
 
@@ -59,13 +62,20 @@ export class ConversationStore {
     try {
       const page = await firstValueFrom(this.api.listConversations(cursor));
       this.items.update((current) =>
-        cursor === undefined ? page.items : merge(current ?? [], page.items),
+        cursor === undefined
+          ? keepNewer(page.items, current ?? [])
+          : merge(current ?? [], page.items),
       );
       this.nextCursor.set(page.nextCursor);
     } catch (error) {
       this.failure.set(error);
     } finally {
       this.pending.set(false);
+    }
+
+    if (this.outdated) {
+      this.outdated = false;
+      await this.load();
     }
   }
 }
@@ -78,5 +88,22 @@ function merge(
   const byId = new Map([...current, ...added].map((item) => [item.id, item]));
   return [...byId.values()].sort(
     (a, b) => Date.parse(b.lastActivityAt) - Date.parse(a.lastActivityAt),
+  );
+}
+
+/** A message can arrive while the list is loading, and then the loaded list does not have it. */
+function keepNewer(
+  loaded: readonly Conversation[],
+  current: readonly Conversation[],
+): readonly Conversation[] {
+  const byId = new Map(current.map((item) => [item.id, item]));
+  return merge(
+    [],
+    loaded.map((item) => {
+      const known = byId.get(item.id);
+      return (known?.lastMessage?.number ?? 0) > (item.lastMessage?.number ?? 0) && known
+        ? known
+        : item;
+    }),
   );
 }

@@ -101,6 +101,7 @@ interface Row {
         }
       </ol>
 
+      <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
       <p role="status" class="text-center text-sm text-ink-muted">
         @if (thread().messages() === null && thread().loading()) {
           {{ t('messages.loading') }}
@@ -167,6 +168,14 @@ export class MessageList implements OnInit {
           }),
         ),
     ];
+  });
+
+  /** Screen readers do not notice new list items by themselves. */
+  protected readonly announcement = computed(() => {
+    const message = this.thread().latestReceived();
+    return message === null || message.senderId === this.user()?.id
+      ? ''
+      : `${this.partnerName()}: ${message.body}`;
   });
 
   ngOnInit(): void {

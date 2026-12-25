@@ -85,16 +85,21 @@ public class ChatHubTests(DatabaseApiFactory factory)
     }
 
     [Fact]
-    public async Task Connection_closes_when_the_token_expires()
+    public async Task Connection_closes_when_its_token_is_no_longer_accepted()
     {
         var options = factory.Services.GetRequiredService<IOptions<JwtOptions>>();
+        // Expired tokens are accepted for 30 more seconds, and this one has used most of them.
         var expiresSoon = new OffsetTimeProvider(
-            TimeSpan.FromSeconds(3) - TimeSpan.FromMinutes(options.Value.AccessTokenMinutes));
+            TimeSpan.FromSeconds(-27) - TimeSpan.FromMinutes(options.Value.AccessTokenMinutes));
         var token = new JwtAccessTokenIssuer(options, expiresSoon).Issue(Guid.NewGuid(), Guid.NewGuid(), "mona", []);
 
         await using var live = await LiveConnection.OpenAsync(factory, token.Value);
 
         await live.WaitUntilClosedAsync();
+        using var client = factory.CreateClient();
+        using var response = await client.PostAsync(
+            $"/hubs/chat/negotiate?negotiateVersion=1&access_token={token.Value}", content: null, Token);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     private sealed class OffsetTimeProvider(TimeSpan offset) : TimeProvider

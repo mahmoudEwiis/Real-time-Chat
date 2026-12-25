@@ -15,7 +15,11 @@ internal static class RealTimeExtensions
 
         services.Configure<JwtBearerOptions>(
             JwtBearerDefaults.AuthenticationScheme,
-            options => options.Events = new JwtBearerEvents { OnMessageReceived = ReadTokenFromQuery });
+            options => options.Events = new JwtBearerEvents
+            {
+                OnMessageReceived = ReadTokenFromQuery,
+                OnTokenValidated = ExtendExpiration,
+            });
 
         return services;
     }
@@ -35,6 +39,14 @@ internal static class RealTimeExtensions
             context.Token = token;
         }
 
+        return Task.CompletedTask;
+    }
+
+    // Expired tokens are still accepted during the clock skew. A connection that closed earlier would
+    // be opened again with the same token, and close at once, until the client is told to renew it.
+    private static Task ExtendExpiration(TokenValidatedContext context)
+    {
+        context.Properties.ExpiresUtc += context.Options.TokenValidationParameters.ClockSkew;
         return Task.CompletedTask;
     }
 

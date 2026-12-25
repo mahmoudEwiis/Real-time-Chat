@@ -8,21 +8,25 @@ import { apiErrorInterceptor } from '../core/api/api-error.interceptor';
 import { AuthStore } from '../core/auth/auth.store';
 import { en } from '../core/i18n/translations/en';
 import { Conversation, Message, UserProfile } from './chat.models';
+import { FakeHub, provideFakeHub } from '../../testing/fake-hub';
 
 const MESSAGES = '/api/conversations/with-omar/messages';
 
 describe('Messages', () => {
   let server: HttpTestingController;
   let page: HTMLElement;
+  let hub: FakeHub;
 
   beforeEach(() => {
     localStorage.clear();
+    hub = new FakeHub();
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, withComponentInputBinding()),
         provideHttpClient(withInterceptors([apiErrorInterceptor])),
         provideHttpClientTesting(),
+        provideFakeHub(hub),
       ],
     });
     server = TestBed.inject(HttpTestingController);
@@ -216,6 +220,71 @@ describe('Messages', () => {
     });
 
     await vi.waitFor(() => expect(bodies()).toEqual(['Message 1', 'Message 2', 'Mine']));
+  });
+
+  it('shows and announces a message that arrives', async () => {
+    await open([message(1, 'omar')]);
+
+    hub.send('MessageSent', message(2, 'omar', { body: 'Live' }));
+
+    await vi.waitFor(() => expect(bodies()).toEqual(['Message 1', 'Live']));
+    expect(page.querySelector('app-message-list [aria-live]')?.textContent).toBe('omar: Live');
+    expect(page.querySelector('app-conversation-list li')?.textContent).toContain('Live');
+  });
+
+  it('shows its own message once when the event comes before the response', async () => {
+    await open([message(1, 'omar')]);
+    type('Mine');
+    press();
+    const request = await nextSend();
+    const mine = message(2, 'sara', {
+      clientId: request.request.url.split('/').at(-1),
+      body: 'Mine',
+    });
+
+    hub.send('MessageSent', mine);
+    await vi.waitFor(() => expect(list()).not.toContain(en['messages.sending']));
+    request.flush(mine);
+
+    await vi.waitFor(() => expect(bodies()).toEqual(['Message 1', 'Mine']));
+    expect(page.querySelector('app-message-list [aria-live]')?.textContent).toBe('');
+  });
+
+  it('loads a conversation that starts while the list is open', async () => {
+    await open([message(1, 'omar')]);
+    const started = message(1, 'mona', { conversationId: 'with-mona', body: 'Hi Sara' });
+
+    hub.send('MessageSent', started);
+    (await next('/api/conversations')).flush({
+      items: [
+        {
+          id: 'with-mona',
+          partner: person('mona'),
+          lastMessage: started,
+          lastActivityAt: '2020-01-02T10:00:00Z',
+        },
+        conversation(message(1, 'omar')),
+      ],
+      nextCursor: null,
+    });
+
+    await vi.waitFor(() =>
+      expect(page.querySelector('app-conversation-list li')?.textContent).toContain('Hi Sara'),
+    );
+  });
+
+  it('says when there is no connection, and disconnects after signing out', async () => {
+    hub.start.mockRejectedValueOnce(new Error('offline'));
+    await open([]);
+    await vi.waitFor(() => expect(page.textContent).toContain(en['shell.interrupted']));
+
+    window.dispatchEvent(new Event('online'));
+    await vi.waitFor(() => expect(page.textContent).not.toContain(en['shell.interrupted']));
+
+    const logout = TestBed.inject(AuthStore).logout();
+    (await next('/api/auth/logout')).flush(null);
+    await logout;
+    await vi.waitFor(() => expect(hub.stop).toHaveBeenCalled());
   });
 
   it('only sends when Enter is meant to send', async () => {

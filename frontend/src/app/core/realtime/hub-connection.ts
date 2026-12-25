@@ -1,0 +1,58 @@
+import { HttpClient } from '@angular/common/http';
+import { InjectionToken, inject } from '@angular/core';
+import {
+  HttpRequest,
+  HttpResponse,
+  HubConnection,
+  HubConnectionBuilder,
+  LogLevel,
+  HttpClient as SignalRHttpClient,
+} from '@microsoft/signalr';
+import { firstValueFrom } from 'rxjs';
+import { AuthStore } from '../auth/auth.store';
+
+/** The parts of a connection that the application uses. */
+export type LiveHub = Pick<HubConnection, 'on' | 'onclose' | 'start' | 'stop'>;
+
+export const CREATE_HUB = new InjectionToken<() => LiveHub>('CREATE_HUB', {
+  providedIn: 'root',
+  factory: () => {
+    const auth = inject(AuthStore);
+    const httpClient = new InterceptedHttpClient(inject(HttpClient));
+
+    return () =>
+      new HubConnectionBuilder()
+        .withUrl('/hubs/chat', {
+          httpClient,
+          accessTokenFactory: () => auth.session()?.accessToken ?? '',
+        })
+        // Failures are expected while the device is offline, and the page shows them.
+        .configureLogging(LogLevel.None)
+        .build();
+  },
+});
+
+/**
+ * Sends the requests of the library through our interceptors. Every connection starts with
+ * a request, so an expired access token is renewed there, before the WebSocket needs it.
+ */
+class InterceptedHttpClient extends SignalRHttpClient {
+  constructor(private readonly http: HttpClient) {
+    super();
+  }
+
+  override async send(request: HttpRequest): Promise<HttpResponse> {
+    // The library makes addresses absolute, but the interceptors expect ours to be relative.
+    const { pathname, search } = new URL(request.url ?? '', location.href);
+    const response = await firstValueFrom(
+      this.http.request(request.method ?? 'GET', pathname + search, {
+        body: request.content,
+        headers: request.headers,
+        timeout: request.timeout,
+        observe: 'response',
+        responseType: 'text',
+      }),
+    );
+    return new HttpResponse(response.status, response.statusText, response.body ?? '');
+  }
+}

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, inject, untracked } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ChatLive } from '../chats/chat.live';
 import { ConversationStore } from '../chats/conversation.store';
 import { ThreadStore } from '../chats/thread.store';
 import { loginUrl } from '../core/auth/auth.guards';
@@ -40,15 +41,23 @@ import { TranslationKey } from '../core/i18n/translations/en';
           </ul>
         </nav>
       </header>
-      <main #content tabindex="-1" class="min-h-0 min-w-0 flex-1 overflow-y-auto outline-none">
-        <router-outlet />
-      </main>
+      <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+        <p role="status" class="bg-ink px-4 text-center text-sm text-canvas">
+          @if (live.interrupted()) {
+            <span class="block py-1.5">{{ t('shell.interrupted') }}</span>
+          }
+        </p>
+        <main #content tabindex="-1" class="min-h-0 flex-1 overflow-y-auto outline-none">
+          <router-outlet />
+        </main>
+      </div>
     </div>
   `,
-  providers: [ConversationStore, ThreadStore],
+  providers: [ConversationStore, ThreadStore, ChatLive],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Shell {
+  protected readonly live = inject(ChatLive);
   protected readonly t = inject(I18nService).t;
   protected readonly links: readonly { path: string; label: TranslationKey }[] = [
     { path: '/chats', label: 'chats.title' },

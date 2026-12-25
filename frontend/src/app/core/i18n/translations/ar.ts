@@ -90,6 +90,7 @@ export const ar: Translations = {
   'settings.sign_out': 'تسجيل الخروج',
   'settings.signed_in_as': 'تم تسجيل الدخول باسم',
   'settings.title': 'الإعدادات',
+  'shell.interrupted': 'لا يوجد اتصال. ستظهر الرسائل الجديدة عند عودته.',
   'shell.navigation': 'الرئيسية',
   'shell.skip': 'الانتقال إلى المحتوى',
   'theme.dark': 'داكن',

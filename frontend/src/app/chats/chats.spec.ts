@@ -8,6 +8,7 @@ import { apiErrorInterceptor } from '../core/api/api-error.interceptor';
 import { AuthStore } from '../core/auth/auth.store';
 import { en } from '../core/i18n/translations/en';
 import { Conversation, UserProfile } from './chat.models';
+import { provideFakeHub } from '../../testing/fake-hub';
 
 describe('Chats', () => {
   let server: HttpTestingController;
@@ -19,6 +20,7 @@ describe('Chats', () => {
         provideRouter(routes, withComponentInputBinding()),
         provideHttpClient(withInterceptors([apiErrorInterceptor])),
         provideHttpClientTesting(),
+        provideFakeHub(),
       ],
     });
     server = TestBed.inject(HttpTestingController);

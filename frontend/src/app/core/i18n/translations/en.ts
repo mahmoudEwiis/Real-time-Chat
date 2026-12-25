@@ -90,6 +90,7 @@ export const en = {
   'settings.sign_out': 'Sign out',
   'settings.signed_in_as': 'Signed in as',
   'settings.title': 'Settings',
+  'shell.interrupted': 'No connection. New messages will appear when it is back.',
   'shell.navigation': 'Main',
   'shell.skip': 'Skip to content',
   'theme.dark': 'Dark',
