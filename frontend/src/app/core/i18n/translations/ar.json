@@ -197,6 +197,7 @@
   "replies.label": "رد على:",
   "replies.reply": "رد",
   "replies.you": "أنت",
+  "search.close": "إغلاق البحث",
   "search.found": "عدد النتائج: {count}",
   "search.found_more": "أحدث النتائج: {count}",
   "search.hint": "الحد الأدنى للبحث هو {min} أحرف.",

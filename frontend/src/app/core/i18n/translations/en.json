@@ -197,6 +197,7 @@
   "replies.label": "Reply to:",
   "replies.reply": "Reply",
   "replies.you": "You",
+  "search.close": "Close search",
   "search.found": "Messages found: {count}",
   "search.found_more": "Showing the newest {count} messages.",
   "search.hint": "Enter at least {min} characters.",

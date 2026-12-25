@@ -5,10 +5,10 @@ import {
   inject,
   input,
   model,
+  output,
   signal,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
 import { firstValueFrom, switchMap, timer } from 'rxjs';
 import { ErrorMessage } from '../../../core/api/components/error-message';
 import { AuthStore } from '../../../core/auth/stores/auth.store';
@@ -19,14 +19,13 @@ import { normalizeForSearch, searchSnippet } from '../../../shared/utils/search-
 import { shortTime } from '../../../shared/utils/time';
 import { Message } from '../models/chat.models';
 import { ChatService } from '../services/chat.service';
-import { ThreadStore } from '../stores/thread.store';
 
 /** The same limits as in the API. */
 const MIN_LENGTH = 2;
 const MAX_LENGTH = 100;
 const TYPING_PAUSE = 300;
 
-/** Finds messages by their text, and leads to them. */
+/** Finds messages by their text. */
 @Component({
   selector: 'app-message-search',
   imports: [Avatar, ErrorMessage, Icon],
@@ -40,7 +39,7 @@ const TYPING_PAUSE = 300;
       <input
         type="search"
         dir="auto"
-        class="min-h-11 w-full rounded-lg border border-line-strong bg-surface ps-10 pe-3 text-base placeholder:text-ink-muted"
+        class="min-h-11 w-full rounded-full border border-line bg-canvas ps-10 pe-4 text-base placeholder:text-ink-muted"
         autocomplete="off"
         autocapitalize="none"
         autocorrect="off"
@@ -74,7 +73,7 @@ const TYPING_PAUSE = 300;
             <button
               type="button"
               class="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-start hover:bg-canvas"
-              (click)="open(row.message)"
+              (click)="choose.emit(row.message)"
             >
               @if (row.place !== null) {
                 <app-avatar class="size-11" [name]="row.place" [url]="row.avatarUrl" />
@@ -128,11 +127,11 @@ export class MessageSearch {
   readonly text = model('');
   /** Without it, the search covers all conversations. */
   readonly conversationId = input<string>();
+  /** The user wants to see this message. */
+  readonly choose = output<Message>();
 
   private readonly chat = inject(ChatService);
   private readonly i18n = inject(I18nService);
-  private readonly router = inject(Router);
-  private readonly threads = inject(ThreadStore);
   private readonly user = inject(AuthStore).user;
   protected readonly maxLength = MAX_LENGTH;
   protected readonly t = this.i18n.t;
@@ -241,10 +240,5 @@ export class MessageSearch {
     } finally {
       this.loadingMore.set(false);
     }
-  }
-
-  protected open(message: Message): void {
-    void this.threads.get(message.conversationId).goTo(message.number);
-    void this.router.navigate(['/chats', message.conversationId]);
   }
 }

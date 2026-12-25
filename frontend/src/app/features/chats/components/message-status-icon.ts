@@ -27,7 +27,7 @@ import { MessageStatus } from '../stores/partner-receipt.store';
   `,
   host: {
     class: 'inline-flex shrink-0 items-center',
-    '[class.text-brand]': "status() === 'read'",
+    '[class.text-read]': "status() === 'read'",
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -10,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { RouterLink, RouterOutlet } from '@angular/router';
 import { EMPTY, Observable, catchError, tap } from 'rxjs';
 import { ErrorMessage } from '../../../core/api/components/error-message';
 import { PageTitleService } from '../../../core/browser/services/page-title.service';
@@ -44,6 +44,7 @@ import { TypingStore } from '../stores/typing.store';
     MessageList,
     PresenceText,
     RouterLink,
+    RouterOutlet,
     Tooltip,
   ],
   template: `
@@ -51,7 +52,7 @@ import { TypingStore } from '../stores/typing.store';
       data-pane
       data-focus
       tabindex="-1"
-      class="relative flex h-full flex-col outline-none"
+      class="relative flex min-w-0 flex-1 flex-col bg-chat outline-none max-xl:group-has-data-panel/page:invisible"
       [attr.aria-label]="t('conversation.label')"
       (dragenter)="onDrag($event)"
       (dragover)="onDrag($event)"
@@ -118,7 +119,7 @@ import { TypingStore } from '../stores/typing.store';
       </header>
 
       @if (removed()) {
-        <p role="status" class="p-6 text-center text-ink-muted">
+        <p role="status" class="chat-note m-6 self-center text-sm">
           {{ t('group.no_longer_member') }}
         </p>
       } @else if (conversation.hasValue()) {
@@ -168,7 +169,10 @@ import { TypingStore } from '../stores/typing.store';
         <app-error-message class="block p-4" [error]="conversation.error()" />
       }
     </section>
+    <!-- The search, next to the messages if there is enough space. -->
+    <router-outlet />
   `,
+  host: { class: 'group/page relative flex h-full' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConversationPage {

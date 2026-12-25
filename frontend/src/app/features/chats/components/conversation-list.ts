@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { ErrorMessage } from '../../../core/api/components/error-message';
 import { AuthStore } from '../../../core/auth/stores/auth.store';
 import { I18nService } from '../../../core/i18n/services/i18n.service';
@@ -8,11 +8,12 @@ import { EmptyState } from '../../../shared/components/empty-state';
 import { Icon } from '../../../shared/components/icon';
 import { Tooltip } from '../../../shared/directives/tooltip';
 import { shortTime } from '../../../shared/utils/time';
-import { titleOf } from '../models/chat.models';
+import { Message, titleOf } from '../models/chat.models';
 import { ChatLiveService } from '../services/chat-live.service';
 import { NoticeService } from '../services/notice.service';
 import { ConversationStore } from '../stores/conversation.store';
 import { PartnerReceiptStore } from '../stores/partner-receipt.store';
+import { ThreadStore } from '../stores/thread.store';
 import { PresenceStore } from '../stores/presence.store';
 import { TypingStore } from '../stores/typing.store';
 import { MessageSearch } from './message-search';
@@ -35,7 +36,7 @@ import { MessageStatusIcon } from './message-status-icon';
   ],
   template: `
     <div class="flex items-center justify-between gap-3 p-4">
-      <h1 class="text-xl font-semibold">{{ t('chats.title') }}</h1>
+      <h1 class="text-2xl font-bold">{{ t('chats.title') }}</h1>
       <a
         class="button-icon -my-2 -me-2"
         routerLink="/chats/new"
@@ -45,7 +46,7 @@ import { MessageStatusIcon } from './message-status-icon';
       /></a>
     </div>
 
-    <app-message-search class="px-4 pb-3" #search />
+    <app-message-search class="px-4 pb-3" (choose)="open($event)" #search />
 
     @if (!search.active()) {
       @if (rows(); as rows) {
@@ -53,7 +54,7 @@ import { MessageStatusIcon } from './message-status-icon';
           @for (row of rows; track row.id) {
             <li>
               <a
-                class="flex items-center gap-3 border-s-3 border-transparent px-4 py-3 hover:bg-canvas aria-[current=page]:border-brand aria-[current=page]:bg-canvas"
+                class="mx-2 flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-canvas aria-[current=page]:bg-line/60"
                 routerLinkActive
                 ariaCurrentWhenActive="page"
                 [routerLink]="['/chats', row.id]"
@@ -82,9 +83,12 @@ import { MessageStatusIcon } from './message-status-icon';
                         >
                       }
                     </span>
-                    <time class="shrink-0 text-xs text-ink-muted" [attr.datetime]="row.time">{{
-                      row.shortTime
-                    }}</time>
+                    <time
+                      class="shrink-0 text-xs"
+                      [class]="row.unreadCount ? 'font-semibold text-brand' : 'text-ink-muted'"
+                      [attr.datetime]="row.time"
+                      >{{ row.shortTime }}</time
+                    >
                   </span>
                   <span class="flex items-center gap-2">
                     @if (row.isTyping) {
@@ -184,6 +188,8 @@ export class ConversationList {
   private readonly typing = inject(TypingStore);
   private readonly notices = inject(NoticeService);
   private readonly live = inject(ChatLiveService);
+  private readonly router = inject(Router);
+  private readonly threads = inject(ThreadStore);
   protected readonly store = inject(ConversationStore);
   protected readonly t = this.i18n.t;
 
@@ -210,6 +216,12 @@ export class ConversationList {
       shortTime: shortTime(conversation.lastActivityAt, this.i18n.language()),
     }));
   });
+
+  /** Leads to a message that was found. */
+  protected open({ conversationId, number }: Message): void {
+    void this.threads.get(conversationId).goTo(number);
+    void this.router.navigate(['/chats', conversationId]);
+  }
 }
 
 /** Names that look alike are the same to people. */

@@ -31,10 +31,16 @@ export class App {
       )
       .subscribe(() =>
         afterNextRender(
-          () =>
-            (
-              document.querySelector<HTMLElement>('[data-focus]') ?? document.querySelector('main')
-            )?.focus(),
+          () => {
+            // The last one is the innermost page.
+            const target =
+              [...document.querySelectorAll<HTMLElement>('[data-focus]')].at(-1) ??
+              document.querySelector('main');
+            // The page may have found a better place already.
+            if (!target?.contains(document.activeElement)) {
+              target?.focus();
+            }
+          },
           { injector },
         ),
       );

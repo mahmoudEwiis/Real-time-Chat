@@ -966,18 +966,35 @@ describe('Messages', () => {
       await vi.waitFor(() => expect(results(area)).toHaveLength(1));
       expect(results(area)[0].querySelector('app-avatar')).toBeNull();
 
+      // The messages stay loaded behind the search.
       results(area)[0].click();
-      (await next('/api/conversations/with-omar')).flush(conversation(null));
-      (await next(MESSAGES)).flush({
-        items: [message(2, 'omar'), message(1, 'sara', { body: 'Hello' })],
-        nextCursor: null,
-      });
       await vi.waitFor(() => expect(document.activeElement?.textContent).toContain('Hello'));
       expect(document.activeElement?.getAttribute('data-number')).toBe('1');
 
       label(en['search.in_conversation']).click();
       await next(url);
       expect(page.querySelector<HTMLInputElement>('#conversation-search')!.value).toBe('hello');
+    });
+
+    it('stays open next to the messages on wide screens', async () => {
+      await open([message(2, 'omar'), message(1, 'sara', { body: 'Hello' })]);
+      label(en['search.in_conversation']).click();
+      await vi.waitFor(() => expect(document.activeElement?.id).toBe('conversation-search'));
+      searchFor('hello', 'conversation-search');
+      (await next('/api/messages?query=hello&conversationId=with-omar')).flush({
+        items: [found(message(1, 'sara', { body: 'Hello' }))],
+        nextCursor: null,
+      });
+      const area = 'app-conversation-search';
+      await vi.waitFor(() => expect(results(area)).toHaveLength(1));
+
+      vi.stubGlobal('matchMedia', () => ({ matches: true }));
+      results(area)[0].click();
+      await vi.waitFor(() => expect(document.activeElement?.getAttribute('data-number')).toBe('1'));
+      expect(results(area)).toHaveLength(1);
+
+      label(en['search.close']).click();
+      await vi.waitFor(() => expect(page.querySelector(area)).toBeNull());
     });
 
     it('also leads to the original of a reply that is not loaded', async () => {

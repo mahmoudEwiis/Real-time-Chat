@@ -20,8 +20,12 @@
   --color-brand-hover: light-dark(#115e59, #5eead4);
   --color-on-brand: light-dark(#ffffff, #042f2e);
 
+  /* Behind the messages. */
+  --color-chat: light-dark(#efeae2, #0b1413);
   /* The user's own messages. */
-  --color-bubble: light-dark(#d3f0ec, #0f423e);
+  --color-bubble: light-dark(#d8f5d6, #12483d);
+  /* The ticks of a message that was read. */
+  --color-read: light-dark(#0b74b0, #53bdeb);
 
   --color-danger: light-dark(#b42318, #fda29b);
   --color-success: light-dark(#087443, #6ce9a6);
@@ -70,6 +74,39 @@
 /* A control that only shows an icon. */
 @utility button-icon {
   @apply inline-grid size-12 shrink-0 cursor-pointer place-items-center rounded-xl text-brand hover:bg-canvas;
+}
+
+/* The first message of several from the same person points to their side. */
+@utility bubble-tail {
+  &::before {
+    @apply absolute top-0 h-3 w-2 bg-inherit;
+    content: '';
+  }
+
+  &:dir(rtl)::before {
+    scale: -1 1;
+  }
+}
+
+@utility bubble-tail-start {
+  @apply bubble-tail rounded-ss-none;
+
+  &::before {
+    @apply end-full [clip-path:polygon(0_0,100%_0,100%_100%)];
+  }
+}
+
+@utility bubble-tail-end {
+  @apply bubble-tail rounded-se-none;
+
+  &::before {
+    @apply start-full [clip-path:polygon(0_0,100%_0,0_100%)];
+  }
+}
+
+/* Tells something about the messages below it. */
+@utility chat-note {
+  @apply justify-self-center rounded-lg bg-surface px-3 py-1.5 text-center text-xs text-ink-muted shadow-xs;
 }
 
 /* A control on a message. It stays out of the way where a pointer can bring it up. */

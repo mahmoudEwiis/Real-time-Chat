@@ -43,7 +43,9 @@ interface Row {
   /** Set when nobody wrote it, but the system. */
   readonly notice: string | null;
   readonly sender: string;
-  /** Set on the first of several messages in a row from another member of a group. */
+  /** Set on the first of several messages in a row from the same person. */
+  readonly isFirst: boolean;
+  /** Set when it is not clear who wrote it. */
   readonly showSender: boolean;
   readonly isOwn: boolean;
   readonly at: string;
@@ -84,12 +86,12 @@ const NEWEST_MARGIN = 50;
     Tooltip,
   ],
   template: `
-    <div class="p-4" [class.my-auto]="empty()">
+    <div class="px-4 py-3 lg:px-[6%]" [class.my-auto]="empty()">
       @if (thread().hasOlder()) {
         <div class="mb-4 text-center">
           <button
             type="button"
-            class="button-secondary"
+            class="button-secondary bg-surface"
             [disabled]="thread().loading()"
             (click)="thread().loadOlder()"
           >
@@ -98,33 +100,36 @@ const NEWEST_MARGIN = 50;
         </div>
       }
 
-      <ol class="grid grid-cols-1 gap-1">
+      <ol class="grid grid-cols-1 gap-0.5">
         @for (row of rows(); track row.key) {
           <li
-            class="message grid grid-cols-1 rounded-2xl outline-none focus:bg-bubble/60"
+            class="message grid grid-cols-1 rounded-lg outline-none focus:bg-brand/20"
+            [class.mt-2]="row.isFirst"
             [attr.tabindex]="row.message ? -1 : null"
             [attr.data-number]="row.message?.number"
           >
             @if (row.day) {
-              <h3
-                class="my-3 justify-self-center text-xs font-medium text-ink-muted first-letter:uppercase"
-              >
+              <h3 class="chat-note my-2 font-medium first-letter:uppercase">
                 {{ row.day }}
               </h3>
             }
             @if (row.notice) {
-              <p class="my-2 justify-self-center px-4 text-center text-sm text-ink-muted">
+              <p class="chat-note my-1">
                 {{ row.notice }}
               </p>
             } @else {
               @let message = row.message?.deletedAt ? null : row.message;
               <div class="flex items-center gap-1" [class.flex-row-reverse]="row.isOwn">
                 <div
-                  class="relative flex max-w-[min(85%,36rem)] min-w-0 rounded-2xl px-3 py-2"
+                  class="relative flex max-w-[min(85%,36rem)] min-w-0 rounded-lg px-2.5 py-1.5 shadow-xs"
                   [class]="
                     row.isOwn
-                      ? 'rounded-ee-sm bg-bubble'
-                      : 'rounded-es-sm border border-line bg-surface'
+                      ? row.isFirst
+                        ? 'bubble-tail-end bg-bubble'
+                        : 'bg-bubble'
+                      : row.isFirst
+                        ? 'bubble-tail-start bg-surface'
+                        : 'bg-surface'
                   "
                   (contextmenu)="openMenu($event, message)"
                 >
@@ -157,34 +162,35 @@ const NEWEST_MARGIN = 50;
                         <app-message-quote class="my-1" [message]="original" />
                       }
                     }
-                    @if (row.message?.deletedAt) {
-                      <p class="text-ink-muted italic">{{ t('messages.deleted') }}</p>
-                    } @else {
-                      @if (row.attachments.length > 0) {
-                        <app-message-attachments
-                          [attachments]="row.attachments"
-                          (open)="message && viewer.open(message, $event)"
-                        />
-                      }
-                      @if (row.body) {
-                        <app-message-text [text]="row.body" />
-                      }
+                    @if (row.attachments.length > 0 && !row.message?.deletedAt) {
+                      <app-message-attachments
+                        [attachments]="row.attachments"
+                        (open)="message && viewer.open(message, $event)"
+                      />
                     }
-                    @if (row.sending) {
-                      <p class="text-end text-xs text-ink-muted">
-                        {{ t(thread().waiting() ? 'messages.waiting' : 'messages.sending') }}
-                      </p>
-                    } @else if (!row.error) {
-                      <p class="flex items-center justify-end gap-1 text-xs text-ink-muted">
-                        @if (row.message?.editedAt) {
-                          <span>{{ t('messages.edited') }}</span>
-                        }
-                        <time [attr.datetime]="row.at">{{ row.time }}</time>
-                        @if (row.status) {
-                          <app-message-status-icon [status]="row.status" />
-                        }
-                      </p>
-                    }
+                    <!-- The time only gets a line of its own when there is no space next to the text. -->
+                    <div class="flex flex-wrap items-end justify-end gap-x-3">
+                      @if (row.message?.deletedAt) {
+                        <p class="me-auto text-ink-muted italic">{{ t('messages.deleted') }}</p>
+                      } @else if (row.body) {
+                        <app-message-text class="me-auto min-w-0" [text]="row.body" />
+                      }
+                      @if (row.sending) {
+                        <p class="text-xs text-ink-muted">
+                          {{ t(thread().waiting() ? 'messages.waiting' : 'messages.sending') }}
+                        </p>
+                      } @else if (!row.error) {
+                        <p class="flex items-center gap-1 text-xs text-ink-muted">
+                          @if (row.message?.editedAt) {
+                            <span>{{ t('messages.edited') }}</span>
+                          }
+                          <time [attr.datetime]="row.at">{{ row.time }}</time>
+                          @if (row.status) {
+                            <app-message-status-icon [status]="row.status" />
+                          }
+                        </p>
+                      }
+                    </div>
                   </div>
                   @if (message) {
                     <button
@@ -253,7 +259,7 @@ const NEWEST_MARGIN = 50;
         <div class="mt-4 text-center">
           <button
             type="button"
-            class="button-secondary"
+            class="button-secondary bg-surface"
             [disabled]="thread().loading()"
             (click)="loadNewer()"
           >
@@ -340,6 +346,7 @@ export class MessageList implements OnInit, OnDestroy {
         replyTo: message.replyTo,
         attachments: message.attachments,
         isOwn: senderId === userId,
+        isFirst: isNewSender,
         showSender: this.isGroup() && isNewSender && senderId !== userId,
         at,
         time: clockTime(at, language),
