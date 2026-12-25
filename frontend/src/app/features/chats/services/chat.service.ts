@@ -1,7 +1,14 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { HttpService } from '../../../core/api/services/http.service';
-import { Conversation, CursorPage, Message, Receipt, UserProfile } from '../models/chat.models';
+import {
+  Conversation,
+  CursorPage,
+  FoundMessage,
+  Message,
+  Receipt,
+  UserProfile,
+} from '../models/chat.models';
 
 const SEND_TIMEOUT = 15_000;
 
@@ -91,6 +98,17 @@ export class ChatService {
   /** Reports how far the user has received and read the conversation. */
   acknowledge(conversationId: string, receipt: Receipt): Observable<Receipt> {
     return this.http.put<Receipt>(['conversations', conversationId, 'receipt'], receipt);
+  }
+
+  /** Finds texts in one conversation or in all of them. The newest one comes first. */
+  searchMessages(
+    query: string,
+    conversationId?: string,
+    cursor?: string,
+  ): Observable<CursorPage<FoundMessage>> {
+    return this.http.get<CursorPage<FoundMessage>>(['messages'], {
+      query: { query, conversationId, cursor },
+    });
   }
 
   searchUsers(query: string): Observable<CursorPage<UserProfile>> {

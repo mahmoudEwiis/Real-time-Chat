@@ -15,6 +15,7 @@ import { ConversationStore } from '../stores/conversation.store';
 import { PartnerReceiptStore } from '../stores/partner-receipt.store';
 import { PresenceStore } from '../stores/presence.store';
 import { TypingStore } from '../stores/typing.store';
+import { MessageSearch } from './message-search';
 import { MessagePreview } from './message-preview';
 import { MessageStatusIcon } from './message-status-icon';
 
@@ -26,6 +27,7 @@ import { MessageStatusIcon } from './message-status-icon';
     ErrorMessage,
     Icon,
     MessagePreview,
+    MessageSearch,
     MessageStatusIcon,
     RouterLink,
     RouterLinkActive,
@@ -43,130 +45,134 @@ import { MessageStatusIcon } from './message-status-icon';
       /></a>
     </div>
 
-    @if (rows(); as rows) {
-      <ul>
-        @for (row of rows; track row.id) {
-          <li>
-            <a
-              class="flex items-center gap-3 border-s-3 border-transparent px-4 py-3 hover:bg-canvas aria-[current=page]:border-brand aria-[current=page]:bg-canvas"
-              routerLinkActive
-              ariaCurrentWhenActive="page"
-              [routerLink]="['/chats', row.id]"
-            >
-              <span class="relative">
-                <app-avatar
-                  class="size-12 text-lg"
-                  [name]="row.title"
-                  [url]="row.partner?.avatarUrl ?? null"
-                />
-                @if (row.isOnline) {
-                  <span
-                    class="absolute end-0 bottom-0 size-3.5 rounded-full border-2 border-surface bg-success"
-                    role="img"
-                    [attr.aria-label]="t('presence.online')"
-                  ></span>
-                }
-              </span>
-              <span class="min-w-0 flex-1">
-                <span class="flex items-baseline justify-between gap-2">
-                  <span class="flex min-w-0 items-baseline gap-1.5">
-                    <bdi class="truncate font-medium">{{ row.title }}</bdi>
-                    @if (row.userName) {
-                      <bdi dir="ltr" class="min-w-0 truncate text-xs text-ink-muted"
-                        >&#64;{{ row.userName }}</bdi
-                      >
-                    }
-                  </span>
-                  <time class="shrink-0 text-xs text-ink-muted" [attr.datetime]="row.time">{{
-                    row.shortTime
-                  }}</time>
+    <app-message-search class="px-4 pb-3" #search />
+
+    @if (!search.active()) {
+      @if (rows(); as rows) {
+        <ul>
+          @for (row of rows; track row.id) {
+            <li>
+              <a
+                class="flex items-center gap-3 border-s-3 border-transparent px-4 py-3 hover:bg-canvas aria-[current=page]:border-brand aria-[current=page]:bg-canvas"
+                routerLinkActive
+                ariaCurrentWhenActive="page"
+                [routerLink]="['/chats', row.id]"
+              >
+                <span class="relative">
+                  <app-avatar
+                    class="size-12 text-lg"
+                    [name]="row.title"
+                    [url]="row.partner?.avatarUrl ?? null"
+                  />
+                  @if (row.isOnline) {
+                    <span
+                      class="absolute end-0 bottom-0 size-3.5 rounded-full border-2 border-surface bg-success"
+                      role="img"
+                      [attr.aria-label]="t('presence.online')"
+                    ></span>
+                  }
                 </span>
-                <span class="flex items-center gap-2">
-                  @if (row.isTyping) {
-                    <span class="min-w-0 flex-1 truncate text-sm text-brand">{{
-                      t(row.group ? 'chats.someone_typing' : 'chats.typing')
-                    }}</span>
-                  } @else if (row.notice) {
-                    <span class="min-w-0 flex-1 truncate text-sm text-ink-muted">{{
-                      row.notice
-                    }}</span>
-                  } @else if (row.lastMessage; as message) {
-                    <span class="flex min-w-0 flex-1 gap-1 text-sm text-ink-muted">
-                      @if (row.isOwn) {
-                        @if (!message.deletedAt) {
-                          <app-message-status-icon
-                            [status]="
-                              row.group ? 'sent' : receipts.statusOf(row.id, message.number)
-                            "
-                          />
-                        }
-                        <span class="shrink-0">{{ t('chats.you') }}</span>
-                      } @else if (row.group) {
-                        <span class="max-w-1/2 shrink-0 truncate"
-                          ><bdi>{{ message.senderName }}</bdi
-                          >:</span
+                <span class="min-w-0 flex-1">
+                  <span class="flex items-baseline justify-between gap-2">
+                    <span class="flex min-w-0 items-baseline gap-1.5">
+                      <bdi class="truncate font-medium">{{ row.title }}</bdi>
+                      @if (row.userName) {
+                        <bdi dir="ltr" class="min-w-0 truncate text-xs text-ink-muted"
+                          >&#64;{{ row.userName }}</bdi
                         >
                       }
-                      @if (message.deletedAt) {
-                        <span class="truncate italic">{{ t('messages.deleted') }}</span>
-                      } @else {
-                        <app-message-preview
-                          [body]="message.body"
-                          [attachment]="message.attachments[0]"
-                        />
-                      }
                     </span>
-                  }
-                  @if (row.unreadCount) {
-                    <span
-                      class="ms-auto min-w-5 shrink-0 rounded-full bg-brand px-1.5 text-center text-xs/5 font-semibold text-on-brand"
-                    >
-                      <span aria-hidden="true">{{
-                        row.unreadCount > 99 ? '99+' : row.unreadCount
+                    <time class="shrink-0 text-xs text-ink-muted" [attr.datetime]="row.time">{{
+                      row.shortTime
+                    }}</time>
+                  </span>
+                  <span class="flex items-center gap-2">
+                    @if (row.isTyping) {
+                      <span class="min-w-0 flex-1 truncate text-sm text-brand">{{
+                        t(row.group ? 'chats.someone_typing' : 'chats.typing')
                       }}</span>
-                      <span class="sr-only">{{
-                        t('chats.unread', { count: row.unreadCount })
+                    } @else if (row.notice) {
+                      <span class="min-w-0 flex-1 truncate text-sm text-ink-muted">{{
+                        row.notice
                       }}</span>
-                    </span>
-                  }
+                    } @else if (row.lastMessage; as message) {
+                      <span class="flex min-w-0 flex-1 gap-1 text-sm text-ink-muted">
+                        @if (row.isOwn) {
+                          @if (!message.deletedAt) {
+                            <app-message-status-icon
+                              [status]="
+                                row.group ? 'sent' : receipts.statusOf(row.id, message.number)
+                              "
+                            />
+                          }
+                          <span class="shrink-0">{{ t('chats.you') }}</span>
+                        } @else if (row.group) {
+                          <span class="max-w-1/2 shrink-0 truncate"
+                            ><bdi>{{ message.senderName }}</bdi
+                            >:</span
+                          >
+                        }
+                        @if (message.deletedAt) {
+                          <span class="truncate italic">{{ t('messages.deleted') }}</span>
+                        } @else {
+                          <app-message-preview
+                            [body]="message.body"
+                            [attachment]="message.attachments[0]"
+                          />
+                        }
+                      </span>
+                    }
+                    @if (row.unreadCount) {
+                      <span
+                        class="ms-auto min-w-5 shrink-0 rounded-full bg-brand px-1.5 text-center text-xs/5 font-semibold text-on-brand"
+                      >
+                        <span aria-hidden="true">{{
+                          row.unreadCount > 99 ? '99+' : row.unreadCount
+                        }}</span>
+                        <span class="sr-only">{{
+                          t('chats.unread', { count: row.unreadCount })
+                        }}</span>
+                      </span>
+                    }
+                  </span>
                 </span>
-              </span>
-            </a>
-          </li>
+              </a>
+            </li>
+          }
+        </ul>
+        @if (rows.length === 0) {
+          <app-empty-state icon="chats" [text]="t('chats.empty_hint')">
+            <!-- Larger screens have the same button next to the list. -->
+            <a class="button-primary grid place-items-center md:hidden" routerLink="/chats/new">{{
+              t('chats.new')
+            }}</a>
+          </app-empty-state>
         }
-      </ul>
-      @if (rows.length === 0) {
-        <app-empty-state icon="chats" [text]="t('chats.empty_hint')">
-          <!-- Larger screens have the same button next to the list. -->
-          <a class="button-primary grid place-items-center md:hidden" routerLink="/chats/new">{{
-            t('chats.new')
-          }}</a>
-        </app-empty-state>
       }
-    }
 
-    <p role="status" class="px-4 text-sm text-ink-muted">
-      @if (store.loading() && !rows()) {
-        {{ t('chats.loading') }}
-      }
-    </p>
-    <div class="px-4 pb-4">
-      <app-error-message [error]="store.error()" />
-      @if (store.error()) {
-        <button type="button" class="button-secondary mt-3" (click)="store.refresh()">
-          {{ t('chats.retry') }}
-        </button>
-      } @else if (store.hasMore()) {
-        <button
-          type="button"
-          class="button-secondary mt-3 w-full"
-          [disabled]="store.loading()"
-          (click)="store.loadMore()"
-        >
-          {{ t('chats.more') }}
-        </button>
-      }
-    </div>
+      <p role="status" class="px-4 text-sm text-ink-muted">
+        @if (store.loading() && !rows()) {
+          {{ t('chats.loading') }}
+        }
+      </p>
+      <div class="px-4 pb-4">
+        <app-error-message [error]="store.error()" />
+        @if (store.error()) {
+          <button type="button" class="button-secondary mt-3" (click)="store.refresh()">
+            {{ t('chats.retry') }}
+          </button>
+        } @else if (store.hasMore()) {
+          <button
+            type="button"
+            class="button-secondary mt-3 w-full"
+            [disabled]="store.loading()"
+            (click)="store.loadMore()"
+          >
+            {{ t('chats.more') }}
+          </button>
+        }
+      </div>
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -49,6 +49,14 @@ export const routes: Routes = [
               import('./features/chats/pages/new-group').then((module) => module.NewGroup),
           },
           {
+            path: ':id/search',
+            title: 'search.in_conversation' satisfies TranslationKey,
+            loadComponent: () =>
+              import('./features/chats/pages/conversation-search').then(
+                (module) => module.ConversationSearch,
+              ),
+          },
+          {
             path: ':id/details',
             title: 'group.details' satisfies TranslationKey,
             loadComponent: () =>

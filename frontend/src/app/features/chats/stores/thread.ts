@@ -32,6 +32,15 @@ interface ThreadEvents {
   unsentChanged(): void;
 }
 
+/** Some older messages, when there are others between them and the newest ones. */
+interface Excerpt {
+  readonly messages: readonly Message[];
+  readonly olderCursor: string | null;
+}
+
+/** How many messages are loaded after the one that the user wants to see. */
+const FOLLOWING_MESSAGES = 20;
+
 /** After a longer absence, the newest messages matter more than a complete list. */
 const MAX_MISSED_PAGES = 5;
 
@@ -39,6 +48,7 @@ const MAX_MISSED_PAGES = 5;
 export class Thread {
   private readonly items = signal<readonly Message[] | null>(null);
   private readonly olderCursor = signal<string | null>(null);
+  private readonly excerpt = signal<Excerpt | null>(null);
   private readonly unsent = signal<readonly OutgoingMessage[]>([]);
   private readonly pending = signal(0);
   private readonly failure = signal<{ error: unknown; retry: () => Promise<void> } | null>(null);
@@ -60,6 +70,8 @@ export class Thread {
 
   /** What the user is typing. It survives switching to another conversation. */
   readonly draft = signal('');
+  /** What the user has searched for in this conversation. */
+  readonly searchText = signal('');
   /** The message that the draft answers. */
   readonly replyingTo = signal<RepliedMessage | null>(null);
 
@@ -73,13 +85,21 @@ export class Thread {
 
   /** From the oldest to the newest, without gaps. Null until the first page has been loaded. */
   readonly messages = this.items.asReadonly();
+  /** What the user looks at: the newest messages, or a part of the history. */
+  readonly shown = computed(() => this.excerpt()?.messages ?? this.items());
+  /** Whether the newest messages are not among the shown ones. */
+  readonly inHistory = computed(() => this.excerpt() !== null);
+  /** The message to move to, as soon as it is on the screen. */
+  readonly target = signal<{ readonly number: number } | null>(null);
   readonly outgoing = computed(() => {
     const confirmed = new Set(this.items()?.map((message) => message.clientId));
     return this.unsent().filter((message) => !confirmed.has(message.clientId));
   });
   readonly loading = computed(() => this.pending() > 0);
   readonly error = computed(() => this.failure()?.error ?? null);
-  readonly hasOlder = computed(() => this.olderCursor() !== null);
+  readonly hasOlder = computed(
+    () => (this.excerpt() ?? { olderCursor: this.olderCursor() }).olderCursor !== null,
+  );
 
   /** True while messages wait because the server cannot be reached. */
   readonly waiting = this.offline.asReadonly();
@@ -129,17 +149,81 @@ export class Thread {
   loadOlder(): Promise<void> {
     return this.load(
       async () => {
-        const cursor = this.olderCursor();
+        const excerpt = this.excerpt();
+        const cursor = excerpt === null ? this.olderCursor() : excerpt.olderCursor;
         if (cursor === null) {
           return;
         }
 
         const page = await firstValueFrom(this.chat.listMessages(this.conversationId, cursor));
-        this.items.update((current) => merge(page.items, current ?? []));
-        this.olderCursor.set(page.nextCursor);
+        if (excerpt === null) {
+          this.items.update((current) => merge(page.items, current ?? []));
+          this.olderCursor.set(page.nextCursor);
+        } else {
+          this.excerpt.update(
+            (current) =>
+              current && {
+                messages: merge(page.items, current.messages),
+                olderCursor: page.nextCursor,
+              },
+          );
+        }
       },
       () => this.loadOlder(),
     );
+  }
+
+  /** Continues the shown part of the history towards the newest messages. */
+  loadNewer(): Promise<void> {
+    return this.load(
+      async () => {
+        const shown = this.excerpt()?.messages;
+        if (shown === undefined) {
+          return;
+        }
+
+        const page = await firstValueFrom(
+          this.chat.listMissedMessages(this.conversationId, lastNumber(shown)),
+        );
+        const current = this.excerpt();
+        // The user may have returned to the newest messages in the meantime.
+        if (current !== null) {
+          this.showHistory(merge(current.messages, page.items), current.olderCursor);
+        }
+      },
+      () => this.loadNewer(),
+    );
+  }
+
+  /** Shows a message. If it is far from the newest ones, those in between are not loaded. */
+  goTo(number: number): Promise<void> {
+    return this.load(
+      async () => {
+        if (this.items() === null) {
+          await this.loadNewest();
+        }
+
+        if (!contains(this.shown(), number)) {
+          if (contains(this.items(), number)) {
+            this.showNewest();
+          } else {
+            const cursor = String(number + FOLLOWING_MESSAGES + 1);
+            const page = await firstValueFrom(this.chat.listMessages(this.conversationId, cursor));
+            if (!contains(page.items, number)) {
+              return;
+            }
+            this.showHistory([...page.items].reverse(), page.nextCursor);
+          }
+        }
+        this.target.set({ number });
+      },
+      () => this.goTo(number),
+    );
+  }
+
+  /** Leaves the history. */
+  showNewest(): void {
+    this.excerpt.set(null);
   }
 
   async retryLoad(): Promise<void> {
@@ -341,7 +425,7 @@ export class Thread {
     this.changesMissed = false;
     try {
       for (let page = 0; page < MAX_MISSED_PAGES; page++) {
-        const oldest = this.items()?.[0];
+        const oldest = this.shown()?.[0];
         if (oldest === undefined) {
           return;
         }
@@ -366,25 +450,26 @@ export class Thread {
   /** Replaces older versions of messages, also where they are quoted. */
   private apply(changed: readonly Message[]): void {
     const items = this.items();
+    const excerpt = this.excerpt();
     if (items === null) {
       return;
     }
 
     // Changes can arrive in a different order than they were made.
     const latest = new Map(changed.map((message) => [message.id, message]));
-    for (const item of items) {
+    for (const item of [...items, ...(excerpt?.messages ?? [])]) {
       if (item.changeNumber >= (latest.get(item.id)?.changeNumber ?? Infinity)) {
         latest.set(item.id, item);
       }
     }
 
-    this.items.set(
-      items.map((item) => {
-        const message = latest.get(item.id) ?? item;
-        const quoted = message.replyTo && latest.get(message.replyTo.id);
-        return message.replyTo && quoted ? { ...message, replyTo: quote(quoted) } : message;
-      }),
-    );
+    const update = (item: Message): Message => {
+      const message = latest.get(item.id) ?? item;
+      const quoted = message.replyTo && latest.get(message.replyTo.id);
+      return message.replyTo && quoted ? { ...message, replyTo: quote(quoted) } : message;
+    };
+    this.items.set(items.map(update));
+    this.excerpt.set(excerpt && { ...excerpt, messages: excerpt.messages.map(update) });
     changed.filter((message) => message.deletedAt !== null).forEach(({ id }) => this.forget(id));
   }
 
@@ -401,6 +486,18 @@ export class Thread {
     }
   }
 
+  /** Shows a part of the history, or connects it to the newest messages when nothing is in between. */
+  private showHistory(messages: readonly Message[], olderCursor: string | null): void {
+    const newest = this.items() ?? [];
+    if (lastNumber(messages) + 1 >= (newest[0]?.number ?? 0)) {
+      this.items.set(merge(newest, messages));
+      this.olderCursor.set(olderCursor);
+      this.showNewest();
+    } else {
+      this.excerpt.set({ messages, olderCursor });
+    }
+  }
+
   private async loadNewest(replace = false): Promise<void> {
     const page = await firstValueFrom(this.chat.listMessages(this.conversationId));
     const newest = [...page.items].reverse();
@@ -409,6 +506,8 @@ export class Thread {
     // Too much was missed to connect both parts, so continue from the new one.
     if (replace || current === null || (newest[0]?.number ?? 0) > lastNumber(current) + 1) {
       this.items.set(newest);
+      // It may have missed changes too.
+      this.showNewest();
       // Later changes to these messages have higher numbers than all of them.
       this.knownChange = Math.max(0, ...newest.map((message) => message.changeNumber));
       this.changesMissed = false;
@@ -441,6 +540,10 @@ function isTemporary(error: unknown): boolean {
 
 function lastNumber(messages: readonly Message[]): number {
   return messages.at(-1)?.number ?? 0;
+}
+
+function contains(messages: readonly Message[] | null, number: number): boolean {
+  return messages?.some((message) => message.number === number) ?? false;
 }
 
 /** An answer can be older than a change that has already arrived. */

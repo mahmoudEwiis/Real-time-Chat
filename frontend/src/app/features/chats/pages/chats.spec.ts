@@ -87,7 +87,7 @@ describe('Chats', () => {
       loaded: () =>
         vi.waitFor(() =>
           expect(
-            page.querySelector('app-conversation-list [role=status]')?.textContent?.trim(),
+            page.querySelector('app-conversation-list > [role=status]')?.textContent?.trim(),
           ).toBe(''),
         ),
       rows: () =>
@@ -211,7 +211,7 @@ describe('Chats', () => {
   it('finds a person and opens the conversation', async () => {
     const { page } = await open('/chats/new');
     (await next('/api/conversations')).flush({ items: [], nextCursor: null });
-    const search = page.querySelector<HTMLInputElement>('input[type=search]')!;
+    const search = page.querySelector<HTMLInputElement>('input#user-search')!;
     const type = (text: string) => {
       search.value = text;
       search.dispatchEvent(new Event('input'));
@@ -253,7 +253,7 @@ describe('Chats', () => {
   it('says when nobody was found', async () => {
     const { page } = await open('/chats/new');
     (await next('/api/conversations')).flush({ items: [], nextCursor: null });
-    const search = page.querySelector<HTMLInputElement>('input[type=search]')!;
+    const search = page.querySelector<HTMLInputElement>('input#user-search')!;
     search.value = 'nobody';
     search.dispatchEvent(new Event('input'));
 

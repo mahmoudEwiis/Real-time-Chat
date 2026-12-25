@@ -96,9 +96,18 @@ import { TypingStore } from '../stores/typing.store';
               }
             </p>
           </div>
-          @if (current.group && !removed()) {
+          @if (!removed()) {
             <a
               class="button-icon ms-auto -me-2"
+              [routerLink]="['/chats', id(), 'search']"
+              [appTooltip]="t('search.in_conversation')"
+              [attr.aria-label]="t('search.in_conversation')"
+              ><app-icon name="search"
+            /></a>
+          }
+          @if (current.group && !removed()) {
+            <a
+              class="button-icon -me-2"
               [routerLink]="['/chats', id(), 'details']"
               [appTooltip]="t('group.details')"
               [attr.aria-label]="t('group.details')"
@@ -113,15 +122,29 @@ import { TypingStore } from '../stores/typing.store';
           {{ t('group.no_longer_member') }}
         </p>
       } @else if (conversation.hasValue()) {
-        <app-message-list
-          class="min-h-0 flex-1"
-          [thread]="thread()"
-          [isGroup]="conversation.value().group !== null"
-          (reply)="replyTo($event)"
-          (edit)="edit($event)"
-          (remove)="deletion.ask($event)"
-          #list
-        />
+        <div class="relative flex min-h-0 flex-1 flex-col">
+          <app-message-list
+            class="min-h-0 flex-1"
+            [thread]="thread()"
+            [isGroup]="conversation.value().group !== null"
+            (reply)="replyTo($event)"
+            (edit)="edit($event)"
+            (remove)="deletion.ask($event)"
+            #list
+          />
+          @if (!list.atNewest()) {
+            <button
+              type="button"
+              class="button-icon absolute inset-x-0 bottom-3 mx-auto size-10 rounded-full border border-line bg-surface shadow-md"
+              appTooltipSide="top"
+              [appTooltip]="t('messages.to_newest')"
+              [attr.aria-label]="t('messages.to_newest')"
+              (click)="list.returnToNewest()"
+            >
+              <app-icon name="down" />
+            </button>
+          }
+        </div>
         <app-delete-message-dialog
           [thread]="thread()"
           (deleted)="list.focusMessage($event.number)"

@@ -775,6 +775,230 @@ describe('Messages', () => {
     });
   });
 
+  describe('search', () => {
+    const range = (from: number, to: number) =>
+      Array.from({ length: from - to + 1 }, (_, index) => message(from - index, 'omar'));
+    const found = (item: Message) => ({ message: item, groupName: null, partner: person('omar') });
+    const label = (name: string) => page.querySelector<HTMLElement>(`[aria-label="${name}"]`)!;
+    const searchFor = (text: string, id = 'message-search') => {
+      const input = page.querySelector<HTMLInputElement>(`#${id}`)!;
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+    };
+    const results = (area = 'app-conversation-list') => [
+      ...page.querySelectorAll<HTMLButtonElement>(`${area} app-message-search li button`),
+    ];
+
+    beforeEach(() => {
+      HTMLElement.prototype.scrollIntoView = () => undefined;
+    });
+
+    /** Opens the messages 100 to 99, and leads to number 50 with 49 and 51 around it. */
+    async function openHistory() {
+      await open(range(100, 99), '99');
+      searchFor('message');
+      (await next('/api/messages?query=message')).flush({
+        items: [found(message(50, 'omar'))],
+        nextCursor: null,
+      });
+      await vi.waitFor(() => expect(results()).toHaveLength(1));
+      results()[0].click();
+      (await next(`${MESSAGES}?cursor=71`)).flush({ items: range(51, 49), nextCursor: '49' });
+      await vi.waitFor(() => expect(bodies()).toEqual(['Message 49', 'Message 50', 'Message 51']));
+    }
+
+    it('replaces the conversations with the messages that were found', async () => {
+      await open([message(1, 'omar')]);
+      const pane = page.querySelector('app-conversation-list')!;
+
+      searchFor(' m ');
+      await vi.waitFor(() => expect(pane.textContent).toContain('at least 2'));
+      expect(pane.querySelector('a[href="/chats/with-omar"]')).toBeNull();
+
+      searchFor('Hello');
+      (await next('/api/messages?query=Hello')).flush({
+        items: [found(message(9, 'sara', { body: 'Say hello <b>now</b>' }))],
+        nextCursor: 'more',
+      });
+      await vi.waitFor(() => expect(results()).toHaveLength(1));
+      expect(results()[0].textContent).toContain(en['chats.you']);
+      expect(results()[0].textContent).toContain('Say hello <b>now</b>');
+      expect(results()[0].querySelector('mark')?.textContent).toBe('hello');
+
+      button(en['chats.more'])!.click();
+      (await next('/api/messages?query=Hello&cursor=more')).flush({
+        items: [
+          {
+            message: message(2, 'mona', { body: 'hello' }),
+            groupName: 'Friends',
+            partner: null,
+          },
+        ],
+        nextCursor: null,
+      });
+      await vi.waitFor(() => expect(results()).toHaveLength(2));
+      expect(results()[1].textContent).toContain('Friends');
+      expect(results()[1].textContent).toContain('mona:');
+      expect(button(en['chats.more'])).toBeUndefined();
+
+      searchFor('');
+      await vi.waitFor(() =>
+        expect(pane.querySelector('a[href="/chats/with-omar"]')).not.toBeNull(),
+      );
+    });
+
+    it('says when nothing was found, or the search failed', async () => {
+      await open([]);
+      const pane = page.querySelector('app-conversation-list')!;
+
+      searchFor('zebra');
+      (await next('/api/messages?query=zebra')).flush({ items: [], nextCursor: null });
+      await vi.waitFor(() => expect(pane.textContent).toContain(en['search.nothing']));
+
+      searchFor('zebras');
+      (await next('/api/messages?query=zebras')).flush(
+        { code: 'rate_limited' },
+        { status: 429, statusText: 'Too Many Requests' },
+      );
+      await vi.waitFor(() => expect(pane.textContent).toContain(en['errors.rate_limited']));
+    });
+
+    it('leads to an old message without loading everything in between', async () => {
+      await openHistory();
+
+      expect(document.activeElement?.getAttribute('data-number')).toBe('50');
+      hub.send('MessageSent', message(101, 'omar'));
+      hub.send('MessageEdited', message(50, 'omar', { body: 'Edited', changeNumber: 1 }));
+      await vi.waitFor(() => expect(bodies()).toEqual(['Message 49', 'Edited', 'Message 51']));
+
+      label(en['messages.to_newest']).click();
+      await vi.waitFor(() =>
+        expect(bodies()).toEqual(['Message 99', 'Message 100', 'Message 101']),
+      );
+      expect(label(en['messages.to_newest'])).toBeNull();
+    });
+
+    it('continues in both directions until it reaches the newest messages', async () => {
+      await openHistory();
+
+      button(en['messages.older'])!.click();
+      (await next(`${MESSAGES}?cursor=49`)).flush({ items: range(48, 48), nextCursor: null });
+      await vi.waitFor(() => expect(bodies()).toHaveLength(4));
+      expect(button(en['messages.older'])).toBeUndefined();
+
+      button(en['messages.newer'])!.click();
+      (await next(`${MESSAGES}/missed?after=51`)).flush({
+        items: range(60, 52).reverse(),
+        nextCursor: '60',
+      });
+      await vi.waitFor(() => expect(bodies()).toHaveLength(13));
+
+      button(en['messages.newer'])!.click();
+      (await next(`${MESSAGES}/missed?after=60`)).flush({
+        items: range(98, 61).reverse(),
+        nextCursor: '98',
+      });
+      await vi.waitFor(() => expect(bodies()).toHaveLength(53));
+      expect(bodies().at(-1)).toBe('Message 100');
+      expect(button(en['messages.newer'])).toBeUndefined();
+      expect(button(en['messages.older'])).toBeUndefined();
+    });
+
+    it('returns to the newest messages when the user sends one', async () => {
+      await openHistory();
+      type('Hi');
+      press();
+
+      const request = await nextSend();
+      await vi.waitFor(() => expect(bodies()).toEqual(['Message 99', 'Message 100', 'Hi']));
+      request.flush(
+        message(101, 'sara', { clientId: request.request.url.split('/').at(-1), body: 'Hi' }),
+      );
+      await vi.waitFor(() => expect(list()).not.toContain('Sending'));
+    });
+
+    it('does not mark new messages as read while the user looks at old ones', async () => {
+      vi.mocked(document.hasFocus).mockReturnValue(true);
+      await openHistory();
+      server.match((request) => request.url.endsWith('/receipt'));
+
+      hub.send('MessageSent', message(101, 'omar'));
+      await vi.waitFor(() =>
+        expect(page.querySelector('app-message-list [aria-live]')?.textContent).toContain('101'),
+      );
+      const reads = server
+        .match((request) => request.url.endsWith('/receipt'))
+        .filter(({ request }) => (request.body as Receipt).readNumber >= 101);
+      expect(reads).toEqual([]);
+    });
+
+    it('can try again when the old message could not be loaded', async () => {
+      await open(range(100, 99), '99');
+      searchFor('message');
+      (await next('/api/messages?query=message')).flush({
+        items: [found(message(50, 'omar'))],
+        nextCursor: null,
+      });
+      await vi.waitFor(() => expect(results()).toHaveLength(1));
+      results()[0].click();
+      (await next(`${MESSAGES}?cursor=71`)).error(new ProgressEvent('error'));
+
+      await vi.waitFor(() => expect(button(en['chats.retry'])).toBeDefined());
+      button(en['chats.retry'])!.click();
+      (await next(`${MESSAGES}?cursor=71`)).flush({ items: range(51, 49), nextCursor: '49' });
+      await vi.waitFor(() =>
+        expect(document.activeElement?.getAttribute('data-number')).toBe('50'),
+      );
+    });
+
+    it('covers one conversation, and remembers the text there', async () => {
+      await open([message(2, 'omar'), message(1, 'sara', { body: 'Hello' })]);
+      label(en['search.in_conversation']).click();
+      const area = 'app-conversation-search';
+      await vi.waitFor(() => expect(document.activeElement?.id).toBe('conversation-search'));
+
+      searchFor('hello', 'conversation-search');
+      const url = '/api/messages?query=hello&conversationId=with-omar';
+      (await next(url)).flush({
+        items: [found(message(1, 'sara', { body: 'Hello' }))],
+        nextCursor: null,
+      });
+      await vi.waitFor(() => expect(results(area)).toHaveLength(1));
+      expect(results(area)[0].querySelector('app-avatar')).toBeNull();
+
+      results(area)[0].click();
+      (await next('/api/conversations/with-omar')).flush(conversation(null));
+      (await next(MESSAGES)).flush({
+        items: [message(2, 'omar'), message(1, 'sara', { body: 'Hello' })],
+        nextCursor: null,
+      });
+      await vi.waitFor(() => expect(document.activeElement?.textContent).toContain('Hello'));
+      expect(document.activeElement?.getAttribute('data-number')).toBe('1');
+
+      label(en['search.in_conversation']).click();
+      await next(url);
+      expect(page.querySelector<HTMLInputElement>('#conversation-search')!.value).toBe('hello');
+    });
+
+    it('also leads to the original of a reply that is not loaded', async () => {
+      const replyTo = {
+        id: 'message-50',
+        number: 50,
+        senderId: 'id-omar',
+        senderName: 'omar',
+        body: 'Message 50',
+        attachment: null,
+      };
+      await open([message(100, 'sara', { replyTo })], '100');
+
+      page.querySelector<HTMLElement>('button:has(app-message-quote)')!.click();
+      (await next(`${MESSAGES}?cursor=71`)).flush({ items: range(51, 49), nextCursor: '49' });
+      await vi.waitFor(() =>
+        expect(document.activeElement?.getAttribute('data-number')).toBe('50'),
+      );
+    });
+  });
+
   it('asks for changes that were missed', async () => {
     await open([message(2, 'omar', { changeNumber: 4 }), message(1, 'omar')]);
     const changed = message(1, 'omar', { body: 'Changed', changeNumber: 5 });

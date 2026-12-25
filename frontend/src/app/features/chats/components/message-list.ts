@@ -2,12 +2,17 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
+  OnDestroy,
   OnInit,
+  afterNextRender,
+  afterRenderEffect,
   computed,
   inject,
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { ErrorMessage } from '../../../core/api/components/error-message';
@@ -138,11 +143,11 @@ const NEWEST_MARGIN = 50;
                       }
                     </span>
                     @if (row.replyTo; as original) {
-                      @if (loadedNumbers().has(original.number)) {
+                      @if (original.senderId || loadedNumbers().has(original.number)) {
                         <button
                           type="button"
                           class="my-1 block w-full cursor-pointer rounded-sm hover:underline"
-                          (click)="show(original.number)"
+                          (click)="showOriginal(original.number)"
                         >
                           <span class="sr-only">{{ t('replies.label') }}</span>
                           <app-message-quote [message]="original" />
@@ -244,23 +249,31 @@ const NEWEST_MARGIN = 50;
           </li>
         }
       </ol>
+      @if (thread().inHistory()) {
+        <div class="mt-4 text-center">
+          <button
+            type="button"
+            class="button-secondary"
+            [disabled]="thread().loading()"
+            (click)="loadNewer()"
+          >
+            {{ t('messages.newer') }}
+          </button>
+        </div>
+      }
 
       <app-message-menu
-        [messages]="thread().messages()"
+        [messages]="thread().shown()"
         (reply)="reply.emit($event)"
         (edit)="edit.emit($event)"
         (remove)="remove.emit($event)"
         #menu
       />
-      <app-reaction-picker
-        [messages]="thread().messages()"
-        (react)="thread().react($event)"
-        #picker
-      />
-      <app-photo-viewer [messages]="thread().messages()" #viewer />
+      <app-reaction-picker [messages]="thread().shown()" (react)="thread().react($event)" #picker />
+      <app-photo-viewer [messages]="thread().shown()" #viewer />
       <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
       <div role="status" class="text-center text-sm text-ink-muted">
-        @if (thread().messages() === null && thread().loading()) {
+        @if (thread().shown() === null && thread().loading()) {
           {{ t('messages.loading') }}
         } @else if (empty()) {
           <app-empty-state icon="chats" [text]="t('messages.empty')" />
@@ -277,7 +290,7 @@ const NEWEST_MARGIN = 50;
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MessageList implements OnInit {
+export class MessageList implements OnInit, OnDestroy {
   readonly thread = input.required<Thread>();
   readonly isGroup = input.required<boolean>();
   /** The user wants to answer this message. */
@@ -290,6 +303,7 @@ export class MessageList implements OnInit {
   private readonly i18n = inject(I18nService);
   private readonly user = inject(AuthStore).user;
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   private readonly notices = inject(NoticeService);
   private readonly partnerReceipts = inject(PartnerReceiptStore);
   private readonly menu = viewChild.required(MessageMenu);
@@ -298,7 +312,7 @@ export class MessageList implements OnInit {
   protected readonly t = this.i18n.t;
 
   /** Whether the user sees the newest message, and has not scrolled up to older ones. */
-  readonly atNewest = this.newestVisible.asReadonly();
+  readonly atNewest = computed(() => this.newestVisible() && !this.thread().inHistory());
 
   protected readonly rows = computed(() => {
     const language = this.i18n.language();
@@ -335,7 +349,7 @@ export class MessageList implements OnInit {
     };
 
     return [
-      ...(this.thread().messages() ?? []).map((message) =>
+      ...(this.thread().shown() ?? []).map((message) =>
         toRow(message, message.senderId, message.sentAt, {
           notice: this.notices.describe(message),
           sender: message.senderName,
@@ -348,33 +362,32 @@ export class MessageList implements OnInit {
               : null,
         }),
       ),
-      ...this.thread()
-        .outgoing()
-        .map((message) =>
-          toRow(message, userId, message.createdAt, {
-            notice: null,
-            sender: '',
-            sending: message.error === null,
-            error: message.error,
-            message: null,
-            status: null,
-          }),
-        ),
+      // These come after the newest message.
+      ...(this.thread().inHistory() ? [] : this.thread().outgoing()).map((message) =>
+        toRow(message, userId, message.createdAt, {
+          notice: null,
+          sender: '',
+          sending: message.error === null,
+          error: message.error,
+          message: null,
+          status: null,
+        }),
+      ),
     ];
   });
 
-  /** Messages that a reply can lead to. */
+  /** A reply can lead to these, even if they were deleted. */
   protected readonly loadedNumbers = computed(
     () =>
       new Set(
         this.thread()
-          .messages()
+          .shown()
           ?.map((message) => message.number),
       ),
   );
 
   protected readonly empty = computed(
-    () => this.thread().messages() !== null && this.rows().length === 0,
+    () => this.thread().shown() !== null && this.rows().length === 0,
   );
 
   /** Screen readers do not notice new list items by themselves. */
@@ -388,10 +401,25 @@ export class MessageList implements OnInit {
 
   constructor() {
     inject(ChatLiveService).onConnected(() => void this.thread().sync());
+
+    afterRenderEffect(() => {
+      const target = this.thread().target();
+      if (target !== null) {
+        untracked(() => {
+          this.thread().target.set(null);
+          this.show(target.number);
+        });
+      }
+    });
   }
 
   ngOnInit(): void {
     void this.thread().refresh();
+  }
+
+  ngOnDestroy(): void {
+    // The next visit starts at the newest message again.
+    this.thread().showNewest();
   }
 
   /** In a group, one receipt does not tell whether everybody has the message. */
@@ -422,6 +450,31 @@ export class MessageList implements OnInit {
     this.focusMessage(number)?.scrollIntoView({ block: 'center' });
   }
 
+  /** Moves to the original of a reply, which may be too old to be here. */
+  protected showOriginal(number: number): void {
+    if (this.loadedNumbers().has(number)) {
+      this.show(number);
+    } else {
+      void this.thread().goTo(number);
+    }
+  }
+
+  /** Adds newer messages below, while the user stays where they are. */
+  protected async loadNewer(): Promise<void> {
+    const last = this.element.querySelector<HTMLElement>('ol > li:last-child');
+    const position = () => last?.getBoundingClientRect().top ?? 0;
+    const before = position();
+    await this.thread().loadNewer();
+    afterNextRender(
+      () => {
+        // The reversed column would stay at its end.
+        this.element.scrollTop += position() - before;
+        last?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
+  }
+
   /** The focus highlights the message, and lets screen readers continue there. */
   focusMessage(number: number): HTMLElement | null {
     const message = this.element.querySelector<HTMLElement>(`[data-number="${number}"]`);
@@ -429,7 +482,14 @@ export class MessageList implements OnInit {
     return message;
   }
 
+  /** Like scrolling there, for a button that disappears afterwards. */
+  returnToNewest(): void {
+    this.scrollToNewest();
+    this.element.focus({ preventScroll: true });
+  }
+
   scrollToNewest(): void {
-    this.element.scrollTop = 0;
+    this.thread().showNewest();
+    afterNextRender(() => (this.element.scrollTop = 0), { injector: this.injector });
   }
 }

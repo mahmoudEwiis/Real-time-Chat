@@ -195,6 +195,13 @@ export interface Conversation {
   readonly lastActivityAt: string;
 }
 
+/** A message that matches a search, and the group or the person that it is from. */
+export interface FoundMessage {
+  readonly message: Message;
+  readonly groupName: string | null;
+  readonly partner: UserProfile | null;
+}
+
 /** What the user sees as the name of the conversation. */
 export function titleOf(conversation: Conversation): string {
   return conversation.group?.name ?? conversation.partner?.displayName ?? '';
