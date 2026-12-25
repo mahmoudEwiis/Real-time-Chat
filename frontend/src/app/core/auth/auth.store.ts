@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { DOCUMENT, Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom, retry, throwError, timer } from 'rxjs';
 import { ApiError } from '../api/api-error';
-import { LoginRequest, RegisterRequest, Session } from './auth.models';
+import { LoginRequest, RegisterRequest, Session, User } from './auth.models';
 
 /**
  * Holds the id of the signed-in user. It is not a credential: it tells a new page whether
@@ -71,6 +71,13 @@ export class AuthStore {
       await firstValueFrom(this.http.post('/api/auth/logout', null));
       this.end();
     });
+  }
+
+  /** Replaces the user's details after they were edited. */
+  updateUser(user: User): void {
+    this.current.update((session) =>
+      session?.user.id === user.id ? { ...session, user } : session,
+    );
   }
 
   /**

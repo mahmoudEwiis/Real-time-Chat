@@ -10,19 +10,31 @@ import { TranslationKey, en } from '../../core/i18n/translations/en';
   template: `
     <label class="mb-1 block text-sm font-medium" [for]="name()">{{ t(label()) }}</label>
     <div class="flex gap-2">
-      <input
-        class="min-h-12 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-base aria-invalid:border-danger"
-        [id]="name()"
-        [type]="revealed() ? 'text' : type()"
-        [attr.autocomplete]="autocomplete()"
-        [attr.dir]="prose() ? 'auto' : 'ltr'"
-        [attr.autocapitalize]="prose() ? null : 'none'"
-        [attr.autocorrect]="prose() ? null : 'off'"
-        [attr.spellcheck]="prose() ? null : 'false'"
-        [attr.aria-invalid]="error() !== null"
-        [attr.aria-describedby]="error() !== null || hint() ? messageId() : null"
-        [formField]="field()"
-      />
+      @if (multiline()) {
+        <textarea
+          class="field-sizing-content min-h-28 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 py-2 text-base aria-invalid:border-danger"
+          [id]="name()"
+          [attr.autocomplete]="autocomplete()"
+          dir="auto"
+          [attr.aria-invalid]="error() !== null"
+          [attr.aria-describedby]="error() !== null || hint() ? messageId() : null"
+          [formField]="field()"
+        ></textarea>
+      } @else {
+        <input
+          class="min-h-12 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-base aria-invalid:border-danger"
+          [id]="name()"
+          [type]="revealed() ? 'text' : type()"
+          [attr.autocomplete]="autocomplete()"
+          [attr.dir]="prose() ? 'auto' : 'ltr'"
+          [attr.autocapitalize]="prose() ? null : 'none'"
+          [attr.autocorrect]="prose() ? null : 'off'"
+          [attr.spellcheck]="prose() ? null : 'false'"
+          [attr.aria-invalid]="error() !== null"
+          [attr.aria-describedby]="error() !== null || hint() ? messageId() : null"
+          [formField]="field()"
+        />
+      }
       @if (type() === 'password') {
         <button
           type="button"
@@ -66,6 +78,8 @@ export class TextField {
   readonly hint = input<TranslationKey>();
   /** Human text in any language, as opposed to identifiers such as emails. */
   readonly prose = input(false);
+  /** Several lines of human text. */
+  readonly multiline = input(false);
   /** Whether the user has tried to submit the form, which also reveals errors in untouched fields. */
   readonly submitted = input(false);
 

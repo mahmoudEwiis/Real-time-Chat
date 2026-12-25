@@ -49,6 +49,7 @@ export class Shell {
   protected readonly t = inject(I18nService).t;
   protected readonly links: readonly { path: string; label: TranslationKey }[] = [
     { path: '/chats', label: 'chats.title' },
+    { path: '/profile', label: 'profile.title' },
     { path: '/settings', label: 'settings.title' },
   ];
 

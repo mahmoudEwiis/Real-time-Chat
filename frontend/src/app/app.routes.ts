@@ -27,6 +27,11 @@ export const routes: Routes = [
         loadComponent: () => import('./chats/chats').then((module) => module.Chats),
       },
       {
+        path: 'profile',
+        title: 'profile.title' satisfies TranslationKey,
+        loadComponent: () => import('./profile/profile').then((module) => module.Profile),
+      },
+      {
         path: 'settings',
         title: 'settings.title' satisfies TranslationKey,
         loadComponent: () => import('./settings/settings').then((module) => module.Settings),
