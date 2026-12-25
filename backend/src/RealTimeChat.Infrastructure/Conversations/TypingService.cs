@@ -8,8 +8,11 @@ internal sealed class TypingService(ApplicationDbContext dbContext, IChatNotifie
 {
     public async Task AnnounceAsync(Guid userId, Guid conversationId, CancellationToken cancellationToken)
     {
+        var blockedIds = dbContext.BlockedEitherWay(userId);
         var memberIds = await dbContext.Conversations
-            .Where(conversation => conversation.Id == conversationId)
+            .Where(conversation => conversation.Id == conversationId
+                && (conversation.Name != null
+                    || !conversation.Members.Any(member => blockedIds.Contains(member.UserId))))
             .SelectMany(conversation => conversation.Members)
             .Select(member => member.UserId)
             .ToListAsync(cancellationToken);

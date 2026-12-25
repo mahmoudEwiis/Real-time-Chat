@@ -4,11 +4,13 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using RealTimeChat.Api.Authentication;
 using RealTimeChat.Api.Configuration;
 using RealTimeChat.Api.Errors;
+using RealTimeChat.Api.Hosting;
 using RealTimeChat.Api.RateLimiting;
 using RealTimeChat.Api.RealTime;
 using RealTimeChat.Api.Validation;
 using RealTimeChat.Application;
 using RealTimeChat.Infrastructure;
+using RealTimeChat.Infrastructure.Persistence;
 using Scalar.AspNetCore;
 
 DotEnvFile.LoadForDevelopment();
@@ -34,8 +36,11 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+app.UseClientAddressFromProxy();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseClientAppFiles();
+app.UseRouting();
 app.UseAuthentication();
 // Most limits are per user, so they need to know who it is.
 app.UseRateLimiter();
@@ -55,6 +60,7 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => fa
 app.MapHealthChecks("/health/ready").AllowAnonymous();
 
 // Without this, the authorization fallback would answer unknown routes with 401.
-app.MapFallback("{*path}", () => Results.NotFound()).AllowAnonymous();
+app.MapClientApp();
 
-app.Run();
+await app.Services.MigrateDatabaseIfConfiguredAsync();
+await app.RunAsync();

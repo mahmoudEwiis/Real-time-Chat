@@ -2,12 +2,14 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { App } from './app';
 import { routes } from './app.routes';
 import { apiErrorInterceptor } from './core/api/interceptors/api-error.interceptor';
 import { returnUrl } from './core/auth/guards/auth.guards';
 import { AuthStore } from './core/auth/stores/auth.store';
 import en from './core/i18n/translations/en.json';
+import { BlockService } from './features/blocks/services/block.service';
 import { provideFakeHub } from '../testing/fake-hub';
 
 describe('App', () => {
@@ -22,6 +24,8 @@ describe('App', () => {
         provideHttpClient(withInterceptors([apiErrorInterceptor])),
         provideHttpClientTesting(),
         provideFakeHub(),
+        // The settings show a list that these tests are not about.
+        { provide: BlockService, useValue: { list: () => of([]) } },
       ],
     });
     server = TestBed.inject(HttpTestingController);
@@ -128,7 +132,7 @@ describe('App', () => {
     (await next('/api/auth/logout')).error(new ProgressEvent('error'));
 
     await vi.waitFor(() =>
-      expect(page.querySelector('[role=alert]')?.textContent).toContain(en['errors.network']),
+      expect(page.querySelector('main')?.textContent).toContain(en['errors.network']),
     );
     expect(router.url).toBe('/settings');
   });

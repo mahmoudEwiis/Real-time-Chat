@@ -72,11 +72,12 @@ internal sealed partial class PresenceWorker(
         // Also stored when they come, in case the server stops without a chance to do it.
         await SaveLastSeenAsync(dbContext, [change.UserId], change.At, cancellationToken);
 
+        var blockedIds = dbContext.BlockedEitherWay(change.UserId);
         var partnerIds = await dbContext.Conversations
             .Where(conversation => conversation.Members.Any(member => member.UserId == change.UserId))
             .SelectMany(conversation => conversation.Members)
             .Select(member => member.UserId)
-            .Where(id => id != change.UserId)
+            .Where(id => id != change.UserId && !blockedIds.Contains(id))
             .Distinct()
             .ToListAsync(cancellationToken);
 

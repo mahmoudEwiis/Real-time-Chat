@@ -57,6 +57,8 @@ describe('Group details', () => {
       partnerPresence: null,
       receipt: { deliveredNumber: 1, readNumber: 1 },
       partnerReceipt: null,
+      isPartnerBlocked: false,
+      canWrite: true,
       unreadCount: 0,
       lastMessage: {
         id: 'message',

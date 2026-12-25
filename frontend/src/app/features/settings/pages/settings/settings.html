@@ -7,6 +7,8 @@
     <app-theme-picker />
   </section>
 
+  <app-blocked-list class="card grid gap-4" />
+
   <section class="card grid justify-items-start gap-4" aria-labelledby="account">
     <h2 id="account" class="text-lg font-semibold">{{ t('settings.account') }}</h2>
     @if (user(); as user) {

@@ -14,7 +14,7 @@ public interface IUserService
 
     Task<Result<UserProfileResponse>> GetProfileAsync(string userName, CancellationToken cancellationToken);
 
-    /// <summary>Finds other users, ordered by user name.</summary>
+    /// <summary>Finds other users, ordered by user name. Leaves out people when one blocks the other.</summary>
     Task<CursorPage<UserProfileResponse>> SearchAsync(
         Guid currentUserId,
         SearchUsersRequest request,

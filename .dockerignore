@@ -1,0 +1,13 @@
+.git
+.github
+docs
+backend/tests
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/.angular
+**/coverage
+**/uploads
+**/.env
+**/.env.*

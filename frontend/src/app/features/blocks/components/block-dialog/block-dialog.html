@@ -1,0 +1,12 @@
+<app-dialog [heading]="t('blocks.title', { name: user().displayName })">
+  <div class="grid gap-3">
+    <p>{{ t('blocks.text') }}</p>
+    <app-error-message [error]="error()" />
+    <button type="button" class="button-primary" [disabled]="busy()" (click)="confirm()">
+      {{ t('blocks.block') }}
+    </button>
+    <button type="button" class="button-secondary" #cancel (click)="dialog().close()">
+      {{ t('blocks.cancel') }}
+    </button>
+  </div>
+</app-dialog>

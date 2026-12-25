@@ -4,11 +4,12 @@ import { ErrorMessage } from '../../../../core/api/components/error-message/erro
 import { AuthStore } from '../../../../core/auth/stores/auth.store';
 import { I18nService } from '../../../../core/i18n/services/i18n.service';
 import { LanguagePicker } from '../../../../core/i18n/components/language-picker/language-picker';
+import { BlockedList } from '../../../blocks/components/blocked-list/blocked-list';
 import { ThemePicker } from '../../../../core/theme/components/theme-picker/theme-picker';
 
 @Component({
   selector: 'app-settings',
-  imports: [ErrorMessage, LanguagePicker, ThemePicker],
+  imports: [BlockedList, ErrorMessage, LanguagePicker, ThemePicker],
   templateUrl: './settings.html',
   styleUrl: './settings.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

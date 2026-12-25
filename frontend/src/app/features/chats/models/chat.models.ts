@@ -184,11 +184,18 @@ export interface Conversation {
   readonly id: string;
   readonly group: Group | null;
   readonly partner: UserProfile | null;
-  /** As it was when the conversation was loaded. PresenceStore has the current one. */
+  /**
+   * As it was when the conversation was loaded. PresenceStore has the current one. Null while one
+   * of them blocks the other.
+   */
   readonly partnerPresence: Presence | null;
   readonly receipt: Receipt;
   /** As it was when the conversation was loaded. PartnerReceiptStore has the current one. */
   readonly partnerReceipt: Receipt | null;
+  /** Whether the user has blocked the partner. */
+  readonly isPartnerBlocked: boolean;
+  /** False while one person of a direct conversation blocks the other. */
+  readonly canWrite: boolean;
   /** Texts of others that the user has not read. */
   readonly unreadCount: number;
   readonly lastMessage: Message | null;

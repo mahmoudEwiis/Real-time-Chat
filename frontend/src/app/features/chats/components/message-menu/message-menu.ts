@@ -4,6 +4,7 @@ import {
   DestroyRef,
   computed,
   inject,
+  input,
   output,
   signal,
 } from '@angular/core';
@@ -28,6 +29,8 @@ const COPIED_DELAY = 800;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MessageMenu extends MessagePopup {
+  /** Without this, the user can only copy and delete. */
+  readonly canWrite = input(true);
   readonly reply = output<Message>();
   readonly edit = output<Message>();
   readonly remove = output<Message>();

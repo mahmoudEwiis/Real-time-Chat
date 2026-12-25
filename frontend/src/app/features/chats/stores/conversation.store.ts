@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Subject, firstValueFrom } from 'rxjs';
+import { Observable, Subject, firstValueFrom, tap } from 'rxjs';
 import { AuthStore } from '../../../core/auth/stores/auth.store';
 import { ChatService } from '../services/chat.service';
 import { Conversation, CursorPage, Message, Receipt } from '../models/chat.models';
@@ -47,6 +47,22 @@ export class ConversationStore {
     this.removed.update((removed) => new Set(removed).add(id));
     this.items.update((items) => items?.filter((item) => item.id !== id) ?? null);
     this.removals.next(id);
+  }
+
+  /** Loads one conversation, which may be too old to be in the list. */
+  loadOne(id: string): Observable<Conversation> {
+    const requestedAt = this.presence.beforeRequest();
+    return this.chat.getConversation(id).pipe(
+      tap((conversation) => {
+        this.presence.learn([conversation], requestedAt);
+        this.partnerReceipts.learn([conversation]);
+        this.items.update((items) =>
+          items?.some((item) => item.id === id)
+            ? merge(items, keepNewer([conversation], items))
+            : items,
+        );
+      }),
+    );
   }
 
   /** Loads the newest conversations. The current ones stay visible. */
@@ -271,8 +287,16 @@ function keepNewer(
         return item;
       }
       return (known.lastMessage?.number ?? 0) > (item.lastMessage?.number ?? 0)
-        ? // Changes to a group do not come with the messages, so only the loaded one has them.
-          withRead({ ...known, group: item.group }, item.receipt.readNumber)
+        ? // Other changes do not come with the messages, so only the loaded one has them.
+          withRead(
+            {
+              ...known,
+              group: item.group,
+              isPartnerBlocked: item.isPartnerBlocked,
+              canWrite: item.canWrite,
+            },
+            item.receipt.readNumber,
+          )
         : withRead(
             isNewer(known.lastMessage, item.lastMessage)
               ? { ...item, lastMessage: known.lastMessage }

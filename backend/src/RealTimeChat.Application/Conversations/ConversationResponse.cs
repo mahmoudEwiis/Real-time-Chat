@@ -10,9 +10,11 @@ namespace RealTimeChat.Application.Conversations;
 /// <param name="Id">The conversation.</param>
 /// <param name="Group">What only groups have. Null for a direct conversation.</param>
 /// <param name="Partner">The other person of a direct conversation. Null for a group, like the next ones.</param>
-/// <param name="PartnerPresence">Whether the other person is online.</param>
+/// <param name="PartnerPresence">Whether the other person is online. Null while one of them blocks the other.</param>
 /// <param name="Receipt">How far the user has received and read the conversation.</param>
 /// <param name="PartnerReceipt">How far the other person has.</param>
+/// <param name="IsPartnerBlocked">Whether the user has blocked the other person.</param>
+/// <param name="CanWrite">False while one person of a direct conversation blocks the other.</param>
 /// <param name="UnreadCount">How many texts of others the user has not read.</param>
 /// <param name="LastMessage">The newest message, if there is one.</param>
 /// <param name="LastActivityAt">When the newest message was sent, or when the conversation started.</param>
@@ -23,6 +25,8 @@ public sealed record ConversationResponse(
     PresenceResponse? PartnerPresence,
     ReceiptResponse Receipt,
     ReceiptResponse? PartnerReceipt,
+    bool IsPartnerBlocked,
+    bool CanWrite,
     int UnreadCount,
     MessageResponse? LastMessage,
     DateTimeOffset LastActivityAt);

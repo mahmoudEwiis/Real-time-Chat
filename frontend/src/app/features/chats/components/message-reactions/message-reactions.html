@@ -3,9 +3,10 @@
     type="button"
     class="flex min-h-7 cursor-pointer items-center gap-1 rounded-full border border-line bg-surface px-2 text-sm hover:border-brand aria-pressed:border-brand aria-pressed:bg-bubble"
     [attr.aria-pressed]="group.isOwn"
+    [attr.aria-disabled]="!canReact() && !group.isOwn"
     [attr.aria-label]="group.emoji + ' ' + group.count + ': ' + group.names"
     [appTooltip]="group.names"
-    (click)="react.emit({ message: message(), emoji: group.isOwn ? null : group.emoji })"
+    (click)="choose(group.emoji, group.isOwn)"
   >
     <span aria-hidden="true">{{ group.emoji }}</span>
     @if (group.count > 1) {

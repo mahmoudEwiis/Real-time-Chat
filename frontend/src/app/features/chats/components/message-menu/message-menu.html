@@ -10,16 +10,18 @@
   #menu
 >
   @if (message(); as message) {
-    <button
-      type="button"
-      role="menuitem"
-      tabindex="-1"
-      class="menu-item"
-      (pointermove)="focusItem($event)"
-      (click)="choose(reply, message)"
-    >
-      <app-icon name="reply" />{{ t('replies.reply') }}
-    </button>
+    @if (canWrite()) {
+      <button
+        type="button"
+        role="menuitem"
+        tabindex="-1"
+        class="menu-item"
+        (pointermove)="focusItem($event)"
+        (click)="choose(reply, message)"
+      >
+        <app-icon name="reply" />{{ t('replies.reply') }}
+      </button>
+    }
     @if (message.body) {
       <button
         type="button"
@@ -33,17 +35,19 @@
       </button>
     }
     @if (message.senderId === userId()) {
-      <button
-        type="button"
-        role="menuitem"
-        tabindex="-1"
-        class="menu-item"
-        (pointermove)="focusItem($event)"
-        (click)="choose(edit, message)"
-      >
-        <app-icon name="edit" />{{ t('edits.edit') }}
-      </button>
-      <hr class="mx-2 my-1.5 border-line" aria-hidden="true" />
+      @if (canWrite()) {
+        <button
+          type="button"
+          role="menuitem"
+          tabindex="-1"
+          class="menu-item"
+          (pointermove)="focusItem($event)"
+          (click)="choose(edit, message)"
+        >
+          <app-icon name="edit" />{{ t('edits.edit') }}
+        </button>
+        <hr class="mx-2 my-1.5 border-line" aria-hidden="true" />
+      }
       <button
         type="button"
         role="menuitem"

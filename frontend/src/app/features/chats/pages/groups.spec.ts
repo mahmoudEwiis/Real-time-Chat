@@ -77,6 +77,8 @@ describe('Groups', () => {
       partnerPresence: null,
       receipt: { deliveredNumber: 0, readNumber: 0 },
       partnerReceipt: null,
+      isPartnerBlocked: false,
+      canWrite: true,
       unreadCount: 0,
       lastMessage,
       lastActivityAt: lastMessage.sentAt,

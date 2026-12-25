@@ -102,6 +102,8 @@ describe('Messages', () => {
       partnerPresence,
       receipt: nothing,
       partnerReceipt: nothing,
+      isPartnerBlocked: false,
+      canWrite: true,
       unreadCount: 0,
       lastMessage,
       lastActivityAt: '2020-01-01T10:00:00Z',
@@ -206,6 +208,41 @@ describe('Messages', () => {
     await vi.waitFor(() =>
       expect(title.getTitle()).toBe(`${en['chats.title']} · ${en['app.name']}`),
     );
+  });
+
+  it('replaces the composer while one person blocks the other', async () => {
+    await open([message(2, 'sara'), message(1, 'omar')]);
+    const footer = () => page.querySelector('app-conversation-page')!.textContent;
+    const state = (values: Partial<Conversation>) => ({
+      ...conversation(message(2, 'sara')),
+      ...values,
+    });
+    const change = async (values: Partial<Conversation>) => {
+      hub.send('ConversationChanged', { conversationId: 'with-omar' });
+      (await next('/api/conversations')).flush({ items: [state(values)], nextCursor: null });
+      (await next('/api/conversations/with-omar')).flush(state(values));
+    };
+
+    await change({ canWrite: false, partnerPresence: null });
+    await vi.waitFor(() => expect(footer()).toContain(en['blocks.cannot_write']));
+    expect(field()).toBeNull();
+    expect(button(en['blocks.unblock'])).toBeUndefined();
+    expect(page.querySelector(`button[aria-label="${en['reactions.react']}"]`)).toBeNull();
+    menuButton(2).click();
+    await vi.waitFor(() =>
+      expect(labels()).toEqual([en['message_menu.copy'], en['deletion.delete']]),
+    );
+
+    await change({ canWrite: false, isPartnerBlocked: true, partnerPresence: null });
+    await vi.waitFor(() => expect(footer()).toContain(en['blocks.blocked']));
+    button(en['blocks.unblock'])!.click();
+    const unblock = await next('/api/blocks/id-omar');
+    expect(unblock.request.method).toBe('DELETE');
+    unblock.flush(null, { status: 204, statusText: 'No Content' });
+    // Without waiting for the live connection.
+    (await next('/api/conversations/with-omar')).flush(state({}));
+
+    await vi.waitFor(() => expect(document.activeElement).toBe(field()));
   });
 
   it('opens links in another tab without changing the text', async () => {

@@ -49,6 +49,8 @@ describe('Chats', () => {
       partnerPresence: { isOnline: false, lastSeenAt: null },
       receipt: { deliveredNumber: 0, readNumber: 0 },
       partnerReceipt: { deliveredNumber: 0, readNumber: 0 },
+      isPartnerBlocked: false,
+      canWrite: true,
       unreadCount: 0,
       lastActivityAt: at,
       lastMessage: {

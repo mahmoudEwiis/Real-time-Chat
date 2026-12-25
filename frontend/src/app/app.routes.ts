@@ -61,6 +61,14 @@ export const routes: Routes = [
               ),
           },
           {
+            path: ':id/contact',
+            title: 'contact.details' satisfies TranslationKey,
+            loadComponent: () =>
+              import('./features/chats/pages/contact-details/contact-details').then(
+                (module) => module.ContactDetails,
+              ),
+          },
+          {
             path: ':id/add-members',
             title: 'group.add' satisfies TranslationKey,
             loadComponent: () =>

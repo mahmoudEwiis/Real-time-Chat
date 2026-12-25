@@ -11,6 +11,10 @@ public static class GroupErrors
     public static readonly Error NotAllowed =
         Error.Forbidden("groups.not_allowed", "Your role in this group does not allow this.");
 
+    /// <summary>One of them has blocked the user, or the other way around.</summary>
+    public static readonly Error CannotAdd =
+        Error.Forbidden("groups.cannot_add", "You cannot add one of these people.");
+
     public static readonly Error Full =
         Error.Conflict("groups.full", $"A group has up to {Conversation.GroupMaxMembers} members.");
 

@@ -1,0 +1,21 @@
+# Runs the project for free on https://render.com; see docs/DEPLOYMENT.md.
+services:
+  - type: web
+    name: realtime-chat
+    runtime: docker
+    plan: free
+    healthCheckPath: /health/live
+    envVars:
+      # Render asks for this value. Never write it in this file.
+      - key: ConnectionStrings__Database
+        sync: false
+      - key: Jwt__SigningKey
+        generateValue: true
+      # The free plan cannot run a separate step for each release.
+      - key: Database__MigrateOnStart
+        value: "true"
+      # Requests come through Cloudflare, which sets this header itself.
+      - key: ReverseProxy__ClientAddressHeader
+        value: CF-Connecting-IP
+      - key: PORT
+        value: "8080"

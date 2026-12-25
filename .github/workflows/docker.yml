@@ -1,0 +1,48 @@
+name: Docker
+
+on:
+  push:
+    branches: [main]
+    paths: [backend/**, frontend/**, .editorconfig, Dockerfile, .dockerignore, .github/workflows/docker.yml]
+  pull_request:
+    paths: [backend/**, frontend/**, .editorconfig, Dockerfile, .dockerignore, .github/workflows/docker.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: realtimechat
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --tag realtime-chat .
+      - name: Start it on an empty database
+        run: >-
+          docker run --detach --name app --network host
+          --env "ConnectionStrings__Database=Host=localhost;Database=realtimechat;Username=postgres;Password=ci-only"
+          --env Jwt__SigningKey=ci-only-signing-key-0123456789-0123456789
+          --env Database__MigrateOnStart=true
+          realtime-chat
+      - name: Check the API and the web application
+        run: |
+          curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors localhost:8080/health/ready
+          curl --fail --silent --show-error localhost:8080/chats | grep "<app-root>"
+      - if: failure()
+        run: docker logs app

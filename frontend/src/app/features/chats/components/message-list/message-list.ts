@@ -99,6 +99,8 @@ const NEWEST_MARGIN = 50;
 export class MessageList implements OnInit, OnDestroy {
   readonly thread = input.required<Thread>();
   readonly isGroup = input.required<boolean>();
+  /** Without this, the user can only read, and take back what they have written. */
+  readonly canWrite = input(true);
   /** The user wants to answer this message. */
   readonly reply = output<Message>();
   /** The user wants to change this message. */
@@ -182,6 +184,11 @@ export class MessageList implements OnInit, OnDestroy {
       ),
     ];
   });
+
+  /** Whether there is anything in the menu. */
+  protected hasActions(message: Message): boolean {
+    return this.canWrite() || message.body !== '' || message.senderId === this.user()?.id;
+  }
 
   /** A reply can lead to these, even if they were deleted. */
   protected readonly loadedNumbers = computed(

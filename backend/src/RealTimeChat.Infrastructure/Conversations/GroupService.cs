@@ -31,6 +31,11 @@ internal sealed class GroupService(
             return UserErrors.NotFound;
         }
 
+        if (await IsAnyBlockedAsync(userId, otherIds, cancellationToken))
+        {
+            return GroupErrors.CannotAdd;
+        }
+
         var group = Conversation.StartGroup(request.Name.Trim(), userId, otherIds, timeProvider.GetUtcNow());
         dbContext.Conversations.Add(group);
         dbContext.Messages.Add(
@@ -172,6 +177,11 @@ internal sealed class GroupService(
             return UserErrors.NotFound;
         }
 
+        if (await IsAnyBlockedAsync(userId, newIds, cancellationToken))
+        {
+            return GroupErrors.CannotAdd;
+        }
+
         group.AddMembers(newIds, request.ShareHistory, timeProvider.GetUtcNow());
         await AnnounceAsync(group, MessageKind.MembersAdded, userId, newIds, transaction, cancellationToken);
 
@@ -279,6 +289,9 @@ internal sealed class GroupService(
 
     private async Task<bool> ExistAsync(List<Guid> userIds, CancellationToken cancellationToken) =>
         await dbContext.Users.CountAsync(user => userIds.Contains(user.Id), cancellationToken) == userIds.Count;
+
+    private Task<bool> IsAnyBlockedAsync(Guid userId, List<Guid> otherIds, CancellationToken cancellationToken) =>
+        dbContext.BlockedEitherWay(userId).AnyAsync(id => otherIds.Contains(id), cancellationToken);
 
     private static ConversationMember? FindMember(Conversation? group, Guid userId) =>
         group?.Members.SingleOrDefault(member => member.UserId == userId);

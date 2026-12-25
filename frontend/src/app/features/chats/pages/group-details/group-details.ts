@@ -101,7 +101,7 @@ export class GroupDetails {
   constructor() {
     const live = inject(ChatLiveService);
     live.onConnected(() => this.reload.next());
-    live.groupChanges
+    live.conversationChanges
       .pipe(
         filter((id) => id === this.id()),
         takeUntilDestroyed(),

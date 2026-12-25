@@ -1,0 +1,43 @@
+# Deployment
+
+One container serves the web application and the API. They share an origin, which the refresh token
+cookie depends on, so the frontend needs no address of the API and the API needs no CORS.
+
+## Free hosting: Render and Neon
+
+This is meant for trying the project out, not for real use; see the limits below.
+
+1. Create a project on [Neon](https://neon.com) in a region near the one you choose on Render. Copy
+   the connection details of the direct connection, not the pooled one, in this form:
+
+   ```
+   Host=<host>;Database=<database>;Username=<user>;Password=<password>;SSL Mode=VerifyFull
+   ```
+
+2. On [Render](https://render.com), choose **New > Blueprint** and connect this repository. Render
+   reads `render.yaml` and asks for `ConnectionStrings__Database`: paste the value from step 1.
+   It generates the key that signs the access tokens.
+3. Wait for the build. The API creates its tables when it starts, and Render shows the address.
+
+Every push to `main` is deployed automatically.
+
+### Limits of the free plans
+
+- The service sleeps after 15 minutes without traffic. The next visitor waits until it has started.
+- Uploaded pictures and files are lost whenever the service sleeps, restarts or is updated, because
+  they are stored on its disk. Messages and accounts are in the database and stay.
+- Run one instance only: presence and live messages are kept in memory.
+
+## Settings
+
+Environment variables; two underscores separate a section from its setting.
+
+| Name                                | Meaning                                                               |
+| ----------------------------------- | --------------------------------------------------------------------- |
+| `ConnectionStrings__Database`       | PostgreSQL connection string. Required.                               |
+| `Jwt__SigningKey`                   | At least 32 random characters. Required.                              |
+| `Database__MigrateOnStart`          | `true` updates the database when the API starts.                      |
+| `ReverseProxy__ClientAddressHeader` | Header with the client's address. Only for a proxy that overwrites it. |
+| `Storage__RootPath`                 | Folder for uploaded files. Put it on a volume to keep them.           |
+
+`backend/.env.example` lists the optional ones.

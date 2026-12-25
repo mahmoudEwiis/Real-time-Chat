@@ -56,6 +56,11 @@ internal sealed partial class MessageService(
                 : MessageErrors.ClientIdReused;
         }
 
+        if (await IsBlockedAsync(senderId, conversation, cancellationToken))
+        {
+            return ConversationErrors.Blocked;
+        }
+
         Message? replyTo = null;
         if (request.ReplyToId is { } replyToId)
         {
@@ -143,6 +148,11 @@ internal sealed partial class MessageService(
             return await GetAsync(messageId, userId);
         }
 
+        if (await IsBlockedAsync(userId, conversation, cancellationToken))
+        {
+            return ConversationErrors.Blocked;
+        }
+
         conversation.Edit(message, body, timeProvider.GetUtcNow());
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -223,6 +233,12 @@ internal sealed partial class MessageService(
         if (message.Reactions.SingleOrDefault(reaction => reaction.UserId == userId)?.Emoji == emoji)
         {
             return await GetAsync(messageId, userId);
+        }
+
+        // Taking something back is always possible, like deleting a message.
+        if (emoji is not null && await IsBlockedAsync(userId, conversation, cancellationToken))
+        {
+            return ConversationErrors.Blocked;
         }
 
         conversation.React(message, userId, emoji, timeProvider.GetUtcNow());
@@ -310,6 +326,17 @@ internal sealed partial class MessageService(
         dbContext.Conversations
             .FromSql($"SELECT * FROM conversations WHERE id = {conversationId} FOR UPDATE")
             .SingleOrDefaultAsync(cancellationToken);
+
+    /// <summary>Whether one person of a direct conversation blocks the other. Groups are not affected.</summary>
+    private async Task<bool> IsBlockedAsync(
+        Guid userId,
+        Conversation conversation,
+        CancellationToken cancellationToken) =>
+        conversation.DirectKey is not null
+        && await dbContext.BlockedEitherWay(userId).AnyAsync(
+            id => dbContext.Set<ConversationMember>().Any(
+                member => member.ConversationId == conversation.Id && member.UserId == id),
+            cancellationToken);
 
     /// <summary>
     /// Finds uploads that the user has not sent yet, in the given order, and makes sure that nobody

@@ -26,8 +26,8 @@ export class ChatLiveService {
   private readonly connection: LiveConnection;
   private lastTyping: { conversationId: string; at: number } | null = null;
 
-  /** The ids of groups whose name or members have just changed. */
-  readonly groupChanges = new Subject<string>();
+  /** The ids of groups whose name or members have changed, or where somebody was blocked. */
+  readonly conversationChanges = new Subject<string>();
   readonly interrupted;
   private readonly connections;
 
@@ -52,7 +52,7 @@ export class ChatLiveService {
     hub.on('ConversationAdded', () => void conversations.refresh());
     hub.on('ConversationChanged', ({ conversationId }: ConversationEvent) => {
       void conversations.refresh();
-      this.groupChanges.next(conversationId);
+      this.conversationChanges.next(conversationId);
     });
     hub.on('ConversationRemoved', ({ conversationId }: ConversationEvent) =>
       conversations.remove(conversationId),

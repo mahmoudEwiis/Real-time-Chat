@@ -18,10 +18,18 @@ const MAX_NAMES = 10;
 })
 export class MessageReactions {
   readonly message = input.required<Message>();
+  /** Without this, the user can only take back an own reaction. */
+  readonly canReact = input(true);
   readonly react = output<ReactionChoice>();
 
   private readonly user = inject(AuthStore).user;
   private readonly i18n = inject(I18nService);
+
+  protected choose(emoji: string, isOwn: boolean): void {
+    if (isOwn || this.canReact()) {
+      this.react.emit({ message: this.message(), emoji: isOwn ? null : emoji });
+    }
+  }
 
   protected readonly groups = computed(() => {
     const userId = this.user()?.id;

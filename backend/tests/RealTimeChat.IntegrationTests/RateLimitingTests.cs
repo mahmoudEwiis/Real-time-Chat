@@ -30,6 +30,24 @@ public class RateLimitingTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Theory]
+    [InlineData("Client-Address", HttpStatusCode.BadRequest)]
+    [InlineData("", HttpStatusCode.TooManyRequests)]
+    public async Task Clients_behind_a_proxy_only_have_their_own_limits_when_its_header_is_known(
+        string header, HttpStatusCode expected)
+    {
+        await using var host = factory.WithWebHostBuilder(builder => builder
+            .UseSetting("RateLimiting:CredentialsPerMinute", "1")
+            .UseSetting("ReverseProxy:ClientAddressHeader", header));
+        using var client = host.CreateClient();
+
+        using var first = await LoginFromAsync(client, "203.0.113.7");
+        using var second = await LoginFromAsync(client, "203.0.113.8");
+
+        Assert.Equal(HttpStatusCode.BadRequest, first.StatusCode);
+        Assert.Equal(expected, second.StatusCode);
+    }
+
+    [Theory]
     [InlineData("203.0.113.7", "::ffff:203.0.113.7", true)]
     [InlineData("203.0.113.7", "203.0.113.8", false)]
     [InlineData("2001:db8:1:2::1", "2001:db8:1:2:ffff::9", true)]
@@ -40,5 +58,16 @@ public class RateLimitingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var secondKey = RateLimitingExtensions.GetClientKey(IPAddress.Parse(second));
 
         Assert.Equal(same, firstKey == secondKey);
+    }
+
+    private static async Task<HttpResponseMessage> LoginFromAsync(HttpClient client, string address)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+        {
+            Content = JsonContent.Create(new { login = "", password = "" }),
+            Headers = { { "Client-Address", address } },
+        };
+
+        return await client.SendAsync(request, Token);
     }
 }

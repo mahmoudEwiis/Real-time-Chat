@@ -3,6 +3,8 @@ import {
   Component,
   computed,
   effect,
+  Injector,
+  afterNextRender,
   inject,
   input,
   untracked,
@@ -11,7 +13,7 @@ import {
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterOutlet } from '@angular/router';
-import { EMPTY, Observable, catchError, tap } from 'rxjs';
+import { EMPTY, catchError, filter } from 'rxjs';
 import { ErrorMessage } from '../../../../core/api/components/error-message/error-message';
 import { PageTitleService } from '../../../../core/browser/services/page-title.service';
 import { WindowFocusService } from '../../../../core/browser/services/window-focus.service';
@@ -19,7 +21,7 @@ import { I18nService } from '../../../../core/i18n/services/i18n.service';
 import { Avatar } from '../../../../shared/components/avatar/avatar';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { Tooltip } from '../../../../shared/directives/tooltip';
-import { ChatService } from '../../services/chat.service';
+import { BlockedNotice } from '../../../blocks/components/blocked-notice/blocked-notice';
 import { Composer } from '../../components/composer/composer';
 import { DeleteMessageDialog } from '../../components/delete-message-dialog/delete-message-dialog';
 import { MessageList } from '../../components/message-list/message-list';
@@ -28,8 +30,6 @@ import { Conversation, Message, quote, titleOf } from '../../models/chat.models'
 import { ChatLiveService } from '../../services/chat-live.service';
 import { ReceiptService } from '../../services/receipt.service';
 import { ConversationStore } from '../../stores/conversation.store';
-import { PartnerReceiptStore } from '../../stores/partner-receipt.store';
-import { PresenceStore } from '../../stores/presence.store';
 import { ThreadStore } from '../../stores/thread.store';
 import { TypingStore } from '../../stores/typing.store';
 
@@ -37,6 +37,7 @@ import { TypingStore } from '../../stores/typing.store';
   selector: 'app-conversation-page',
   imports: [
     Avatar,
+    BlockedNotice,
     Composer,
     DeleteMessageDialog,
     ErrorMessage,
@@ -56,10 +57,9 @@ export class ConversationPage {
   /** From the address. */
   readonly id = input.required<string>();
 
-  private readonly chat = inject(ChatService);
   private readonly conversations = inject(ConversationStore);
-  private readonly partnerReceipts = inject(PartnerReceiptStore);
-  private readonly presence = inject(PresenceStore);
+  private readonly injector = inject(Injector);
+  private readonly destroyed = takeUntilDestroyed<Conversation>();
   private readonly threads = inject(ThreadStore);
   private readonly list = viewChild(MessageList);
   private readonly composer = viewChild(Composer);
@@ -74,7 +74,7 @@ export class ConversationPage {
   protected readonly t = inject(I18nService).t;
   protected readonly conversation = rxResource({
     params: () => this.id(),
-    stream: ({ params: id }) => this.load(id),
+    stream: ({ params: id }) => this.conversations.loadOne(id),
   });
 
   /** The list is told about changes to groups, so what it knows comes first. */
@@ -85,6 +85,7 @@ export class ConversationPage {
     const loaded = this.conversation.value();
     return this.conversations.find(loaded.id) ?? loaded;
   });
+  protected readonly canWrite = computed(() => this.current()?.canWrite ?? true);
   protected readonly title = computed(() => {
     const current = this.current();
     return current === null ? '' : titleOf(current);
@@ -93,7 +94,6 @@ export class ConversationPage {
   constructor() {
     const window = inject(WindowFocusService);
     const receipts = inject(ReceiptService);
-    const destroyed = takeUntilDestroyed<Conversation>();
 
     const pageTitle = inject(PageTitleService);
     effect((onCleanup) => {
@@ -102,14 +102,14 @@ export class ConversationPage {
     });
 
     // The conversation may be too old to be in the list, which is refreshed at the same time.
-    inject(ChatLiveService).onConnected(() => {
-      this.load(this.id())
-        .pipe(
-          catchError(() => EMPTY),
-          destroyed,
-        )
-        .subscribe();
-    });
+    const live = inject(ChatLiveService);
+    live.onConnected(() => this.refresh());
+    live.conversationChanges
+      .pipe(
+        filter((id) => id === this.id() && this.current()?.group === null),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.refresh());
 
     effect(() => {
       const messages = this.thread().messages();
@@ -123,6 +123,13 @@ export class ConversationPage {
         untracked(() => receipts.markRead(conversation, messages));
       }
     });
+  }
+
+  protected onUnblocked(): void {
+    // The button that was pressed disappears. Now it is possible to write.
+    this.refresh(() =>
+      afterNextRender(() => this.composer()?.focus(), { injector: this.injector }),
+    );
   }
 
   protected replyTo(message: Message): void {
@@ -159,13 +166,20 @@ export class ConversationPage {
     }
   }
 
-  private load(id: string): Observable<Conversation> {
-    const requestedAt = this.presence.beforeRequest();
-    return this.chat.getConversation(id).pipe(
-      tap((conversation) => {
-        this.presence.learn([conversation], requestedAt);
-        this.partnerReceipts.learn([conversation]);
-      }),
-    );
+  /** What is there stays visible, also when this fails. */
+  private refresh(done?: () => void): void {
+    const id = this.id();
+    this.conversations
+      .loadOne(id)
+      .pipe(
+        catchError(() => EMPTY),
+        this.destroyed,
+      )
+      .subscribe((conversation) => {
+        if (id === this.id() && this.conversation.hasValue()) {
+          this.conversation.set(conversation);
+          done?.();
+        }
+      });
   }
 }

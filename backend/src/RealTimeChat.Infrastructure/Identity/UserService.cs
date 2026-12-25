@@ -52,7 +52,9 @@ internal sealed class UserService(ApplicationDbContext dbContext, ILookupNormali
         CancellationToken cancellationToken)
     {
         var pattern = SearchText.Containing(request.Query.Trim());
+        var blockedIds = dbContext.BlockedEitherWay(currentUserId);
         var users = dbContext.Users.Where(user => user.Id != currentUserId
+            && !blockedIds.Contains(user.Id)
             && (EF.Functions.ILike(user.UserName!, pattern, SearchText.LikeEscape)
                 || EF.Functions.ILike(user.DisplayName, pattern, SearchText.LikeEscape)));
 

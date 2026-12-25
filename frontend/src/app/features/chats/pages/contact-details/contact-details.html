@@ -1,0 +1,51 @@
+<section
+  data-pane
+  data-focus
+  tabindex="-1"
+  class="mx-auto max-w-xl p-4 outline-none sm:p-6"
+  aria-labelledby="contact-details"
+>
+  <a
+    class="button-icon -ms-2"
+    [routerLink]="['/chats', id()]"
+    [appTooltip]="t('group.back')"
+    [attr.aria-label]="t('group.back')"
+    ><app-icon name="back"
+  /></a>
+  <h2 id="contact-details" class="mb-4 text-xl font-semibold outline-none" tabindex="-1" #heading>
+    {{ t('contact.details') }}
+  </h2>
+
+  <app-error-message [error]="loaded.error()" />
+  @if (conversation(); as conversation) {
+    @if (conversation.partner; as partner) {
+      <div class="mb-6 grid justify-items-center gap-1 text-center">
+        <app-avatar
+          class="mb-2 size-28 text-4xl"
+          [name]="partner.displayName"
+          [url]="partner.avatarUrl"
+        />
+        <bdi class="text-lg font-semibold wrap-anywhere">{{ partner.displayName }}</bdi>
+        <bdi dir="ltr" class="max-w-full truncate text-ink-muted">&#64;{{ partner.userName }}</bdi>
+        <app-presence-text [userId]="partner.id" />
+      </div>
+      @if (partner.bio) {
+        <h3 class="font-semibold">{{ t('contact.about') }}</h3>
+        <p dir="auto" class="mb-6 whitespace-pre-line wrap-anywhere">{{ partner.bio }}</p>
+      }
+
+      @if (conversation.isPartnerBlocked) {
+        <app-blocked-notice [userId]="partner.id" (unblocked)="onBlockChanged()" />
+      } @else {
+        <button
+          type="button"
+          class="button-secondary flex items-center gap-2 text-danger hover:border-danger hover:text-danger"
+          (click)="blocking.ask()"
+        >
+          <app-icon name="block" />{{ t('blocks.block') }}
+        </button>
+      }
+      <app-block-dialog [user]="partner" (blocked)="onBlockChanged()" #blocking />
+    }
+  }
+</section>

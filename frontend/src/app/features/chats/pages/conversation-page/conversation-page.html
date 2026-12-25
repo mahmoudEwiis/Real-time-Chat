@@ -56,6 +56,15 @@
           ><app-icon name="search"
         /></a>
       }
+      @if (current.partner) {
+        <a
+          class="button-icon -me-2"
+          [routerLink]="['/chats', id(), 'contact']"
+          [appTooltip]="t('contact.details')"
+          [attr.aria-label]="t('contact.details')"
+          ><app-icon name="info"
+        /></a>
+      }
       @if (current.group && !removed()) {
         <a
           class="button-icon -me-2"
@@ -78,6 +87,7 @@
         class="min-h-0 flex-1"
         [thread]="thread()"
         [isGroup]="conversation.value().group !== null"
+        [canWrite]="canWrite()"
         (reply)="replyTo($event)"
         (edit)="edit($event)"
         (remove)="deletion.ask($event)"
@@ -112,7 +122,15 @@
         </button>
       </div>
     }
-    @if (thread().messages()) {
+    @if (!canWrite()) {
+      <div class="grid justify-items-center border-t border-line bg-surface p-3 text-center">
+        @if (current()?.isPartnerBlocked) {
+          <app-blocked-notice [userId]="current()!.partner!.id" (unblocked)="onUnblocked()" />
+        } @else {
+          <p role="status" class="py-2 text-ink-muted">{{ t('blocks.cannot_write') }}</p>
+        }
+      </div>
+    } @else if (thread().messages()) {
       <app-composer [thread]="thread()" (sent)="list.scrollToNewest()" />
     }
   } @else {

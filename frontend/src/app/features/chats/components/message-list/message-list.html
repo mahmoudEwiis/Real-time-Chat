@@ -43,7 +43,7 @@
                     ? 'bubble-tail-start bg-surface'
                     : 'bg-surface'
               "
-              (contextmenu)="openMenu($event, message)"
+              (contextmenu)="openMenu($event, message && hasActions(message) ? message : null)"
             >
               <div class="min-w-0 flex-1">
                 <span
@@ -102,7 +102,7 @@
                   }
                 </div>
               </div>
-              @if (message) {
+              @if (message && hasActions(message)) {
                 <button
                   type="button"
                   class="message-menu-button message-reveal"
@@ -117,7 +117,7 @@
                 </button>
               }
             </div>
-            @if (message) {
+            @if (message && canWrite()) {
               <button
                 type="button"
                 class="message-reveal button-icon size-10 text-ink-muted hover:text-brand"
@@ -137,6 +137,7 @@
               class="z-1 -mt-1.5 px-2"
               [class.justify-self-end]="row.isOwn"
               [message]="message"
+              [canReact]="canWrite()"
               (react)="thread().react($event)"
             />
           }
@@ -180,6 +181,7 @@
 
   <app-message-menu
     [messages]="thread().shown()"
+    [canWrite]="canWrite()"
     (reply)="reply.emit($event)"
     (edit)="edit.emit($event)"
     (remove)="remove.emit($event)"

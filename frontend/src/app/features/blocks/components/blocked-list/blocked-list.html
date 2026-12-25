@@ -1,0 +1,28 @@
+<h2 class="text-lg font-semibold outline-none" tabindex="-1" #heading>{{ t('blocks.list') }}</h2>
+<app-error-message [error]="error() ?? people.error()" />
+@if (people.hasValue()) {
+  <ul>
+    @for (user of people.value(); track user.id) {
+      <li class="flex min-h-16 items-center gap-3">
+        <app-avatar class="size-11" [name]="user.displayName" [url]="user.avatarUrl" />
+        <span class="grid min-w-0 flex-1 justify-items-start">
+          <bdi class="max-w-full truncate font-medium">{{ user.displayName }}</bdi>
+          <bdi dir="ltr" class="max-w-full truncate text-sm text-ink-muted"
+            >&#64;{{ user.userName }}</bdi
+          >
+        </span>
+        <button
+          type="button"
+          class="button-secondary"
+          [disabled]="busy()"
+          [attr.aria-label]="t('blocks.unblock_user', { name: user.displayName })"
+          (click)="unblock(user)"
+        >
+          {{ t('blocks.unblock') }}
+        </button>
+      </li>
+    } @empty {
+      <li class="text-ink-muted">{{ t('blocks.nobody') }}</li>
+    }
+  </ul>
+}

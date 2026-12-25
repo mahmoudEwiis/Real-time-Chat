@@ -37,6 +37,11 @@ internal sealed class ConversationService(
 
         if (!await existing.AnyAsync(cancellationToken))
         {
+            if (await dbContext.BlockedEitherWay(userId).ContainsAsync(otherUserId, cancellationToken))
+            {
+                return ConversationErrors.Blocked;
+            }
+
             dbContext.Conversations.Add(Conversation.StartDirect(userId, otherUserId, timeProvider.GetUtcNow()));
             try
             {
@@ -104,12 +109,15 @@ internal sealed class ConversationService(
 
     // Connections are only known in memory. The query fills in when the partner was last seen.
     private ConversationResponse WithPresence(ConversationResponse conversation) =>
-        conversation.Partner is not null && presence.IsOnline(conversation.Partner.Id)
+        conversation is { Partner: not null, CanWrite: true } && presence.IsOnline(conversation.Partner.Id)
             ? conversation with { PartnerPresence = new PresenceResponse(IsOnline: true, LastSeenAt: null) }
             : conversation;
 
-    private IQueryable<ConversationResponse> Project(IQueryable<Conversation> conversations, Guid userId) =>
-        conversations.Select(conversation => new ConversationResponse(
+    private IQueryable<ConversationResponse> Project(IQueryable<Conversation> conversations, Guid userId)
+    {
+        var blockedIds = dbContext.BlockedEitherWay(userId);
+
+        return conversations.Select(conversation => new ConversationResponse(
             conversation.Id,
             conversation.Name == null
                 ? null
@@ -129,7 +137,8 @@ internal sealed class ConversationService(
             dbContext.Users
                 .Where(user => conversation.Name == null
                     && user.Id != userId
-                    && conversation.Members.Any(member => member.UserId == user.Id))
+                    && conversation.Members.Any(member => member.UserId == user.Id)
+                    && !blockedIds.Contains(user.Id))
                 .Select(user => new PresenceResponse(false, user.LastSeenAt))
                 .FirstOrDefault(),
             conversation.Members
@@ -140,6 +149,9 @@ internal sealed class ConversationService(
                 .Where(member => conversation.Name == null && member.UserId != userId)
                 .Select(member => new ReceiptResponse(member.DeliveredNumber, member.ReadNumber))
                 .FirstOrDefault(),
+            conversation.Name == null && conversation.Members.Any(member =>
+                dbContext.UserBlocks.Any(block => block.BlockerId == userId && block.BlockedId == member.UserId)),
+            conversation.Name != null || !conversation.Members.Any(member => blockedIds.Contains(member.UserId)),
             dbContext.Messages.Count(message => message.ConversationId == conversation.Id
                 && message.Kind == MessageKind.Text
                 && message.DeletedAt == null
@@ -158,4 +170,5 @@ internal sealed class ConversationService(
                 .Select(MessageMappings.ToResponse(dbContext, userId))
                 .FirstOrDefault(),
             conversation.LastActivityAt));
+    }
 }
