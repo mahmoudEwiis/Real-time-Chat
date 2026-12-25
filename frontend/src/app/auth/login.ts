@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormRoot, form, required } from '@angular/forms/signals';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { ErrorMessage } from '../core/api/error-message';
 import { LoginRequest } from '../core/auth/auth.models';
 import { AuthStore } from '../core/auth/auth.store';
@@ -37,7 +37,9 @@ import { AuthLayout } from './auth-layout';
       </form>
       <p class="mt-6 text-sm text-ink-muted">
         {{ t('login.no_account') }}
-        <a class="link" routerLink="/register">{{ t('register.title') }}</a>
+        <a class="link" queryParamsHandling="preserve" routerLink="/register">{{
+          t('register.title')
+        }}</a>
       </p>
     </app-auth-layout>
   `,
@@ -45,11 +47,11 @@ import { AuthLayout } from './auth-layout';
 })
 export class Login {
   private readonly auth = inject(AuthStore);
-  private readonly router = inject(Router);
   protected readonly t = inject(I18nService).t;
 
   protected readonly submitted = signal(false);
-  protected readonly error = signal<unknown>(null);
+  /** Starts with the reason why the previous session could not be continued, if there is one. */
+  protected readonly error = signal(this.auth.restoreError());
 
   protected readonly form = form(
     signal<LoginRequest>({ login: '', password: '' }),
@@ -64,7 +66,6 @@ export class Login {
           this.error.set(null);
           try {
             await this.auth.login(form().value());
-            await this.router.navigateByUrl('/');
           } catch (error) {
             this.error.set(error);
           }

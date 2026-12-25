@@ -24,8 +24,12 @@ export class AuthStore {
   private readonly current = signal<Session | null>(null);
   private refreshing: Promise<Session | null> | null = null;
 
+  private readonly restoreFailure = signal<unknown>(null);
+
   readonly session = this.current.asReadonly();
   readonly user = computed(() => this.current()?.user ?? null);
+  /** Why the session of an earlier visit could not be continued, although it may still exist. */
+  readonly restoreError = this.restoreFailure.asReadonly();
   readonly isSignedIn = computed(() => this.current() !== null);
 
   constructor() {
@@ -44,8 +48,9 @@ export class AuthStore {
 
     try {
       await this.refresh();
-    } catch {
+    } catch (error) {
       // The server cannot be reached. The user stays remembered for the next attempt.
+      this.restoreFailure.set(error);
     }
   }
 
@@ -133,6 +138,7 @@ export class AuthStore {
   }
 
   private start(session: Session): void {
+    this.restoreFailure.set(null);
     this.current.set(session);
     try {
       localStorage.setItem(STORAGE_KEY, session.user.id);

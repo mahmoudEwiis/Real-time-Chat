@@ -62,3 +62,15 @@
 @utility link {
   @apply font-medium text-brand underline underline-offset-4 hover:text-brand-hover;
 }
+
+@utility button-secondary {
+  @apply min-h-12 cursor-pointer rounded-lg border border-line-strong px-5 font-medium hover:border-brand hover:text-brand;
+
+  &:disabled {
+    @apply cursor-progress opacity-70;
+  }
+}
+
+@utility card {
+  @apply rounded-2xl border border-line bg-surface p-6;
+}

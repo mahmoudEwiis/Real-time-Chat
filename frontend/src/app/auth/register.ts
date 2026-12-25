@@ -9,7 +9,7 @@ import {
   required,
   validate,
 } from '@angular/forms/signals';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { ApiError } from '../core/api/api-error';
 import { ErrorMessage } from '../core/api/error-message';
 import { RegisterRequest } from '../core/auth/auth.models';
@@ -68,7 +68,9 @@ import { AuthLayout } from './auth-layout';
       </form>
       <p class="mt-6 text-sm text-ink-muted">
         {{ t('register.have_account') }}
-        <a class="link" routerLink="/login">{{ t('login.title') }}</a>
+        <a class="link" queryParamsHandling="preserve" routerLink="/login">{{
+          t('login.title')
+        }}</a>
       </p>
     </app-auth-layout>
   `,
@@ -76,7 +78,6 @@ import { AuthLayout } from './auth-layout';
 })
 export class Register {
   private readonly auth = inject(AuthStore);
-  private readonly router = inject(Router);
   protected readonly t = inject(I18nService).t;
 
   protected readonly submitted = signal(false);
@@ -114,7 +115,6 @@ export class Register {
           this.error.set(null);
           try {
             await this.auth.register(form().value());
-            await this.router.navigateByUrl('/');
           } catch (error) {
             const code = error instanceof ApiError ? error.code : '';
             if (code === 'auth.user_name_taken' || code === 'auth.email_taken') {

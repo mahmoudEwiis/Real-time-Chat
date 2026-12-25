@@ -64,7 +64,7 @@ describe('Authentication pages', () => {
   const next = (url: string) => vi.waitFor(() => server.expectOne(url));
   const conflict = { status: 409, statusText: 'Conflict' };
 
-  it('signs in and opens the home page', async () => {
+  it('signs in and opens the chats', async () => {
     const form = await open('/login');
     await form.fill({ login: 'sara', 'current-password': 'secret' });
     await form.submit();
@@ -74,7 +74,7 @@ describe('Authentication pages', () => {
     expect(form.page.querySelector<HTMLButtonElement>('button[type=submit]')?.disabled).toBe(true);
     request.flush(session);
 
-    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/'));
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/chats'));
     expect(TestBed.inject(AuthStore).isSignedIn()).toBe(true);
   });
 
@@ -131,7 +131,7 @@ describe('Authentication pages', () => {
     expect(form.message(id)).toContain(message);
   });
 
-  it('registers, signs in and opens the home page', async () => {
+  it('registers, signs in and opens the chats', async () => {
     const form = await open('/register');
     await form.fill(sara);
     await form.submit();
@@ -146,7 +146,7 @@ describe('Authentication pages', () => {
     registration.flush({}, { status: 201, statusText: 'Created' });
     (await next('/api/auth/login')).flush(session);
 
-    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/'));
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/chats'));
   });
 
   it('shows a taken user name at its field until it is changed', async () => {
