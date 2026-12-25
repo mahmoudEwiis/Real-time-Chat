@@ -1,3 +1,5 @@
+import { I18nService } from '../../../core/i18n/services/i18n.service';
+
 export interface UserProfile {
   readonly id: string;
   readonly userName: string;
@@ -22,6 +24,18 @@ export interface AffectedUser {
   readonly displayName: string;
 }
 
+export interface Attachment {
+  readonly id: string;
+  /** Images can be shown. Everything else can only be downloaded. */
+  readonly kind: 'image' | 'file';
+  readonly fileName: string;
+  /** In bytes. */
+  readonly size: number;
+  /** In pixels, like the height. Only images have them. */
+  readonly width: number | null;
+  readonly height: number | null;
+}
+
 /** Enough of a message to recognize it. */
 export interface RepliedMessage {
   readonly id: string;
@@ -31,6 +45,8 @@ export interface RepliedMessage {
   readonly senderName: string | null;
   /** The beginning of the text. */
   readonly body: string | null;
+  /** The first one, if there is one. */
+  readonly attachment: Attachment | null;
 }
 
 /** The same ones as in the API. */
@@ -53,11 +69,12 @@ export interface Message {
   readonly senderId: string;
   readonly senderName: string;
   readonly clientId: string;
-  /** The text, or the name of a group that was created or renamed. Empty when it was deleted. */
+  /** The text, or the name of a group that was created or renamed. Empty when it was deleted, or only has attachments. */
   readonly body: string;
   readonly affectedUsers: readonly AffectedUser[];
   /** The message that this one answers. */
   readonly replyTo: RepliedMessage | null;
+  readonly attachments: readonly Attachment[];
   /** From the oldest to the newest. */
   readonly reactions: readonly Reaction[];
   readonly sentAt: string;
@@ -66,6 +83,39 @@ export interface Message {
   readonly deletedAt: string | null;
   /** Grows with every change, so the version with the highest one is the current one. */
   readonly changeNumber: number;
+}
+
+/** As long as the quotes that the API returns. */
+const QUOTE_LENGTH = 200;
+
+/** Quotes a message like the API does. Nothing is left of a deleted one. */
+export function quote(message: Message): RepliedMessage {
+  const { id, number, senderId, senderName, body, attachments, deletedAt } = message;
+  if (deletedAt !== null) {
+    return { id, number, senderId: null, senderName: null, body: null, attachment: null };
+  }
+
+  return {
+    id,
+    number,
+    senderId,
+    senderName,
+    // Counted in characters, so that no emoji is cut in half.
+    body: [...body].slice(0, QUOTE_LENGTH).join(''),
+    attachment: attachments[0] ?? null,
+  };
+}
+
+/** Describes a message in one line, also if it has no text. */
+export function previewText(
+  body: string,
+  attachment: Attachment | null | undefined,
+  t: I18nService['t'],
+): string {
+  if (body !== '' || !attachment) {
+    return body;
+  }
+  return attachment.kind === 'image' ? t('attachments.photo') : attachment.fileName;
 }
 
 /** The reaction that the user wants to have. Null removes the current one. */

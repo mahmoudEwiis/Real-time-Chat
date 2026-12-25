@@ -1,7 +1,7 @@
 import { Language } from '../../core/i18n/services/i18n.service';
 
 // The rest of the interface uses Latin digits in Arabic too.
-const LOCALES: Readonly<Record<Language, string>> = { en: 'en', ar: 'ar-u-nu-latn' };
+export const LOCALES: Readonly<Record<Language, string>> = { en: 'en', ar: 'ar-u-nu-latn' };
 
 /** The time for today, the day for this year, and the full date for anything older. */
 export function shortTime(isoDate: string, language: Language, now = new Date()): string {

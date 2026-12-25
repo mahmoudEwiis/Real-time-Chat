@@ -1,7 +1,9 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
 import { AuthStore } from '../../../core/auth/stores/auth.store';
+import { AttachmentService } from '../services/attachment.service';
 import { ChatService } from '../services/chat.service';
 import { Message } from '../models/chat.models';
+import { AttachmentDraft } from './attachment-draft';
 import { ConversationStore } from './conversation.store';
 import { OutboxStorageService } from '../services/outbox-storage.service';
 import { Thread } from './thread';
@@ -13,6 +15,7 @@ import { Thread } from './thread';
 @Injectable()
 export class ThreadStore {
   private readonly chat = inject(ChatService);
+  private readonly attachments = inject(AttachmentService);
   private readonly conversations = inject(ConversationStore);
   private readonly outbox = inject(OutboxStorageService);
   private readonly userId = inject(AuthStore).user()?.id ?? '';
@@ -62,7 +65,7 @@ export class ThreadStore {
   get(conversationId: string): Thread {
     let thread = this.threads.get(conversationId);
     if (thread === undefined) {
-      thread = new Thread(conversationId, this.chat, {
+      thread = new Thread(conversationId, this.chat, new AttachmentDraft(this.attachments), {
         sent: (message) => this.conversations.applyMessage(message),
         changed: (message) => this.conversations.applyChange(message),
         unsentChanged: () => this.saveUnsent(),
@@ -74,11 +77,12 @@ export class ThreadStore {
 
   private saveUnsent(): void {
     const messages = [...this.threads].flatMap(([conversationId, thread]) =>
-      thread.outgoing().map(({ clientId, body, replyTo, createdAt }) => ({
+      thread.outgoing().map(({ clientId, body, replyTo, attachments, createdAt }) => ({
         conversationId,
         clientId,
         body,
         replyTo,
+        attachments,
         createdAt,
       })),
     );

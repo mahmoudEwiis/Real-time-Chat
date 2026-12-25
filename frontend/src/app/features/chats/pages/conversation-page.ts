@@ -6,6 +6,7 @@ import {
   inject,
   input,
   untracked,
+  signal,
   viewChild,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -23,7 +24,7 @@ import { Composer } from '../components/composer';
 import { DeleteMessageDialog } from '../components/delete-message-dialog';
 import { MessageList } from '../components/message-list';
 import { PresenceText } from '../components/presence-text';
-import { Conversation, Message, titleOf } from '../models/chat.models';
+import { Conversation, Message, quote, titleOf } from '../models/chat.models';
 import { ChatLiveService } from '../services/chat-live.service';
 import { ReceiptService } from '../services/receipt.service';
 import { ConversationStore } from '../stores/conversation.store';
@@ -50,9 +51,20 @@ import { TypingStore } from '../stores/typing.store';
       data-pane
       data-focus
       tabindex="-1"
-      class="flex h-full flex-col outline-none"
+      class="relative flex h-full flex-col outline-none"
       [attr.aria-label]="t('conversation.label')"
+      (dragenter)="onDrag($event)"
+      (dragover)="onDrag($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
     >
+      @if (dragging()) {
+        <p
+          class="pointer-events-none absolute inset-2 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-brand bg-surface/90 text-lg font-medium text-brand"
+        >
+          {{ t('attachments.drop') }}
+        </p>
+      }
       <header class="flex min-h-16 items-center gap-3 border-b border-line bg-surface px-4">
         <a
           class="button-icon -ms-2 md:hidden"
@@ -147,6 +159,7 @@ export class ConversationPage {
   private readonly threads = inject(ThreadStore);
   private readonly list = viewChild(MessageList);
   private readonly composer = viewChild(Composer);
+  protected readonly dragging = signal(false);
   protected readonly typing = inject(TypingStore);
   protected readonly removed = computed(() => this.conversations.isRemoved(this.id()));
   protected readonly thread = computed(() => {
@@ -208,15 +221,38 @@ export class ConversationPage {
     });
   }
 
-  protected replyTo({ id, number, senderId, senderName, body }: Message): void {
+  protected replyTo(message: Message): void {
     this.thread().cancelEdit();
-    this.thread().replyingTo.set({ id, number, senderId, senderName, body });
+    this.thread().replyingTo.set(quote(message));
     this.composer()?.focus();
   }
 
   protected edit(message: Message): void {
     this.thread().startEdit(message);
     this.composer()?.focus();
+  }
+
+  /** Only files can be dropped here, and not while a message is edited. */
+  protected onDrag(event: DragEvent): void {
+    if (this.composer()?.canAttach() && event.dataTransfer?.types.includes('Files')) {
+      event.preventDefault();
+      this.dragging.set(true);
+    }
+  }
+
+  protected onDragLeave(event: DragEvent): void {
+    // Also happens when the pointer moves between elements of the page.
+    if (!(event.currentTarget as Element).contains(event.relatedTarget as Node | null)) {
+      this.dragging.set(false);
+    }
+  }
+
+  protected onDrop(event: DragEvent): void {
+    if (this.dragging()) {
+      event.preventDefault();
+      this.dragging.set(false);
+      this.composer()?.attach(event.dataTransfer?.files);
+    }
   }
 
   private load(id: string): Observable<Conversation> {

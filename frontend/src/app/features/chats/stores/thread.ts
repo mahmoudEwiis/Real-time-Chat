@@ -3,7 +3,8 @@ import { firstValueFrom } from 'rxjs';
 import { ApiError } from '../../../core/api/models/api-error';
 import { Backoff } from '../../../core/realtime/utils/backoff';
 import { ChatService } from '../services/chat.service';
-import { Message, ReactionChoice, RepliedMessage } from '../models/chat.models';
+import { Attachment, Message, ReactionChoice, RepliedMessage, quote } from '../models/chat.models';
+import { AttachmentDraft } from './attachment-draft';
 
 /** A message that the server has not confirmed yet. */
 export interface OutgoingMessage {
@@ -11,6 +12,7 @@ export interface OutgoingMessage {
   readonly clientId: string;
   readonly body: string;
   readonly replyTo: RepliedMessage | null;
+  readonly attachments: readonly Attachment[];
   readonly createdAt: string;
   /** Null while the message is waiting or being sent. */
   readonly error: unknown;
@@ -32,9 +34,6 @@ interface ThreadEvents {
 
 /** After a longer absence, the newest messages matter more than a complete list. */
 const MAX_MISSED_PAGES = 5;
-
-/** As long as the quotes that the API returns. */
-const QUOTE_LENGTH = 200;
 
 /** The messages of one conversation. */
 export class Thread {
@@ -88,6 +87,8 @@ export class Thread {
   constructor(
     readonly conversationId: string,
     private readonly chat: ChatService,
+    /** The files that will be sent with the draft. */
+    readonly attachments: AttachmentDraft,
     private readonly events: ThreadEvents,
   ) {}
 
@@ -222,7 +223,7 @@ export class Thread {
     }
   }
 
-  /** Sends the text, as an answer if the user has chosen a message. */
+  /** Sends the text and the uploaded files, as an answer if the user has chosen a message. */
   send(body: string): void {
     this.setUnsent([
       ...this.unsent(),
@@ -230,6 +231,7 @@ export class Thread {
         clientId: crypto.randomUUID(),
         body,
         replyTo: this.replyingTo(),
+        attachments: this.attachments.take(),
         createdAt: new Date().toISOString(),
         error: null,
       },
@@ -260,6 +262,7 @@ export class Thread {
   /** Stops sending. */
   close(): void {
     this.closed = true;
+    this.attachments.clear();
     this.backoff.wake();
   }
 
@@ -275,10 +278,16 @@ export class Thread {
     this.sending = true;
     let message: OutgoingMessage | undefined;
     while (!this.closed && (message = this.outgoing().find((item) => item.error === null))) {
-      const { clientId, body, replyTo } = message;
+      const { clientId, body, replyTo, attachments } = message;
       try {
         const sent = await firstValueFrom(
-          this.chat.sendMessage(this.conversationId, clientId, body, replyTo?.id ?? null),
+          this.chat.sendMessage(
+            this.conversationId,
+            clientId,
+            body,
+            replyTo?.id ?? null,
+            attachments.map(({ id }) => id),
+          ),
         );
         this.backoff.reset();
         this.offline.set(false);
@@ -432,14 +441,6 @@ function isTemporary(error: unknown): boolean {
 
 function lastNumber(messages: readonly Message[]): number {
   return messages.at(-1)?.number ?? 0;
-}
-
-/** Quotes a message like the API does. Nothing is left of a deleted one. */
-function quote({ id, number, senderId, senderName, body, deletedAt }: Message): RepliedMessage {
-  return deletedAt === null
-    ? // Counted in characters, so that no emoji is cut in half.
-      { id, number, senderId, senderName, body: [...body].slice(0, QUOTE_LENGTH).join('') }
-    : { id, number, senderId: null, senderName: null, body: null };
 }
 
 /** An answer can be older than a change that has already arrived. */

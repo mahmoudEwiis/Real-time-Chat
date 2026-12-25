@@ -63,6 +63,7 @@ describe('Chats', () => {
         affectedUsers: [],
         replyTo: null,
         sentAt: at,
+        attachments: [],
         reactions: [],
         editedAt: null,
         deletedAt: null,

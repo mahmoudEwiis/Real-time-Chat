@@ -1,12 +1,14 @@
 import { Injectable } from '@angular/core';
 
-import { RepliedMessage } from '../models/chat.models';
+import { Attachment, RepliedMessage } from '../models/chat.models';
 
 export interface StoredMessage {
   readonly conversationId: string;
   readonly clientId: string;
   readonly body: string;
   readonly replyTo: RepliedMessage | null;
+  /** The server keeps them for a day before they are sent. */
+  readonly attachments: readonly Attachment[];
   readonly createdAt: string;
 }
 
@@ -26,7 +28,10 @@ export class OutboxStorageService {
   load(userId: string): readonly StoredMessage[] {
     try {
       const outbox = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null') as Outbox | null;
-      return outbox?.userId === userId ? outbox.messages : [];
+      return outbox?.userId === userId
+        ? // An older version of the page stored them without attachments.
+          outbox.messages.map((message) => ({ ...message, attachments: message.attachments ?? [] }))
+        : [];
     } catch {
       // Storage is blocked, or somebody changed the content.
       return [];

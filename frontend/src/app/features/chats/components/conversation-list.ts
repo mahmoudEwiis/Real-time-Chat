@@ -15,6 +15,7 @@ import { ConversationStore } from '../stores/conversation.store';
 import { PartnerReceiptStore } from '../stores/partner-receipt.store';
 import { PresenceStore } from '../stores/presence.store';
 import { TypingStore } from '../stores/typing.store';
+import { MessagePreview } from './message-preview';
 import { MessageStatusIcon } from './message-status-icon';
 
 @Component({
@@ -24,6 +25,7 @@ import { MessageStatusIcon } from './message-status-icon';
     EmptyState,
     ErrorMessage,
     Icon,
+    MessagePreview,
     MessageStatusIcon,
     RouterLink,
     RouterLinkActive,
@@ -108,7 +110,10 @@ import { MessageStatusIcon } from './message-status-icon';
                       @if (message.deletedAt) {
                         <span class="truncate italic">{{ t('messages.deleted') }}</span>
                       } @else {
-                        <bdi class="truncate">{{ message.body }}</bdi>
+                        <app-message-preview
+                          [body]="message.body"
+                          [attachment]="message.attachments[0]"
+                        />
                       }
                     </span>
                   }

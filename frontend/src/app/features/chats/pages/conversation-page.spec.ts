@@ -1,4 +1,4 @@
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpEventType, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, TitleStrategy, provideRouter, withComponentInputBinding } from '@angular/router';
@@ -9,8 +9,16 @@ import { apiErrorInterceptor } from '../../../core/api/interceptors/api-error.in
 import { AuthStore } from '../../../core/auth/stores/auth.store';
 import { TranslatedTitleStrategy } from '../../../core/i18n/services/translated-title-strategy';
 import en from '../../../core/i18n/translations/en.json';
-import { Conversation, Message, Presence, Receipt, UserProfile } from '../models/chat.models';
+import {
+  Attachment,
+  Conversation,
+  Message,
+  Presence,
+  Receipt,
+  UserProfile,
+} from '../models/chat.models';
 import { FakeHub, provideFakeHub } from '../../../../testing/fake-hub';
+import { stubAttachments } from '../../../../testing/attachments';
 import { stubTopLayer } from '../../../../testing/top-layer';
 
 const MESSAGES = '/api/conversations/with-omar/messages';
@@ -22,6 +30,7 @@ describe('Messages', () => {
 
   beforeEach(() => {
     stubTopLayer();
+    stubAttachments();
     localStorage.clear();
     sessionStorage.clear();
     hub = new FakeHub().holdConnection();
@@ -73,6 +82,7 @@ describe('Messages', () => {
       affectedUsers: [],
       replyTo: null,
       sentAt: '2020-01-01T10:00:00Z',
+      attachments: [],
       reactions: [],
       editedAt: null,
       deletedAt: null,
@@ -226,10 +236,20 @@ describe('Messages', () => {
     type('Here');
     press();
     const request = await nextSend();
-    expect(request.request.body).toEqual({ body: 'Here', replyToId: 'message-1' });
+    expect(request.request.body).toEqual({
+      body: 'Here',
+      replyToId: 'message-1',
+      attachmentIds: [],
+    });
     expect(page.querySelector('app-composer app-message-quote')).toBeNull();
     await vi.waitFor(() => expect(quotes()).toEqual(['omarWhere?']));
-    const original = { id: 'message-1', number: 1, senderId: 'id-omar', senderName: 'omar' };
+    const original = {
+      id: 'message-1',
+      number: 1,
+      senderId: 'id-omar',
+      senderName: 'omar',
+      attachment: null,
+    };
     request.flush(
       message(3, 'sara', {
         clientId: request.request.url.split('/').at(-1),
@@ -245,11 +265,22 @@ describe('Messages', () => {
 
     type('Next');
     press();
-    expect((await nextSend()).request.body).toEqual({ body: 'Next', replyToId: null });
+    expect((await nextSend()).request.body).toEqual({
+      body: 'Next',
+      replyToId: null,
+      attachmentIds: [],
+    });
   });
 
   it('does not lead to a message that is not here', async () => {
-    const original = { id: 'old', number: 1, senderId: null, senderName: null, body: null };
+    const original = {
+      id: 'old',
+      number: 1,
+      senderId: null,
+      senderName: null,
+      body: null,
+      attachment: null,
+    };
     await open([message(9, 'omar', { replyTo: original })]);
 
     await vi.waitFor(() => expect(list()).toContain(en['replies.hidden']));
@@ -299,7 +330,13 @@ describe('Messages', () => {
   });
 
   it('shows the latest version of an edited message, also in replies to it', async () => {
-    const original = { id: 'message-1', number: 1, senderId: 'id-omar', senderName: 'omar' };
+    const original = {
+      id: 'message-1',
+      number: 1,
+      senderId: 'id-omar',
+      senderName: 'omar',
+      attachment: null,
+    };
     await open([
       message(2, 'sara', { replyTo: { ...original, body: 'Message 1' } }),
       message(1, 'omar'),
@@ -346,7 +383,13 @@ describe('Messages', () => {
   });
 
   it('removes a deleted message from replies, and from what the user is writing', async () => {
-    const original = { id: 'message-1', number: 1, senderId: 'id-omar', senderName: 'omar' };
+    const original = {
+      id: 'message-1',
+      number: 1,
+      senderId: 'id-omar',
+      senderName: 'omar',
+      attachment: null,
+    };
     await open([
       message(2, 'sara', { replyTo: { ...original, body: 'Message 1' } }),
       message(1, 'omar'),
@@ -528,6 +571,210 @@ describe('Messages', () => {
     });
   });
 
+  describe('attachments', () => {
+    const photo: Attachment = {
+      id: 'photo-1',
+      kind: 'image',
+      fileName: 'me.webp',
+      size: 2048,
+      width: 40,
+      height: 30,
+    };
+    const paper: Attachment = {
+      ...photo,
+      id: 'file-1',
+      kind: 'file',
+      fileName: 'cv.pdf',
+      width: null,
+      height: null,
+    };
+    const tray = () => [...page.querySelectorAll<HTMLElement>('app-attachment-tray li')];
+    const send = () => page.querySelector<HTMLElement>('app-composer [type=submit]')!.click();
+    const file = (name: string, type = '', size = 4) => {
+      const result = new File(['x'], name, { type });
+      Object.defineProperty(result, 'size', { value: size });
+      return result;
+    };
+    const choose = (...files: File[]) => {
+      const input = page.querySelector<HTMLInputElement>('app-composer [type=file]')!;
+      Object.defineProperty(input, 'files', { value: files, configurable: true });
+      input.dispatchEvent(new Event('change'));
+    };
+
+    it('are uploaded while the user writes, and sent together', async () => {
+      await open([]);
+      choose(file('me.png', 'image/png'), file('cv.pdf', 'application/pdf'));
+      const uploads = await vi.waitFor(() => {
+        const requests = server.match('/api/attachments');
+        expect(requests).toHaveLength(2);
+        return requests;
+      });
+      expect((uploads[0].request.body as FormData).get('file')).toBeInstanceOf(File);
+      uploads[0].event({ type: HttpEventType.UploadProgress, loaded: 1, total: 4 });
+      await vi.waitFor(() => expect(tray()[0].querySelector('progress')?.value).toBe(0.25));
+      expect(tray()[0].querySelector('img')?.src).toMatch(/^blob:/);
+
+      uploads[0].flush(photo);
+      send();
+      server.expectNone(({ method }) => method === 'PUT');
+      uploads[1].flush(paper);
+      await vi.waitFor(() => expect(page.querySelector('app-composer progress')).toBeNull());
+
+      send();
+      const request = await nextSend();
+      expect(request.request.body).toEqual({
+        body: '',
+        replyToId: null,
+        attachmentIds: ['photo-1', 'file-1'],
+      });
+      await vi.waitFor(() => expect(tray()).toEqual([]));
+      expect(sessionStorage.getItem('unsent-messages')).toContain('photo-1');
+      const content = await next('/api/attachments/photo-1');
+      request.flush(
+        message(1, 'sara', {
+          clientId: request.request.url.split('/').at(-1),
+          body: '',
+          attachments: [photo, paper],
+        }),
+      );
+      await vi.waitFor(() => expect(list()).not.toContain('Sending'));
+      content.flush(new Blob());
+
+      await vi.waitFor(() =>
+        expect(page.querySelector<HTMLImageElement>('app-message-list img')?.src).toMatch(/^blob:/),
+      );
+      expect(list()).toContain('cv.pdf');
+      expect(page.querySelector('app-conversation-list li')?.textContent).toContain(
+        en['attachments.photo'],
+      );
+    });
+
+    it('are refused when they are too large, and can be tried again after a failure', async () => {
+      await open([]);
+      choose(file('big.zip', '', 21 * 1024 * 1024), file('empty.txt', '', 0), file('cv.pdf'));
+
+      (await next('/api/attachments')).error(new ProgressEvent('error'));
+      await vi.waitFor(() => expect(tray()[2].textContent).toContain(en['errors.network']));
+      expect(tray()[0].textContent).toContain(en['errors.attachments.invalid_file']);
+      expect(tray()[1].textContent).toContain(en['errors.attachments.invalid_file']);
+      expect(tray()[0].textContent).not.toContain(en['attachments.retry']);
+
+      button(en['attachments.retry'])!.click();
+      const upload = await next('/api/attachments');
+      page.querySelector<HTMLElement>(`[aria-label="Remove cv.pdf"]`)!.click();
+      expect(upload.cancelled).toBe(true);
+      await vi.waitFor(() => expect(tray()).toHaveLength(2));
+      expect(document.activeElement).toBe(field());
+    });
+
+    it('are limited to ten, and uploaded three at a time', async () => {
+      await open([]);
+      choose(...Array.from({ length: 12 }, (_, index) => file(`${index}.txt`)));
+
+      await vi.waitFor(() => expect(tray()).toHaveLength(10));
+      expect(page.querySelector('app-composer')?.textContent).toContain('up to 10 files');
+      const uploads = server.match('/api/attachments');
+      expect(uploads).toHaveLength(3);
+      uploads[0].flush({ ...paper, id: 'file-0' });
+      await next('/api/attachments');
+    });
+
+    it('can be dropped on the conversation or pasted, but not while editing', async () => {
+      await open([message(1, 'sara')]);
+      const drop = (type: string) => {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        page
+          .querySelector('app-message-list')!
+          .dispatchEvent(
+            Object.assign(event, { dataTransfer: { types: ['Files'], files: [file('a.txt')] } }),
+          );
+        return event.defaultPrevented;
+      };
+
+      expect(drop('dragover')).toBe(true);
+      await vi.waitFor(() => expect(page.textContent).toContain(en['attachments.drop']));
+      expect(drop('drop')).toBe(true);
+      await next('/api/attachments');
+      await vi.waitFor(() => expect(page.textContent).not.toContain(en['attachments.drop']));
+
+      const paste = (types: string[]) =>
+        field().dispatchEvent(
+          Object.assign(new Event('paste', { cancelable: true }), {
+            clipboardData: { types, files: [file('b.png', 'image/png')] },
+          }),
+        );
+      expect(paste(['Files'])).toBe(false);
+      await next('/api/attachments');
+      expect(paste(['text/plain', 'Files'])).toBe(true);
+      await vi.waitFor(() => expect(tray()).toHaveLength(2));
+
+      menuButton(1).click();
+      await vi.waitFor(() => expect(labels()).toContain(en['edits.edit']));
+      items()
+        .find((item) => item.textContent?.trim() === en['edits.edit'])!
+        .click();
+      await vi.waitFor(() => expect(tray()).toEqual([]));
+      expect(drop('dragover')).toBe(false);
+    });
+
+    it('open in full size, and close when the message is deleted', async () => {
+      const second = { ...photo, id: 'photo-2', fileName: 'you.webp' };
+      await open([message(1, 'omar', { body: '', attachments: [photo, second] })]);
+      (await next('/api/attachments/photo-1')).flush(new Blob());
+      (await next('/api/attachments/photo-2')).flush(new Blob());
+      const viewer = page.querySelector<HTMLDialogElement>('app-photo-viewer dialog')!;
+
+      page.querySelector<HTMLElement>('app-message-attachments button')!.click();
+      await vi.waitFor(() => expect(viewer.textContent).toContain('me.webp'));
+      expect(viewer.hasAttribute('open')).toBe(true);
+      (await next('/api/attachments/photo-1')).flush(new Blob());
+      viewer.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      await vi.waitFor(() => expect(viewer.textContent).toContain('2 / 2'));
+      (await next('/api/attachments/photo-2')).flush(new Blob());
+
+      hub.send('MessageDeleted', deletedMessage(1, 'omar'));
+      await vi.waitFor(() => expect(viewer.hasAttribute('open')).toBe(false));
+      expect(page.querySelector('app-message-attachments')).toBeNull();
+    });
+
+    it('are downloaded under their own name, or explain why not', async () => {
+      await open([message(1, 'omar', { body: '', attachments: [paper] })]);
+      const names: string[] = [];
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+        this: HTMLAnchorElement,
+      ) {
+        names.push(this.download);
+      });
+      const download = () => page.querySelector<HTMLElement>('app-attachment-file button')!.click();
+
+      download();
+      (await next('/api/attachments/file-1')).flush(new Blob());
+      await vi.waitFor(() => expect(names).toEqual(['cv.pdf']));
+      vi.mocked(HTMLAnchorElement.prototype.click).mockRestore();
+
+      await vi.waitFor(() => expect(list()).not.toContain(en['attachments.downloading']));
+      download();
+      (await next('/api/attachments/file-1')).flush(new Blob(), {
+        status: 404,
+        statusText: 'Not Found',
+      });
+      await vi.waitFor(() => expect(list()).toContain(en['errors.not_found']));
+    });
+
+    it('are named in quotes, and cannot be copied as text', async () => {
+      await open([message(1, 'omar', { body: '', attachments: [paper] })]);
+      menuButton(1).click();
+      await vi.waitFor(() => expect(labels()).toEqual([en['replies.reply']]));
+      items()[0].click();
+
+      await vi.waitFor(() =>
+        expect(page.querySelector('app-composer app-message-quote')?.textContent).toContain(
+          'cv.pdf',
+        ),
+      );
+    });
+  });
+
   it('asks for changes that were missed', async () => {
     await open([message(2, 'omar', { changeNumber: 4 }), message(1, 'omar')]);
     const changed = message(1, 'omar', { body: 'Changed', changeNumber: 5 });
@@ -564,7 +811,11 @@ describe('Messages', () => {
     expect(field().value).toBe('');
 
     const request = await nextSend();
-    expect(request.request.body).toEqual({ body: 'أهلا\nيا عمر', replyToId: null });
+    expect(request.request.body).toEqual({
+      body: 'أهلا\nيا عمر',
+      replyToId: null,
+      attachmentIds: [],
+    });
     const clientId = request.request.url.split('/').at(-1);
     request.flush(message(2, 'sara', { clientId, body: 'أهلا\nيا عمر' }));
 
@@ -583,10 +834,10 @@ describe('Messages', () => {
     press();
 
     const first = await nextSend();
-    expect(first.request.body).toEqual({ body: 'one', replyToId: null });
+    expect(first.request.body).toEqual({ body: 'one', replyToId: null, attachmentIds: [] });
     first.flush(message(1, 'sara', { clientId: first.request.url.split('/').at(-1), body: 'one' }));
     const second = await nextSend();
-    expect(second.request.body).toEqual({ body: 'two', replyToId: null });
+    expect(second.request.body).toEqual({ body: 'two', replyToId: null, attachmentIds: [] });
     second.flush(
       message(2, 'sara', { clientId: second.request.url.split('/').at(-1), body: 'two' }),
     );
@@ -762,7 +1013,7 @@ describe('Messages', () => {
     await reconnect([], 1);
     for (const [index, body] of ['one', 'two'].entries()) {
       const request = await nextSend();
-      expect(request.request.body).toEqual({ body, replyToId: null });
+      expect(request.request.body).toEqual({ body, replyToId: null, attachmentIds: [] });
       if (index === 0) {
         expect(request.request.url).toBe(lost.request.url);
       }

@@ -46,16 +46,18 @@ const COPIED_DELAY = 800;
         >
           <app-icon name="reply" />{{ t('replies.reply') }}
         </button>
-        <button
-          type="button"
-          role="menuitem"
-          tabindex="-1"
-          class="menu-item"
-          (pointermove)="focusItem($event)"
-          (click)="copy(message)"
-        >
-          <app-icon [name]="copied() ? 'check' : 'copy'" />{{ copyLabel() }}
-        </button>
+        @if (message.body) {
+          <button
+            type="button"
+            role="menuitem"
+            tabindex="-1"
+            class="menu-item"
+            (pointermove)="focusItem($event)"
+            (click)="copy(message)"
+          >
+            <app-icon [name]="copied() ? 'check' : 'copy'" />{{ copyLabel() }}
+          </button>
+        }
         @if (message.senderId === userId()) {
           <button
             type="button"

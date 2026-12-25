@@ -43,10 +43,11 @@ export class ChatService {
     clientId: string,
     body: string,
     replyToId: string | null,
+    attachmentIds: readonly string[],
   ): Observable<Message> {
     return this.http.put<Message>(
       ['conversations', conversationId, 'messages', clientId],
-      { body, replyToId },
+      { body, replyToId, attachmentIds },
       // Later messages wait for this one, so do not wait forever on a dead connection.
       { timeout: SEND_TIMEOUT },
     );

@@ -17,15 +17,17 @@ import { EmptyState } from '../../../shared/components/empty-state';
 import { Icon } from '../../../shared/components/icon';
 import { Tooltip } from '../../../shared/directives/tooltip';
 import { clockTime, dayName } from '../../../shared/utils/time';
-import { Message, RepliedMessage } from '../models/chat.models';
+import { Attachment, Message, RepliedMessage, previewText } from '../models/chat.models';
 import { ChatLiveService } from '../services/chat-live.service';
 import { NoticeService } from '../services/notice.service';
+import { MessageAttachments } from './message-attachments';
 import { MessageMenu } from './message-menu';
 import { MessageReactions } from './message-reactions';
 import { ReactionPicker } from './reaction-picker';
 import { MessageQuote } from './message-quote';
 import { MessageStatusIcon } from './message-status-icon';
 import { MessageText } from './message-text';
+import { PhotoViewer } from './photo-viewer';
 import { MessageStatus, PartnerReceiptStore } from '../stores/partner-receipt.store';
 import { Thread } from '../stores/thread';
 
@@ -48,6 +50,7 @@ interface Row {
   readonly status: MessageStatus | null;
   readonly error: unknown;
   readonly replyTo: RepliedMessage | null;
+  readonly attachments: readonly Attachment[];
   /** Set when the text has been sent, even if it was deleted afterwards. */
   readonly message: Message | null;
 }
@@ -65,12 +68,14 @@ const NEWEST_MARGIN = 50;
     EmptyState,
     ErrorMessage,
     Icon,
+    MessageAttachments,
     MessageMenu,
     MessageQuote,
     MessageReactions,
     ReactionPicker,
     MessageStatusIcon,
     MessageText,
+    PhotoViewer,
     Tooltip,
   ],
   template: `
@@ -88,10 +93,10 @@ const NEWEST_MARGIN = 50;
         </div>
       }
 
-      <ol class="grid gap-1">
+      <ol class="grid grid-cols-1 gap-1">
         @for (row of rows(); track row.key) {
           <li
-            class="message grid rounded-2xl outline-none focus:bg-bubble/60"
+            class="message grid grid-cols-1 rounded-2xl outline-none focus:bg-bubble/60"
             [attr.tabindex]="row.message ? -1 : null"
             [attr.data-number]="row.message?.number"
           >
@@ -150,7 +155,15 @@ const NEWEST_MARGIN = 50;
                     @if (row.message?.deletedAt) {
                       <p class="text-ink-muted italic">{{ t('messages.deleted') }}</p>
                     } @else {
-                      <app-message-text [text]="row.body" />
+                      @if (row.attachments.length > 0) {
+                        <app-message-attachments
+                          [attachments]="row.attachments"
+                          (open)="message && viewer.open(message, $event)"
+                        />
+                      }
+                      @if (row.body) {
+                        <app-message-text [text]="row.body" />
+                      }
                     }
                     @if (row.sending) {
                       <p class="text-end text-xs text-ink-muted">
@@ -244,6 +257,7 @@ const NEWEST_MARGIN = 50;
         (react)="thread().react($event)"
         #picker
       />
+      <app-photo-viewer [messages]="thread().messages()" #viewer />
       <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
       <div role="status" class="text-center text-sm text-ink-muted">
         @if (thread().messages() === null && thread().loading()) {
@@ -293,7 +307,7 @@ export class MessageList implements OnInit {
     let previousSender: string | undefined;
 
     const toRow = (
-      message: { clientId: string; body: string; replyTo: RepliedMessage | null },
+      message: Pick<Message, 'clientId' | 'body' | 'replyTo' | 'attachments'>,
       senderId: string | undefined,
       at: string,
       state: Pick<Row, 'notice' | 'sender' | 'sending' | 'error' | 'status' | 'message'>,
@@ -310,6 +324,7 @@ export class MessageList implements OnInit {
         clientId: message.clientId,
         body: message.body,
         replyTo: message.replyTo,
+        attachments: message.attachments,
         isOwn: senderId === userId,
         showSender: this.isGroup() && isNewSender && senderId !== userId,
         at,
@@ -367,7 +382,8 @@ export class MessageList implements OnInit {
     const message = this.thread().latestReceived();
     return message === null || message.deletedAt || message.senderId === this.user()?.id
       ? ''
-      : (this.notices.describe(message) ?? `${message.senderName}: ${message.body}`);
+      : (this.notices.describe(message) ??
+          `${message.senderName}: ${previewText(message.body, message.attachments[0], this.t)}`);
   });
 
   constructor() {

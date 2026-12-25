@@ -1,4 +1,4 @@
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import {
   ApplicationConfig,
   inject,
@@ -17,7 +17,8 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
-    provideHttpClient(withInterceptors([apiErrorInterceptor, authInterceptor])),
+    // Unlike fetch, this can tell how far an upload is.
+    provideHttpClient(withXhr(), withInterceptors([apiErrorInterceptor, authInterceptor])),
     provideAppInitializer(() => inject(I18nService).initialize()),
     provideAppInitializer(() => inject(AuthStore).restore()),
     { provide: TitleStrategy, useExisting: TranslatedTitleStrategy },

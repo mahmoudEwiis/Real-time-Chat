@@ -14,7 +14,10 @@ import { I18nService } from '../../../core/i18n/services/i18n.service';
 import { Icon } from '../../../shared/components/icon';
 import { Tooltip } from '../../../shared/directives/tooltip';
 import { ChatLiveService } from '../services/chat-live.service';
+import { AttachmentTray } from './attachment-tray';
+import { MessagePreview } from './message-preview';
 import { MessageQuote } from './message-quote';
+import { MAX_ATTACHMENTS } from '../stores/attachment-draft';
 import { Thread } from '../stores/thread';
 
 const MAX_LENGTH = 4000;
@@ -22,7 +25,7 @@ const MAX_LENGTH = 4000;
 /** Where messages are written. */
 @Component({
   selector: 'app-composer',
-  imports: [ErrorMessage, Icon, MessageQuote, Tooltip],
+  imports: [AttachmentTray, ErrorMessage, Icon, MessagePreview, MessageQuote, Tooltip],
   template: `
     <form
       class="border-t border-line bg-surface p-3"
@@ -33,7 +36,11 @@ const MAX_LENGTH = 4000;
           <app-icon class="text-brand" name="edit" />
           <div class="min-w-0 flex-1 text-sm">
             <p class="font-semibold text-brand">{{ t('edits.title') }}</p>
-            <p dir="auto" class="truncate text-ink-muted">{{ edit.message.body }}</p>
+            <app-message-preview
+              class="text-ink-muted"
+              [body]="edit.message.body"
+              [attachment]="edit.message.attachments[0]"
+            />
           </div>
           <button
             type="button"
@@ -62,7 +69,28 @@ const MAX_LENGTH = 4000;
           </button>
         </div>
       }
+      @if (canAttach() && thread().attachments.files().length > 0) {
+        <app-attachment-tray [draft]="thread().attachments" (removed)="focus()" />
+      }
       <div class="flex items-end gap-2">
+        @if (canAttach()) {
+          <!-- The input stays in the page for keyboards and screen readers; the label is its button. -->
+          <label
+            class="button-icon relative -ms-1 has-focus-visible:outline-2 has-focus-visible:outline-brand"
+            appTooltipSide="top"
+            [appTooltip]="t('attachments.add')"
+          >
+            <input
+              type="file"
+              multiple
+              class="sr-only"
+              [attr.aria-label]="t('attachments.add')"
+              #files
+              (change)="attach(files.files); files.value = ''"
+            />
+            <app-icon name="attach" />
+          </label>
+        }
         <label class="sr-only" for="message">{{ t('composer.label') }}</label>
         <textarea
           id="message"
@@ -76,6 +104,7 @@ const MAX_LENGTH = 4000;
           [readOnly]="thread().edit()?.saving"
           #field
           (input)="onInput(field.value)"
+          (paste)="onPaste($event)"
           (keydown.enter)="onEnter($event, field)"
           (keydown.escape)="cancel()"
         ></textarea>
@@ -95,6 +124,15 @@ const MAX_LENGTH = 4000;
           {{ t('composer.too_long', { length: body().length, max: maxLength }) }}
         }
       </p>
+      <p role="status" class="text-sm text-ink-muted">
+        @if (canAttach()) {
+          @if (thread().attachments.full()) {
+            {{ t('attachments.too_many', { max: maxAttachments }) }}
+          } @else if (thread().attachments.uploading()) {
+            {{ t('attachments.uploading') }}
+          }
+        }
+      </p>
       <app-error-message [error]="thread().edit()?.error" />
     </form>
   `,
@@ -109,9 +147,20 @@ export class Composer {
   private readonly window = inject(DOCUMENT).defaultView;
   protected readonly t = inject(I18nService).t;
   protected readonly maxLength = MAX_LENGTH;
+  protected readonly maxAttachments = MAX_ATTACHMENTS;
   protected readonly text = computed(() => this.thread().edit()?.text ?? this.thread().draft());
   protected readonly body = computed(() => this.text().trim());
   protected readonly tooLong = computed(() => this.body().length > MAX_LENGTH);
+
+  /** The files of a message cannot be changed after it was sent. */
+  readonly canAttach = computed(() => this.thread().edit() === null);
+
+  attach(files: FileList | null | undefined): void {
+    if (files && files.length > 0 && this.canAttach()) {
+      this.thread().attachments.add([...files]);
+      this.focus();
+    }
+  }
 
   focus(): void {
     this.field().nativeElement.focus();
@@ -139,6 +188,15 @@ export class Composer {
     }
   }
 
+  /** For screenshots and copied files. Office programs add a picture of copied text, which stays a text. */
+  protected onPaste(event: ClipboardEvent): void {
+    const data = event.clipboardData;
+    if (data && data.files.length > 0 && !data.types.includes('text/plain')) {
+      event.preventDefault();
+      this.attach(data.files);
+    }
+  }
+
   /** Shift and Enter starts a new line. Touch keyboards have no such keys, so there Enter does. */
   protected onEnter(event: Event, field: HTMLTextAreaElement): void {
     const key = event as KeyboardEvent;
@@ -153,12 +211,15 @@ export class Composer {
   }
 
   protected send(field: HTMLTextAreaElement): void {
-    if (this.body() === '' || this.tooLong()) {
+    if (this.thread().edit() !== null) {
+      if (this.body() !== '' && !this.tooLong()) {
+        void this.thread().saveEdit();
+      }
       return;
     }
 
-    if (this.thread().edit() !== null) {
-      void this.thread().saveEdit();
+    const { files, ready } = this.thread().attachments;
+    if ((this.body() === '' && files().length === 0) || this.tooLong() || !ready()) {
       return;
     }
 

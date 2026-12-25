@@ -2,12 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { AuthStore } from '../../../core/auth/stores/auth.store';
 import { I18nService } from '../../../core/i18n/services/i18n.service';
 import { RepliedMessage } from '../models/chat.models';
+import { MessagePreview } from './message-preview';
 
 /** The beginning of a message that somebody answers. */
 @Component({
   selector: 'app-message-quote',
+  imports: [MessagePreview],
   template: `
-    @if (message().body; as body) {
+    @if (message().senderId) {
       <span class="block truncate font-semibold text-brand">
         @if (isOwn()) {
           {{ t('replies.you') }}
@@ -15,7 +17,11 @@ import { RepliedMessage } from '../models/chat.models';
           <bdi>{{ message().senderName }}</bdi>
         }
       </span>
-      <span dir="auto" class="line-clamp-2 wrap-anywhere">{{ body }}</span>
+      @if (message().attachment; as attachment) {
+        <app-message-preview [body]="message().body ?? ''" [attachment]="attachment" />
+      } @else {
+        <span dir="auto" class="line-clamp-2 wrap-anywhere">{{ message().body }}</span>
+      }
     } @else {
       <span class="italic">{{ t('replies.hidden') }}</span>
     }
