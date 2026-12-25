@@ -1,4 +1,5 @@
 using FluentValidation;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RealTimeChat.Api.Errors;
 using RealTimeChat.Domain.Common;
@@ -6,6 +7,7 @@ using RealTimeChat.Domain.Common;
 namespace RealTimeChat.IntegrationTests.Support;
 
 /// <summary>Endpoints that exist only in tests, used to exercise the shared request pipeline.</summary>
+[AllowAnonymous]
 [ApiController]
 [Route("test")]
 public class SampleController : ControllerBase
