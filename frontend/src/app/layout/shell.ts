@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, effect, inject, untracked } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ChatLiveService } from '../features/chats/services/chat-live.service';
-import { ReadReceiptService } from '../features/chats/services/read-receipt.service';
+import { ReceiptService } from '../features/chats/services/receipt.service';
 import { ConversationStore } from '../features/chats/stores/conversation.store';
+import { PartnerReceiptStore } from '../features/chats/stores/partner-receipt.store';
 import { PresenceStore } from '../features/chats/stores/presence.store';
 import { ThreadStore } from '../features/chats/stores/thread.store';
 import { TypingStore } from '../features/chats/stores/typing.store';
@@ -64,12 +65,13 @@ import { TranslationKey } from '../core/i18n/translations/en';
     </div>
   `,
   providers: [
+    PartnerReceiptStore,
     PresenceStore,
     TypingStore,
     ConversationStore,
     ThreadStore,
     ChatLiveService,
-    ReadReceiptService,
+    ReceiptService,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -86,6 +88,8 @@ export class Shell {
   constructor() {
     const auth = inject(AuthStore);
     const router = inject(Router);
+    // Reports received messages on every page, so it cannot wait until somebody needs it.
+    inject(ReceiptService);
 
     // The session can also end while a page is open: on the server, or from another tab.
     effect(() => {

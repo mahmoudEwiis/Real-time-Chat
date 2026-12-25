@@ -38,6 +38,8 @@ describe('Messages', () => {
   afterEach(() => {
     vi.mocked(document.hasFocus).mockRestore();
     vi.unstubAllGlobals();
+    // Receipts have their own tests.
+    server.match((request) => request.url.endsWith('/receipt'));
     server.verify();
   });
 
@@ -475,9 +477,9 @@ describe('Messages', () => {
     const look = () => window.dispatchEvent(new Event('focus'));
     const lookAway = () => window.dispatchEvent(new Event('blur'));
 
-    async function expectRead(number: number) {
+    async function expectRead(readNumber: number, deliveredNumber = readNumber) {
       const request = await next(RECEIPT);
-      expect(request.request.body).toEqual({ deliveredNumber: number, readNumber: number });
+      expect(request.request.body).toEqual({ deliveredNumber, readNumber });
       return request;
     }
 
@@ -489,7 +491,9 @@ describe('Messages', () => {
       hub.send('MessageSent', message(3, 'omar'));
       await vi.waitFor(() => expect(badge()).toBe('2'));
       expect(navigationDot()).not.toBeNull();
-      server.expectNone(RECEIPT);
+
+      // They have reached the device, but nobody has read them.
+      (await expectRead(0, 3)).flush(nothing);
 
       look();
       (await expectRead(3)).flush(nothing);
@@ -507,6 +511,7 @@ describe('Messages', () => {
       scroller.dispatchEvent(new Event('scroll'));
       hub.send('MessageSent', message(2, 'omar'));
       await vi.waitFor(() => expect(badge()).toBe('1'));
+      (await expectRead(1, 2)).flush(nothing);
 
       scroller.scrollTop = 0;
       scroller.dispatchEvent(new Event('scroll'));
@@ -522,6 +527,16 @@ describe('Messages', () => {
 
       await vi.waitFor(() => expect(bodies()).toHaveLength(2));
       expect(badge()).toBeUndefined();
+    });
+
+    it('need one request when they are read at once', async () => {
+      await open([message(1, 'omar')]);
+      look();
+      (await expectRead(1)).flush(nothing);
+
+      hub.send('MessageSent', message(2, 'omar'));
+
+      (await expectRead(2)).flush(nothing);
     });
 
     it('are reported again after a lost connection', async () => {
@@ -569,6 +584,30 @@ describe('Messages', () => {
 
       expect(badge()).toBeUndefined();
     });
+  });
+
+  it('shows whether own messages were delivered and read', async () => {
+    const icons = (place: string) =>
+      [...page.querySelectorAll(`${place} app-message-status-icon svg`)].map((icon) =>
+        icon.getAttribute('aria-label'),
+      );
+    const receive = (deliveredNumber: number, readNumber: number) =>
+      hub.send('ReceiptChanged', {
+        conversationId: 'with-omar',
+        userId: 'id-omar',
+        receipt: { deliveredNumber, readNumber },
+      });
+    await open([message(3, 'sara'), message(2, 'omar'), message(1, 'sara')]);
+    expect(icons('app-message-list')).toEqual(['Sent', 'Sent']);
+    expect(icons('app-conversation-list')).toEqual(['Sent']);
+
+    receive(3, 1);
+    await vi.waitFor(() => expect(icons('app-message-list')).toEqual(['Read', 'Delivered']));
+    expect(icons('app-conversation-list')).toEqual(['Delivered']);
+
+    receive(3, 3);
+    await vi.waitFor(() => expect(icons('app-message-list')).toEqual(['Read', 'Read']));
+    expect(icons('app-conversation-list')).toEqual(['Read']);
   });
 
   it('shows that the partner is typing until the message arrives', async () => {

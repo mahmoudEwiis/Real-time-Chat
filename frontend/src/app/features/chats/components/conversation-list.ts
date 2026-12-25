@@ -7,12 +7,14 @@ import { Avatar } from '../../../shared/components/avatar';
 import { shortTime } from '../../../shared/utils/time';
 import { ChatLiveService } from '../services/chat-live.service';
 import { ConversationStore } from '../stores/conversation.store';
+import { PartnerReceiptStore } from '../stores/partner-receipt.store';
 import { PresenceStore } from '../stores/presence.store';
 import { TypingStore } from '../stores/typing.store';
+import { MessageStatusIcon } from './message-status-icon';
 
 @Component({
   selector: 'app-conversation-list',
-  imports: [Avatar, ErrorMessage, RouterLink, RouterLinkActive],
+  imports: [Avatar, ErrorMessage, MessageStatusIcon, RouterLink, RouterLinkActive],
   template: `
     <div class="flex items-center justify-between gap-3 p-4">
       <h1 class="text-xl font-semibold">{{ t('chats.title') }}</h1>
@@ -58,6 +60,9 @@ import { TypingStore } from '../stores/typing.store';
                   } @else if (row.lastMessage; as message) {
                     <span class="flex min-w-0 flex-1 gap-1 text-sm text-ink-muted">
                       @if (row.isOwn) {
+                        <app-message-status-icon
+                          [status]="receipts.statusOf(row.id, message.number)"
+                        />
                         <span class="shrink-0">{{ t('chats.you') }}</span>
                       }
                       <bdi class="truncate">{{ message.body }}</bdi>
@@ -114,6 +119,7 @@ export class ConversationList {
   private readonly i18n = inject(I18nService);
   private readonly user = inject(AuthStore).user;
   private readonly presence = inject(PresenceStore);
+  protected readonly receipts = inject(PartnerReceiptStore);
   private readonly typing = inject(TypingStore);
   private readonly live = inject(ChatLiveService);
   protected readonly store = inject(ConversationStore);

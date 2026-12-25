@@ -49,12 +49,9 @@ export class ChatService {
     );
   }
 
-  /** Reports that everything up to this message was read. */
-  acknowledge(conversationId: string, readNumber: number): Observable<Receipt> {
-    return this.http.put<Receipt>(`/api/conversations/${conversationId}/receipt`, {
-      deliveredNumber: readNumber,
-      readNumber,
-    });
+  /** Reports how far the user has received and read the conversation. */
+  acknowledge(conversationId: string, receipt: Receipt): Observable<Receipt> {
+    return this.http.put<Receipt>(`/api/conversations/${conversationId}/receipt`, receipt);
   }
 
   searchUsers(query: string): Observable<CursorPage<UserProfile>> {

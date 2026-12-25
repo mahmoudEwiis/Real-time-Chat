@@ -21,7 +21,8 @@ import { MessageList } from '../components/message-list';
 import { PresenceText } from '../components/presence-text';
 import { Conversation } from '../models/chat.models';
 import { ChatLiveService } from '../services/chat-live.service';
-import { ReadReceiptService } from '../services/read-receipt.service';
+import { ReceiptService } from '../services/receipt.service';
+import { PartnerReceiptStore } from '../stores/partner-receipt.store';
 import { PresenceStore } from '../stores/presence.store';
 import { ThreadStore } from '../stores/thread.store';
 import { TypingStore } from '../stores/typing.store';
@@ -87,6 +88,7 @@ export class ConversationPage {
   readonly id = input.required<string>();
 
   private readonly chat = inject(ChatService);
+  private readonly partnerReceipts = inject(PartnerReceiptStore);
   private readonly presence = inject(PresenceStore);
   private readonly threads = inject(ThreadStore);
   private readonly list = viewChild(MessageList);
@@ -100,7 +102,7 @@ export class ConversationPage {
 
   constructor() {
     const window = inject(WindowFocusService);
-    const receipts = inject(ReadReceiptService);
+    const receipts = inject(ReceiptService);
     const destroyed = takeUntilDestroyed<Conversation>();
 
     // The conversation may be too old to be in the list, which is refreshed at the same time.
@@ -129,8 +131,11 @@ export class ConversationPage {
 
   private load(id: string): Observable<Conversation> {
     const requestedAt = this.presence.beforeRequest();
-    return this.chat
-      .getConversation(id)
-      .pipe(tap((conversation) => this.presence.learn([conversation], requestedAt)));
+    return this.chat.getConversation(id).pipe(
+      tap((conversation) => {
+        this.presence.learn([conversation], requestedAt);
+        this.partnerReceipts.learn([conversation]);
+      }),
+    );
   }
 }

@@ -51,6 +51,7 @@ export interface Conversation {
   /** As it was when the conversation was loaded. PresenceStore has the current one. */
   readonly partnerPresence: Presence;
   readonly receipt: Receipt;
+  /** As it was when the conversation was loaded. PartnerReceiptStore has the current one. */
   readonly partnerReceipt: Receipt;
   /** Messages of others that the user has not read. */
   readonly unreadCount: number;

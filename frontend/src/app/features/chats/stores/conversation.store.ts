@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { ChatService } from '../services/chat.service';
 import { Conversation, CursorPage, Message, Receipt } from '../models/chat.models';
+import { PartnerReceiptStore } from './partner-receipt.store';
 import { PresenceStore } from './presence.store';
 
 /**
@@ -13,6 +14,7 @@ import { PresenceStore } from './presence.store';
 export class ConversationStore {
   private readonly chat = inject(ChatService);
   private readonly presence = inject(PresenceStore);
+  private readonly partnerReceipts = inject(PartnerReceiptStore);
   private readonly userId = inject(AuthStore).user()?.id;
   private readonly items = signal<readonly Conversation[] | null>(null);
   private readonly nextCursor = signal<string | null>(null);
@@ -98,6 +100,7 @@ export class ConversationStore {
       const requestedAt = this.presence.beforeRequest();
       const page = await firstValueFrom(this.chat.listConversations(cursor));
       this.presence.learn(page.items, requestedAt);
+      this.partnerReceipts.learn(page.items);
       const current = this.items() ?? [];
       const updated = keepNewer(page.items, current);
       if (cursor !== undefined) {

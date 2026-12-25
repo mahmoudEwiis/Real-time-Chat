@@ -4,6 +4,7 @@ import { CREATE_HUB, LiveHub } from '../../../core/realtime/hub-connection';
 import { LiveConnection } from '../../../core/realtime/live-connection';
 import { Message, PresenceChange, ReceiptChange, Typing } from '../models/chat.models';
 import { ConversationStore } from '../stores/conversation.store';
+import { PartnerReceiptStore } from '../stores/partner-receipt.store';
 import { PresenceStore } from '../stores/presence.store';
 import { ThreadStore } from '../stores/thread.store';
 import { TypingStore } from '../stores/typing.store';
@@ -24,6 +25,7 @@ export class ChatLiveService {
   constructor() {
     const threads = inject(ThreadStore);
     const conversations = inject(ConversationStore);
+    const partnerReceipts = inject(PartnerReceiptStore);
     const presence = inject(PresenceStore);
     const typing = inject(TypingStore);
     const userId = inject(AuthStore).user()?.id;
@@ -37,6 +39,8 @@ export class ChatLiveService {
     hub.on('ReceiptChanged', (change: ReceiptChange) => {
       if (change.userId === userId) {
         conversations.applyReceipt(change.conversationId, change.receipt);
+      } else {
+        partnerReceipts.advance(change.conversationId, change.receipt);
       }
     });
     hub.on('PresenceChanged', (change: PresenceChange) =>
