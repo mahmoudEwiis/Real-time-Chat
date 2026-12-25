@@ -198,6 +198,69 @@ internal sealed class GroupService(
         return Result.Success();
     }
 
+    public async Task<Result> LeaveAsync(Guid userId, Guid groupId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var group = await LockAsync(groupId, cancellationToken);
+        if (FindMember(group, userId) is not { } user)
+        {
+            return ConversationErrors.NotFound;
+        }
+
+        if (group!.Members.Count == 1)
+        {
+            dbContext.Conversations.Remove(group);
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        else if (user.Role is MemberRole.Owner)
+        {
+            return GroupErrors.OwnerCannotLeave;
+        }
+        else
+        {
+            group.RemoveMember(user);
+            await SaveAsync(group, transaction, cancellationToken);
+        }
+
+        // The user can have the group open on other devices.
+        await notifier.ConversationRemovedAsync([userId], new ConversationRemovedEvent(groupId));
+
+        return Result.Success();
+    }
+
+    public async Task<Result> TransferOwnershipAsync(
+        Guid userId,
+        Guid groupId,
+        TransferOwnershipRequest request,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var group = await LockAsync(groupId, cancellationToken);
+        if (FindMember(group, userId) is not { } user)
+        {
+            return ConversationErrors.NotFound;
+        }
+
+        if (user.Role is not MemberRole.Owner)
+        {
+            return GroupErrors.NotAllowed;
+        }
+
+        if (FindMember(group, request.UserId) is not { } newOwner)
+        {
+            return GroupErrors.MemberNotFound;
+        }
+
+        if (newOwner != user)
+        {
+            user.HandOwnershipTo(newOwner);
+            await SaveAsync(group!, transaction, cancellationToken);
+        }
+
+        return Result.Success();
+    }
+
     private async Task<bool> ExistAsync(List<Guid> userIds, CancellationToken cancellationToken) =>
         await dbContext.Users.CountAsync(user => userIds.Contains(user.Id), cancellationToken) == userIds.Count;
 

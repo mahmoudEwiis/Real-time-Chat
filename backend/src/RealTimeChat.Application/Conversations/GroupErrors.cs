@@ -17,6 +17,9 @@ public static class GroupErrors
     public static readonly Error MemberNotFound =
         Error.NotFound("groups.member_not_found", "This person is not a member of the group.");
 
+    public static readonly Error OwnerCannotLeave =
+        Error.Conflict("groups.owner_cannot_leave", "Make someone else the owner before you leave.");
+
     public static readonly Error OwnerRole =
         Error.Conflict("groups.owner_role", "The role of the owner cannot be changed.");
 }

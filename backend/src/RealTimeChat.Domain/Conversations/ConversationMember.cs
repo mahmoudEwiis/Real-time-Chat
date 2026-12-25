@@ -48,6 +48,17 @@ public sealed class ConversationMember
         Role = role;
     }
 
+    /// <summary>Makes another member the owner. The previous owner stays as an admin.</summary>
+    public void HandOwnershipTo(ConversationMember other)
+    {
+        if (Role is not MemberRole.Owner || other == this || other.ConversationId != ConversationId)
+        {
+            throw new InvalidOperationException("Only the owner can make another member of the group the owner.");
+        }
+
+        (Role, other.Role) = (MemberRole.Admin, MemberRole.Owner);
+    }
+
     /// <summary>
     /// Counts what was written before the user joined as read, so they do not start with a long list
     /// of unread messages, and hides it unless the history is shared.

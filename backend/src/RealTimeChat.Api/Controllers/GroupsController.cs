@@ -92,4 +92,32 @@ public sealed class GroupsController(IGroupService groupService) : ControllerBas
 
         return result.IsSuccess ? NoContent() : this.ToProblem(result.Error);
     }
+
+    /// <summary>Leaves the group. The owner has to make someone else the owner first, unless nobody else is left.</summary>
+    [HttpPost("{id:guid}/leave")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Leave(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await groupService.LeaveAsync(User.GetUserId(), id, cancellationToken);
+
+        return result.IsSuccess ? NoContent() : this.ToProblem(result.Error);
+    }
+
+    /// <summary>Makes another member the owner. Only for the owner, who becomes an admin.</summary>
+    [HttpPut("{id:guid}/owner")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> TransferOwnership(
+        Guid id,
+        TransferOwnershipRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await groupService.TransferOwnershipAsync(User.GetUserId(), id, request, cancellationToken);
+
+        return result.IsSuccess ? NoContent() : this.ToProblem(result.Error);
+    }
 }

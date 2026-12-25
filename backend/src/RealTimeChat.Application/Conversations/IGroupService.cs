@@ -46,6 +46,19 @@ public interface IGroupService
         Guid groupId,
         Guid memberId,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The owner has to make someone else the owner first. When they are the only one left, the
+    /// group is deleted with its messages, because nobody could ever open it again.
+    /// </summary>
+    Task<Result> LeaveAsync(Guid userId, Guid groupId, CancellationToken cancellationToken);
+
+    /// <summary>Makes another member the owner. The previous owner stays as an admin.</summary>
+    Task<Result> TransferOwnershipAsync(
+        Guid userId,
+        Guid groupId,
+        TransferOwnershipRequest request,
+        CancellationToken cancellationToken);
 }
 
 /// <summary>The user became a member. The conversation itself can be read from the API.</summary>

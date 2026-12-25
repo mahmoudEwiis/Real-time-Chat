@@ -74,6 +74,21 @@ public class ConversationTests
     }
 
     [Fact]
+    public void Ownership_moves_to_one_other_member()
+    {
+        var group = Conversation.StartGroup("Friends", _sara, [_omar], Now);
+        var (sara, omar) = (group.Members.First(), group.Members.Last());
+
+        sara.HandOwnershipTo(omar);
+
+        Assert.Equal((MemberRole.Admin, MemberRole.Owner), (sara.Role, omar.Role));
+        Assert.Throws<InvalidOperationException>(() => sara.HandOwnershipTo(omar));
+        Assert.Throws<InvalidOperationException>(() => omar.HandOwnershipTo(omar));
+        var stranger = Conversation.StartGroup("Family", _sara, [], Now).Members.First();
+        Assert.Throws<InvalidOperationException>(() => omar.HandOwnershipTo(stranger));
+    }
+
+    [Fact]
     public void Direct_key_does_not_depend_on_who_starts()
     {
         var bySara = Conversation.StartDirect(_sara, _omar, Now);
