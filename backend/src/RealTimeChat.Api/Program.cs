@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
+using RealTimeChat.Api.Configuration;
 using RealTimeChat.Api.Errors;
 using RealTimeChat.Api.RateLimiting;
 using RealTimeChat.Api.RealTime;
@@ -8,6 +9,8 @@ using RealTimeChat.Api.Validation;
 using RealTimeChat.Application;
 using RealTimeChat.Infrastructure;
 using Scalar.AspNetCore;
+
+DotEnvFile.LoadForDevelopment();
 
 var builder = WebApplication.CreateBuilder(args);
 

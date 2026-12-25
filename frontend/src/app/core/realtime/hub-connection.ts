@@ -9,6 +9,7 @@ import {
   HttpClient as SignalRHttpClient,
 } from '@microsoft/signalr';
 import { firstValueFrom } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { AuthStore } from '../auth/auth.store';
 
 /** The parts of a connection that the application uses. */
@@ -24,12 +25,12 @@ export const CREATE_HUB = new InjectionToken<() => LiveHub>('CREATE_HUB', {
 
     return () =>
       new HubConnectionBuilder()
-        .withUrl('/hubs/chat', {
+        .withUrl(`${environment.hubUrl}/chat`, {
           httpClient,
           accessTokenFactory: () => auth.session()?.accessToken ?? '',
         })
         // Failures are expected while the device is offline, and the page shows them.
-        .configureLogging(LogLevel.None)
+        .configureLogging(environment.logLiveConnection ? LogLevel.Warning : LogLevel.None)
         .build();
   },
 });

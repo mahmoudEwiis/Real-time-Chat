@@ -1,7 +1,7 @@
-import { HttpClient } from '@angular/common/http';
 import { DOCUMENT, Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom, retry, throwError, timer } from 'rxjs';
 import { ApiError } from '../api/api-error';
+import { HttpService } from '../api/http.service';
 import { LoginRequest, RegisterRequest, Session, User } from './auth.models';
 
 /**
@@ -19,7 +19,7 @@ const CONFLICT_RETRY_DELAY = 500;
  */
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
-  private readonly http = inject(HttpClient);
+  private readonly http = inject(HttpService);
   private readonly window = inject(DOCUMENT).defaultView;
   private readonly current = signal<Session | null>(null);
   private refreshing: Promise<Session | null> | null = null;
@@ -56,19 +56,19 @@ export class AuthStore {
 
   async login(request: LoginRequest): Promise<void> {
     await this.exclusively(async () => {
-      this.start(await firstValueFrom(this.http.post<Session>('/api/auth/login', request)));
+      this.start(await firstValueFrom(this.http.post<Session>(['auth', 'login'], request)));
     });
   }
 
   async register(request: RegisterRequest): Promise<void> {
-    await firstValueFrom(this.http.post('/api/auth/register', request));
+    await firstValueFrom(this.http.post(['auth', 'register'], request));
     await this.login({ login: request.userName, password: request.password });
   }
 
   /** Fails when the server cannot be reached, because the session would still be active there. */
   async logout(): Promise<void> {
     await this.exclusively(async () => {
-      await firstValueFrom(this.http.post('/api/auth/logout', null));
+      await firstValueFrom(this.http.post(['auth', 'logout']));
       this.end();
     });
   }
@@ -106,7 +106,7 @@ export class AuthStore {
   private async requestRefresh(): Promise<Session | null> {
     try {
       const session = await firstValueFrom(
-        this.http.post<Session>('/api/auth/refresh', null, { timeout: REQUEST_TIMEOUT }).pipe(
+        this.http.post<Session>(['auth', 'refresh'], null, { timeout: REQUEST_TIMEOUT }).pipe(
           retry({
             count: 1,
             delay: (error: unknown) =>

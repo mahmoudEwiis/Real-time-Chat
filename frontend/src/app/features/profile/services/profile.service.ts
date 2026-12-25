@@ -1,8 +1,11 @@
-import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
+import { HttpService } from '../../../core/api/http.service';
 import { User } from '../../../core/auth/auth.models';
 import { AuthStore } from '../../../core/auth/auth.store';
+
+/** Photos can be large, and mobile connections slow. */
+const UPLOAD_TIMEOUT = 120_000;
 
 export interface UpdateProfileRequest {
   readonly displayName: string;
@@ -12,21 +15,23 @@ export interface UpdateProfileRequest {
 /** Changes the signed-in user's own account, here and on the server. */
 @Injectable({ providedIn: 'root' })
 export class ProfileService {
-  private readonly http = inject(HttpClient);
+  private readonly http = inject(HttpService);
   private readonly auth = inject(AuthStore);
 
   update(request: UpdateProfileRequest): Promise<User> {
-    return this.save(this.http.put<User>('/api/users/me', request));
+    return this.save(this.http.put<User>(['users', 'me'], request));
   }
 
   setAvatar(image: File): Promise<User> {
     const body = new FormData();
     body.append('file', image);
-    return this.save(this.http.put<User>('/api/users/me/avatar', body));
+    return this.save(
+      this.http.put<User>(['users', 'me', 'avatar'], body, { timeout: UPLOAD_TIMEOUT }),
+    );
   }
 
   removeAvatar(): Promise<User> {
-    return this.save(this.http.delete<User>('/api/users/me/avatar'));
+    return this.save(this.http.delete<User>(['users', 'me', 'avatar']));
   }
 
   private async save(request: Observable<User>): Promise<User> {

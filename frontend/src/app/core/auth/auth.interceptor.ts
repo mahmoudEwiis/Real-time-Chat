@@ -1,14 +1,16 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, from, switchMap, throwError } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { Session } from './auth.models';
 import { AuthStore } from './auth.store';
 
 /** Signs requests to our API, and repeats them once with a new access token when theirs expired. */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   // Other origins must never receive the token, and the auth endpoints work without it.
-  const isOurs = request.url.startsWith('/api/') || request.url.startsWith('/hubs/');
-  if (!isOurs || request.url.startsWith('/api/auth/')) {
+  const { apiUrl, hubUrl } = environment;
+  const isOurs = request.url.startsWith(`${apiUrl}/`) || request.url.startsWith(`${hubUrl}/`);
+  if (!isOurs || request.url.startsWith(`${apiUrl}/auth/`)) {
     return next(request);
   }
 
