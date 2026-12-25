@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using RealTimeChat.Api.Errors;
+using RealTimeChat.Api.RateLimiting;
 using RealTimeChat.Application.Authentication;
 using RealTimeChat.Application.Users;
 using RealTimeChat.Domain.Common;
@@ -13,6 +15,7 @@ public sealed class AuthController(IAuthService authService, ISessionService ses
 {
     [AllowAnonymous]
     [HttpPost("register")]
+    [EnableRateLimiting(RateLimitingExtensions.CredentialsPolicy)]
     [ProducesResponseType<UserResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -27,6 +30,7 @@ public sealed class AuthController(IAuthService authService, ISessionService ses
 
     [AllowAnonymous]
     [HttpPost("login")]
+    [EnableRateLimiting(RateLimitingExtensions.CredentialsPolicy)]
     [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
@@ -39,6 +43,7 @@ public sealed class AuthController(IAuthService authService, ISessionService ses
     /// <summary>Exchanges the refresh token cookie for a new access token and a new cookie.</summary>
     [AllowAnonymous]
     [HttpPost("refresh")]
+    [EnableRateLimiting(RateLimitingExtensions.SessionPolicy)]
     [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -57,6 +62,7 @@ public sealed class AuthController(IAuthService authService, ISessionService ses
     /// <summary>Works without an access token, because it may have expired by the time the user signs out.</summary>
     [AllowAnonymous]
     [HttpPost("logout")]
+    [EnableRateLimiting(RateLimitingExtensions.SessionPolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Logout(CancellationToken cancellationToken)
     {

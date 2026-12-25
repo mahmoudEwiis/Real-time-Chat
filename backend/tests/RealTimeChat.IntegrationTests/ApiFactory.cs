@@ -29,6 +29,9 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Database", ConnectionString);
         builder.UseSetting("Storage:RootPath", StoragePath);
         builder.UseSetting("Jwt:SigningKey", SigningKey);
+        // Every test comes from the same address, so only the rate limit tests use real limits.
+        builder.UseSetting("RateLimiting:CredentialsPerMinute", "100000");
+        builder.UseSetting("RateLimiting:SessionPerMinute", "100000");
         builder.ConfigureTestServices(services =>
         {
             services.AddControllers().AddApplicationPart(typeof(SampleController).Assembly);

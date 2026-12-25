@@ -20,6 +20,16 @@ public class ErrorHandlingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.DoesNotContain("Sensitive detail", body, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Rejected_request_keeps_its_client_error_status()
+    {
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/test/too-large", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+    }
+
     [Theory]
     [InlineData(ErrorType.Validation, HttpStatusCode.BadRequest)]
     [InlineData(ErrorType.Unauthorized, HttpStatusCode.Unauthorized)]

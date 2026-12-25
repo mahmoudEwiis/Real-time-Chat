@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using RealTimeChat.Api.Errors;
 using RealTimeChat.Domain.Common;
@@ -17,6 +18,9 @@ public class SampleController : ControllerBase
 
     [HttpGet("throws")]
     public IActionResult Throws() => throw new InvalidOperationException("Sensitive detail");
+
+    [HttpGet("too-large")]
+    public IActionResult TooLarge() => throw new BadHttpRequestException("Too large", StatusCodes.Status413PayloadTooLarge);
 
     [HttpGet("fails/{type}")]
     public IActionResult Fails(ErrorType type) =>

@@ -19,6 +19,13 @@ internal sealed partial class GlobalExceptionHandler(
             return true;
         }
 
+        // Raised by the server itself, for example when a body exceeds the size limit.
+        if (exception is BadHttpRequestException badRequest)
+        {
+            httpContext.Response.StatusCode = badRequest.StatusCode;
+            return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext { HttpContext = httpContext });
+        }
+
         LogUnhandledException(exception, httpContext.Request.Method, httpContext.Request.Path);
 
         httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
