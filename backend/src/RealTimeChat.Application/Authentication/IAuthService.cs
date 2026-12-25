@@ -7,5 +7,7 @@ public interface IAuthService
 {
     Task<Result<UserResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken);
 
-    Task<Result<LoginResponse>> LoginAsync(LoginRequest request, CancellationToken cancellationToken);
+    Task<Result<AuthTokens>> LoginAsync(LoginRequest request, string? userAgent, CancellationToken cancellationToken);
+
+    Task<Result<AuthTokens>> RefreshAsync(string? refreshToken, CancellationToken cancellationToken);
 }

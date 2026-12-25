@@ -12,7 +12,7 @@ public sealed class JwtAccessTokenIssuer(IOptions<JwtOptions> options, TimeProvi
 
     private readonly JsonWebTokenHandler _handler = new();
 
-    public AccessToken Issue(Guid userId, string userName, IEnumerable<string> roles)
+    public AccessToken Issue(Guid userId, Guid sessionId, string userName, IEnumerable<string> roles)
     {
         var settings = options.Value;
         var now = timeProvider.GetUtcNow();
@@ -21,6 +21,7 @@ public sealed class JwtAccessTokenIssuer(IOptions<JwtOptions> options, TimeProvi
         var identity = new ClaimsIdentity(
         [
             new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
+            new Claim(JwtRegisteredClaimNames.Sid, sessionId.ToString()),
             new Claim(JwtRegisteredClaimNames.PreferredUsername, userName),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             .. roles.Select(role => new Claim(RoleClaim, role)),

@@ -22,5 +22,8 @@ public sealed class JwtOptions
     [Range(1, 60)]
     public int AccessTokenMinutes { get; init; } = 15;
 
+    [Range(1, 365)]
+    public int RefreshTokenDays { get; init; } = 30;
+
     internal SymmetricSecurityKey CreateSecurityKey() => new(Encoding.UTF8.GetBytes(SigningKey));
 }

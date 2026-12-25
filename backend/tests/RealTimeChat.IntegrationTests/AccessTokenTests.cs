@@ -42,7 +42,7 @@ public class AccessTokenTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var options = Options.Create(new JwtOptions { SigningKey = key, Issuer = issuer, Audience = audience });
         var tokens = new JwtAccessTokenIssuer(options, new OffsetTimeProvider(TimeSpan.FromMinutes(issuedMinutesAgo)));
 
-        var token = tokens.Issue(Guid.NewGuid(), "mona", []).Value;
+        var token = tokens.Issue(Guid.NewGuid(), Guid.NewGuid(), "mona", []).Value;
 
         Assert.Equal(HttpStatusCode.Unauthorized, await GetStatusAsync("/test/secured", token));
     }
@@ -56,7 +56,7 @@ public class AccessTokenTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     private string Issue(params string[] roles) =>
-        factory.Services.GetRequiredService<IAccessTokenIssuer>().Issue(Guid.NewGuid(), "mona", roles).Value;
+        factory.Services.GetRequiredService<IAccessTokenIssuer>().Issue(Guid.NewGuid(), Guid.NewGuid(), "mona", roles).Value;
 
     private HttpClient CreateClient(string? token)
     {

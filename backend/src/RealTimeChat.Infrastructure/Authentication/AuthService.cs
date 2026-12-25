@@ -12,7 +12,8 @@ namespace RealTimeChat.Infrastructure.Authentication;
 internal sealed class AuthService(
     UserManager<ApplicationUser> userManager,
     IPasswordHasher<ApplicationUser> passwordHasher,
-    IAccessTokenIssuer accessTokenIssuer) : IAuthService
+    IAccessTokenIssuer accessTokenIssuer,
+    SessionService sessions) : IAuthService
 {
     private static string? _unknownUserHash;
 
@@ -39,7 +40,10 @@ internal sealed class AuthService(
         return result.Succeeded ? user.ToResponse() : ToError(result);
     }
 
-    public async Task<Result<LoginResponse>> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
+    public async Task<Result<AuthTokens>> LoginAsync(
+        LoginRequest request,
+        string? userAgent,
+        CancellationToken cancellationToken)
     {
         // User names cannot contain "@", so the two kinds of login never overlap.
         var user = request.Login.Contains('@', StringComparison.Ordinal)
@@ -65,10 +69,32 @@ internal sealed class AuthService(
 
         await userManager.ResetAccessFailedCountAsync(user);
 
-        var roles = await userManager.GetRolesAsync(user);
-        var token = accessTokenIssuer.Issue(user.Id, user.UserName!, roles);
+        var refreshToken = await sessions.StartAsync(user.Id, userAgent, cancellationToken);
+        return await CreateTokensAsync(user, refreshToken);
+    }
 
-        return new LoginResponse(token.Value, token.ExpiresAt, user.ToResponse());
+    public async Task<Result<AuthTokens>> RefreshAsync(string? refreshToken, CancellationToken cancellationToken)
+    {
+        var rotation = await sessions.RotateAsync(refreshToken, cancellationToken);
+        if (!rotation.IsSuccess)
+        {
+            return rotation.Error;
+        }
+
+        var user = await userManager.FindByIdAsync(rotation.Value.UserId.ToString());
+
+        return user is null ? AuthErrors.InvalidRefreshToken : await CreateTokensAsync(user, rotation.Value);
+    }
+
+    private async Task<AuthTokens> CreateTokensAsync(ApplicationUser user, IssuedRefreshToken refreshToken)
+    {
+        var roles = await userManager.GetRolesAsync(user);
+        var accessToken = accessTokenIssuer.Issue(user.Id, refreshToken.SessionId, user.UserName!, roles);
+
+        return new AuthTokens(
+            new LoginResponse(accessToken.Value, accessToken.ExpiresAt, user.ToResponse()),
+            refreshToken.Value,
+            refreshToken.ExpiresAt);
     }
 
     // Takes as long as a real check, so response times do not reveal which accounts exist.
