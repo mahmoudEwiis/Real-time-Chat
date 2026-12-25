@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\RealTimeChat.Application\RealTimeChat.Application.csproj" />
+  </ItemGroup>
+</Project>
