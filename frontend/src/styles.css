@@ -1,1 +1,52 @@
 @import 'tailwindcss';
+
+/*
+ * Design tokens. The default palette is removed, so every color comes from this list
+ * and works in both schemes. light-dark() follows the color-scheme property below.
+ */
+@theme {
+  --color-*: initial;
+
+  --color-canvas: light-dark(#f4f6f6, #0e1514);
+  --color-surface: light-dark(#ffffff, #17211f);
+  --color-line: light-dark(#d5dddb, #2c3a37);
+  /* Boundaries of controls need more contrast than decorative lines. */
+  --color-line-strong: light-dark(#6f7f7b, #7d908b);
+
+  --color-ink: light-dark(#14201e, #e8efed);
+  --color-ink-muted: light-dark(#51615d, #a3b3af);
+
+  --color-brand: light-dark(#0f766e, #2dd4bf);
+  --color-brand-hover: light-dark(#115e59, #5eead4);
+  --color-on-brand: light-dark(#ffffff, #042f2e);
+
+  --color-danger: light-dark(#b42318, #fda29b);
+  --color-success: light-dark(#087443, #6ce9a6);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    accent-color: var(--color-brand);
+    scrollbar-color: var(--color-line-strong) var(--color-canvas);
+
+    /* The meta element holds the user's choice; see ThemeService. */
+    &:has(> head > meta[name='color-scheme'][content='light']) {
+      color-scheme: light;
+    }
+
+    &:has(> head > meta[name='color-scheme'][content='dark']) {
+      color-scheme: dark;
+    }
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
