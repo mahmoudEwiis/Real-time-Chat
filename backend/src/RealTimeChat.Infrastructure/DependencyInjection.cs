@@ -44,6 +44,7 @@ public static class DependencyInjection
             .AddEntityFrameworkStores<ApplicationDbContext>();
 
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IUserService, UserService>();
         services.AddScoped<SessionService>();
         services.AddScoped<ISessionService>(provider => provider.GetRequiredService<SessionService>());
 
