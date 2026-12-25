@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using RealTimeChat.Api.Authentication;
 using RealTimeChat.Api.Errors;
+using RealTimeChat.Application.Common;
 using RealTimeChat.Application.Users;
 
 namespace RealTimeChat.Api.Controllers;
@@ -28,6 +29,14 @@ public sealed class UsersController(IUserService userService) : ControllerBase
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error);
     }
+
+    [HttpGet]
+    [ProducesResponseType<CursorPage<UserProfileResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Search(
+        [FromQuery] SearchUsersRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(await userService.SearchAsync(User.GetUserId(), request, cancellationToken));
 
     [HttpGet("{userName}")]
     [ProducesResponseType<UserProfileResponse>(StatusCodes.Status200OK)]

@@ -25,6 +25,10 @@ internal sealed class IdentityConfiguration :
         builder.Property(user => user.DisplayName).HasMaxLength(UserRules.DisplayNameMaxLength);
         builder.Property(user => user.Bio).HasMaxLength(UserRules.BioMaxLength);
 
+        // Trigram indexes make searching for a part of a name fast.
+        builder.HasIndex(user => user.UserName).HasMethod("gin").HasOperators("gin_trgm_ops");
+        builder.HasIndex(user => user.DisplayName).HasMethod("gin").HasOperators("gin_trgm_ops");
+
         // Identity only checks email uniqueness in code, which concurrent registrations can bypass.
         builder.HasIndex(user => user.NormalizedEmail).HasDatabaseName(EmailIndex).IsUnique();
         builder.HasIndex(user => user.NormalizedUserName).HasDatabaseName(UserNameIndex).IsUnique();

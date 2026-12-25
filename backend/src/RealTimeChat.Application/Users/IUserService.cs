@@ -1,3 +1,4 @@
+using RealTimeChat.Application.Common;
 using RealTimeChat.Domain.Common;
 
 namespace RealTimeChat.Application.Users;
@@ -12,4 +13,10 @@ public interface IUserService
         CancellationToken cancellationToken);
 
     Task<Result<UserProfileResponse>> GetProfileAsync(string userName, CancellationToken cancellationToken);
+
+    /// <summary>Finds other users, ordered by user name.</summary>
+    Task<CursorPage<UserProfileResponse>> SearchAsync(
+        Guid currentUserId,
+        SearchUsersRequest request,
+        CancellationToken cancellationToken);
 }
