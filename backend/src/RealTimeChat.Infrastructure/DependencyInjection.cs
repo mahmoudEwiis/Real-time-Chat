@@ -45,6 +45,7 @@ public static class DependencyInjection
 
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<SessionService>();
+        services.AddScoped<ISessionService>(provider => provider.GetRequiredService<SessionService>());
 
         services.AddOptions<JwtOptions>()
             .BindConfiguration(JwtOptions.SectionName)

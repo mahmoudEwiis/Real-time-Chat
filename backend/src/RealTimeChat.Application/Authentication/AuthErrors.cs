@@ -20,4 +20,7 @@ public static class AuthErrors
     /// <summary>Another request is refreshing the same session, so the client should retry with the new cookie.</summary>
     public static readonly Error RefreshInProgress =
         Error.Conflict("auth.refresh_in_progress", "The session was just refreshed. Try again.");
+
+    public static readonly Error SessionNotFound =
+        Error.NotFound("auth.session_not_found", "The session does not exist or has ended.");
 }

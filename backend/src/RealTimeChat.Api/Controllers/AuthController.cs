@@ -9,7 +9,7 @@ namespace RealTimeChat.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public sealed class AuthController(IAuthService authService) : ControllerBase
+public sealed class AuthController(IAuthService authService, ISessionService sessionService) : ControllerBase
 {
     [AllowAnonymous]
     [HttpPost("register")]
@@ -52,6 +52,17 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
         }
 
         return SignIn(result);
+    }
+
+    /// <summary>Works without an access token, because it may have expired by the time the user signs out.</summary>
+    [AllowAnonymous]
+    [HttpPost("logout")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Logout(CancellationToken cancellationToken)
+    {
+        await sessionService.LogoutAsync(RefreshTokenCookie.Read(Request), cancellationToken);
+        RefreshTokenCookie.Delete(Response);
+        return NoContent();
     }
 
     private ObjectResult SignIn(Result<AuthTokens> result)

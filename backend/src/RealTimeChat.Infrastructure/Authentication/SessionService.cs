@@ -14,7 +14,7 @@ internal sealed partial class SessionService(
     ApplicationDbContext dbContext,
     IOptions<JwtOptions> options,
     TimeProvider timeProvider,
-    ILogger<SessionService> logger)
+    ILogger<SessionService> logger) : ISessionService
 {
     private TimeSpan Lifetime => TimeSpan.FromDays(options.Value.RefreshTokenDays);
 
@@ -50,7 +50,7 @@ internal sealed partial class SessionService(
                 return AuthErrors.RefreshInProgress;
             case RefreshTokenStatus.Reused:
                 LogTokenReuse(session.Id, session.UserId);
-                await RevokeAsync(session.Id, cancellationToken);
+                await RevokeAsync(ActiveSessions(session.UserId).Where(active => active.Id == session.Id), cancellationToken);
                 return AuthErrors.InvalidRefreshToken;
             default:
                 return AuthErrors.InvalidRefreshToken;
@@ -71,12 +71,55 @@ internal sealed partial class SessionService(
         return new IssuedRefreshToken(session.UserId, session.Id, next.Value, session.ExpiresAt);
     }
 
-    private Task<int> RevokeAsync(Guid sessionId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<SessionResponse>> ListAsync(
+        Guid userId,
+        Guid currentSessionId,
+        CancellationToken cancellationToken) =>
+        await ActiveSessions(userId)
+            .OrderByDescending(session => session.LastUsedAt)
+            .Select(session => new SessionResponse(
+                session.Id,
+                session.UserAgent,
+                session.CreatedAt,
+                session.LastUsedAt,
+                session.Id == currentSessionId))
+            .ToListAsync(cancellationToken);
+
+    public async Task<Result> RevokeAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken)
+    {
+        var revoked = await RevokeAsync(
+            ActiveSessions(userId).Where(session => session.Id == sessionId), cancellationToken);
+
+        return revoked > 0 ? Result.Success() : AuthErrors.SessionNotFound;
+    }
+
+    public Task RevokeOthersAsync(Guid userId, Guid currentSessionId, CancellationToken cancellationToken) =>
+        RevokeAsync(ActiveSessions(userId).Where(session => session.Id != currentSessionId), cancellationToken);
+
+    public async Task LogoutAsync(string? refreshToken, CancellationToken cancellationToken)
+    {
+        if (RefreshToken.TryParse(refreshToken, out var token))
+        {
+            await RevokeAsync(
+                dbContext.UserSessions.Where(session => session.Id == token.SessionId
+                    && session.RevokedAt == null
+                    && (session.TokenHash == token.Hash || session.PreviousTokenHash == token.Hash)),
+                cancellationToken);
+        }
+    }
+
+    private IQueryable<UserSession> ActiveSessions(Guid userId)
+    {
+        var now = timeProvider.GetUtcNow();
+        return dbContext.UserSessions.Where(session =>
+            session.UserId == userId && session.RevokedAt == null && session.ExpiresAt > now);
+    }
+
+    private Task<int> RevokeAsync(IQueryable<UserSession> sessions, CancellationToken cancellationToken)
     {
         DateTimeOffset? now = timeProvider.GetUtcNow();
-        return dbContext.UserSessions
-            .Where(session => session.Id == sessionId && session.RevokedAt == null)
-            .ExecuteUpdateAsync(update => update.SetProperty(session => session.RevokedAt, now), cancellationToken);
+        return sessions.ExecuteUpdateAsync(
+            update => update.SetProperty(session => session.RevokedAt, now), cancellationToken);
     }
 
     [LoggerMessage(LogLevel.Warning, "Refresh token reuse detected; revoking session {SessionId} of user {UserId}")]
