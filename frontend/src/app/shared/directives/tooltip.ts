@@ -1,4 +1,5 @@
 import { DOCUMENT, DestroyRef, Directive, ElementRef, inject, input } from '@angular/core';
+import { clamp } from '../utils/clamp';
 
 const SHOW_DELAY = 300;
 /** Leaves time to move the pointer onto the tooltip. */
@@ -107,9 +108,4 @@ export class Tooltip {
     tooltip.style.left = `${clamp(left, clientWidth - width)}px`;
     tooltip.style.top = `${clamp(top, clientHeight - height)}px`;
   }
-}
-
-/** Keeps the tooltip inside the window. */
-function clamp(position: number, max: number): number {
-  return Math.max(0, Math.min(position, max));
 }

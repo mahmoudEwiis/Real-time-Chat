@@ -144,6 +144,20 @@ describe('Messages', () => {
     }
   }
 
+  const items = () => [...page.querySelectorAll<HTMLElement>('[role=menuitem]')];
+  const labels = () => items().map((item) => item.textContent?.trim());
+  const menuButton = (number: number) =>
+    page.querySelector<HTMLButtonElement>(`[data-number="${number}"] [aria-haspopup=menu]`)!;
+
+  /** Chooses an action from the menu of a message. */
+  async function choose(number: number, label: string) {
+    menuButton(number).click();
+    await vi.waitFor(() => expect(labels()).toContain(label));
+    items()
+      .find((item) => item.textContent?.trim() === label)!
+      .click();
+  }
+
   function type(text: string) {
     field().value = text;
     field().dispatchEvent(new Event('input'));
@@ -196,19 +210,18 @@ describe('Messages', () => {
 
   it('answers a message and leads back to it', async () => {
     await open([message(2, 'sara'), message(1, 'omar', { body: 'Where?' })]);
-    const reply = page.querySelector<HTMLButtonElement>('[aria-label="Reply to omar"]')!;
     const quotes = () =>
       [...page.querySelectorAll('app-message-quote')].map((item) =>
         item.textContent?.replace(/\s+/g, ' ').trim(),
       );
 
-    reply.click();
+    await choose(1, en['replies.reply']);
     await vi.waitFor(() => expect(quotes()).toEqual(['omarWhere?']));
     expect(document.activeElement).toBe(field());
     field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await vi.waitFor(() => expect(quotes()).toEqual([]));
 
-    reply.click();
+    await choose(1, en['replies.reply']);
     type('Here');
     press();
     const request = await nextSend();
@@ -244,11 +257,9 @@ describe('Messages', () => {
 
   it('edits an own message without losing the draft', async () => {
     await open([message(2, 'sara', { body: 'Helo' }), message(1, 'omar')]);
-    const edits = page.querySelectorAll<HTMLButtonElement>('app-message-list [aria-label="Edit"]');
-    expect(edits).toHaveLength(1);
     type('A draft');
 
-    edits[0].click();
+    await choose(2, en['edits.edit']);
     await vi.waitFor(() => expect(field().value).toBe('Helo'));
     type('Hello');
     press();
@@ -273,15 +284,13 @@ describe('Messages', () => {
 
   it('leaves a message alone when editing is cancelled or changes nothing', async () => {
     await open([message(1, 'sara')]);
-    const edit = page.querySelector<HTMLButtonElement>('app-message-list [aria-label="Edit"]')!;
-
-    edit.click();
+    await choose(1, en['edits.edit']);
     await vi.waitFor(() => expect(field().value).toBe('Message 1'));
     type('Something else');
     field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await vi.waitFor(() => expect(field().value).toBe(''));
 
-    edit.click();
+    await choose(1, en['edits.edit']);
     await vi.waitFor(() => expect(field().value).toBe('Message 1'));
     press();
     await vi.waitFor(() => expect(field().value).toBe(''));
@@ -308,26 +317,22 @@ describe('Messages', () => {
 
   it('deletes an own message after a confirmation', async () => {
     await open([message(2, 'sara'), message(1, 'omar')]);
-    const buttons = page.querySelectorAll<HTMLButtonElement>(
-      'app-message-list [aria-label="Delete"]',
-    );
-    expect(buttons).toHaveLength(1);
     const dialog = page.querySelector('app-delete-message-dialog dialog')!;
 
-    buttons[0].click();
+    await choose(2, en['deletion.delete']);
     expect(dialog.hasAttribute('open')).toBe(true);
     expect(document.activeElement).toBe(button(en['deletion.cancel']));
     button(en['deletion.cancel'])!.click();
     expect(dialog.hasAttribute('open')).toBe(false);
 
-    buttons[0].click();
-    button(en['deletion.delete'])!.click();
+    await choose(2, en['deletion.delete']);
+    dialog.querySelector<HTMLElement>('.button-primary')!.click();
     const refused = await next(`${MESSAGES}/message-2`);
     expect(refused.request.method).toBe('DELETE');
     refused.flush({ code: 'rate_limited' }, { status: 429, statusText: 'Too Many Requests' });
     await vi.waitFor(() => expect(dialog.textContent).toContain(en['errors.rate_limited']));
 
-    button(en['deletion.delete'])!.click();
+    dialog.querySelector<HTMLElement>('.button-primary')!.click();
     (await next(`${MESSAGES}/message-2`)).flush(deletedMessage(2, 'sara'));
 
     await vi.waitFor(() => expect(bodies()).toEqual(['Message 1']));
@@ -345,7 +350,7 @@ describe('Messages', () => {
       message(2, 'sara', { replyTo: { ...original, body: 'Message 1' } }),
       message(1, 'omar'),
     ]);
-    page.querySelector<HTMLButtonElement>('app-message-list [aria-label="Reply to omar"]')!.click();
+    await choose(1, en['replies.reply']);
     await vi.waitFor(() =>
       expect(page.querySelector('app-composer app-message-quote')).not.toBeNull(),
     );
@@ -373,6 +378,90 @@ describe('Messages', () => {
 
     await vi.waitFor(() => expect(unread()).not.toContain('Unread'));
     expect(page.querySelector('app-message-list [aria-live]')?.textContent).toBe('');
+  });
+
+  describe('menu of a message', () => {
+    const own = [
+      en['replies.reply'],
+      en['message_menu.copy'],
+      en['edits.edit'],
+      en['deletion.delete'],
+    ];
+    const keydown = (key: string) =>
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+
+    it('only offers what the user may do', async () => {
+      await open([deletedMessage(3, 'sara'), message(2, 'sara'), message(1, 'omar')]);
+      expect(menuButton(3)).toBeNull();
+
+      menuButton(1).click();
+      await vi.waitFor(() => expect(labels()).toEqual(own.slice(0, 2)));
+      expect(menuButton(1).getAttribute('aria-expanded')).toBe('true');
+      // A browser moves the focus before the click.
+      menuButton(1).focus();
+      menuButton(1).click();
+      await vi.waitFor(() => expect(labels()).toEqual([]));
+
+      menuButton(2).click();
+      await vi.waitFor(() => expect(labels()).toEqual(own));
+      page.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      await vi.waitFor(() => expect(labels()).toEqual([]));
+    });
+
+    it('can be used with the keyboard', async () => {
+      await open([message(1, 'sara')]);
+      const active = () => document.activeElement?.textContent?.trim();
+
+      menuButton(1).click();
+      await vi.waitFor(() => expect(active()).toBe(own[0]));
+      keydown('ArrowUp');
+      expect(active()).toBe(own[3]);
+      keydown('ArrowDown');
+      keydown('ArrowDown');
+      expect(active()).toBe(own[1]);
+
+      keydown('Escape');
+      await vi.waitFor(() => expect(labels()).toEqual([]));
+      expect(document.activeElement).toBe(menuButton(1));
+    });
+
+    it('opens with a right click, except on links', async () => {
+      await open([message(1, 'omar', { body: 'See https://a.example/x' })]);
+      const rightClick = (selector: string) => {
+        const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+        page.querySelector(selector)!.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+
+      expect(rightClick('app-message-text a')).toBe(false);
+      expect(rightClick('app-message-text')).toBe(true);
+      await vi.waitFor(() => expect(labels()).toEqual(own.slice(0, 2)));
+    });
+
+    it('copies the text', async () => {
+      const writeText = vi.fn().mockRejectedValueOnce(new Error('denied')).mockResolvedValue(null);
+      vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+      await open([message(1, 'omar')]);
+
+      await choose(1, en['message_menu.copy']);
+      await vi.waitFor(() => expect(labels()).toContain(en['message_menu.copy_failed']));
+      items()[1].click();
+      await vi.waitFor(() => expect(labels()).toContain(en['message_menu.copied']));
+
+      expect(writeText).toHaveBeenLastCalledWith('Message 1');
+      await vi.waitFor(() => expect(labels()).toEqual([]), 2000);
+    });
+
+    it('closes when the message is deleted', async () => {
+      await open([message(1, 'omar')]);
+      menuButton(1).click();
+      await vi.waitFor(() => expect(labels()).toHaveLength(2));
+
+      hub.send('MessageDeleted', deletedMessage(1, 'omar'));
+
+      await vi.waitFor(() => expect(labels()).toEqual([]));
+      expect(menuButton(1)).toBeNull();
+    });
   });
 
   it('asks for changes that were missed', async () => {

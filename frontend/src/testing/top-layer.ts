@@ -1,4 +1,4 @@
-/** The test environment has no dialogs and no popovers. This only opens and closes dialogs. */
+/** The test environment has no dialogs and no popovers. This only shows and hides them. */
 export function stubTopLayer(): void {
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
     this.setAttribute('open', '');
@@ -7,6 +7,10 @@ export function stubTopLayer(): void {
     this.removeAttribute('open');
     this.dispatchEvent(new Event('close'));
   };
-  HTMLElement.prototype.showPopover ??= () => undefined;
-  HTMLElement.prototype.hidePopover ??= () => undefined;
+  HTMLElement.prototype.showPopover ??= function (this: HTMLElement) {
+    this.style.display = 'block';
+  };
+  HTMLElement.prototype.hidePopover ??= function (this: HTMLElement) {
+    this.style.display = '';
+  };
 }

@@ -72,13 +72,24 @@
   @apply inline-grid size-12 shrink-0 cursor-pointer place-items-center rounded-xl text-brand hover:bg-canvas;
 }
 
-/* An action on a message. It stays out of the way where a pointer can bring it up. */
-@utility message-action {
+/*
+ * Opens the menu of a message. Where a pointer can bring it up, it covers a corner of the message.
+ * On touch screens it is always there, next to the text.
+ */
+@utility message-menu-button {
+  @apply relative -me-2 -mt-1 inline-grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-inherit text-ink-muted hover:text-brand;
+
   @media (hover: hover) {
-    .message:not(:hover) &:not(:focus-visible) {
+    @apply absolute end-1 top-1 m-0;
+
+    .message:not(:hover) &:not(:focus-visible, [aria-expanded='true']) {
       opacity: 0;
     }
   }
+}
+
+@utility menu-item {
+  @apply flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-start focus:bg-canvas focus-visible:-outline-offset-2;
 }
 
 /* Radio buttons that look like one control. The radio itself covers its label. */

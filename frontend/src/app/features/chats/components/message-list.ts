@@ -8,6 +8,7 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { ErrorMessage } from '../../../core/api/components/error-message';
 import { AuthStore } from '../../../core/auth/stores/auth.store';
@@ -19,6 +20,7 @@ import { clockTime, dayName } from '../../../shared/utils/time';
 import { Message, RepliedMessage } from '../models/chat.models';
 import { ChatLiveService } from '../services/chat-live.service';
 import { NoticeService } from '../services/notice.service';
+import { MessageMenu } from './message-menu';
 import { MessageQuote } from './message-quote';
 import { MessageStatusIcon } from './message-status-icon';
 import { MessageText } from './message-text';
@@ -57,7 +59,16 @@ const NEWEST_MARGIN = 50;
  */
 @Component({
   selector: 'app-message-list',
-  imports: [EmptyState, ErrorMessage, Icon, MessageQuote, MessageStatusIcon, MessageText, Tooltip],
+  imports: [
+    EmptyState,
+    ErrorMessage,
+    Icon,
+    MessageMenu,
+    MessageQuote,
+    MessageStatusIcon,
+    MessageText,
+    Tooltip,
+  ],
   template: `
     <div class="p-4" [class.my-auto]="empty()">
       @if (thread().hasOlder()) {
@@ -93,99 +104,81 @@ const NEWEST_MARGIN = 50;
               </p>
             } @else {
               <div class="flex items-center gap-1" [class.flex-row-reverse]="row.isOwn">
+                @let message = row.message?.deletedAt ? null : row.message;
                 <div
-                  class="max-w-[min(85%,36rem)] min-w-0 rounded-2xl px-3 py-2"
+                  class="relative flex max-w-[min(85%,36rem)] min-w-0 rounded-2xl px-3 py-2"
                   [class]="
                     row.isOwn
                       ? 'rounded-ee-sm bg-bubble'
                       : 'rounded-es-sm border border-line bg-surface'
                   "
+                  (contextmenu)="openMenu($event, message)"
                 >
-                  <span
-                    [class]="
-                      row.showSender ? 'block truncate text-sm font-semibold text-brand' : 'sr-only'
-                    "
-                  >
-                    @if (row.isOwn) {
-                      {{ t('chats.you') }}
-                    } @else {
-                      <bdi>{{ row.sender }}</bdi><span class="sr-only">:</span>
-                    }
-                  </span>
-                  @if (row.replyTo; as original) {
-                    @if (loadedNumbers().has(original.number)) {
-                      <button
-                        type="button"
-                        class="my-1 block w-full cursor-pointer rounded-sm hover:underline"
-                        (click)="show(original.number)"
-                      >
+                  <div class="min-w-0 flex-1">
+                    <span
+                      [class]="
+                        row.showSender
+                          ? 'block truncate text-sm font-semibold text-brand'
+                          : 'sr-only'
+                      "
+                    >
+                      @if (row.isOwn) {
+                        {{ t('chats.you') }}
+                      } @else {
+                        <bdi>{{ row.sender }}</bdi><span class="sr-only">:</span>
+                      }
+                    </span>
+                    @if (row.replyTo; as original) {
+                      @if (loadedNumbers().has(original.number)) {
+                        <button
+                          type="button"
+                          class="my-1 block w-full cursor-pointer rounded-sm hover:underline"
+                          (click)="show(original.number)"
+                        >
+                          <span class="sr-only">{{ t('replies.label') }}</span>
+                          <app-message-quote [message]="original" />
+                        </button>
+                      } @else {
                         <span class="sr-only">{{ t('replies.label') }}</span>
-                        <app-message-quote [message]="original" />
-                      </button>
-                    } @else {
-                      <span class="sr-only">{{ t('replies.label') }}</span>
-                      <app-message-quote class="my-1" [message]="original" />
+                        <app-message-quote class="my-1" [message]="original" />
+                      }
                     }
-                  }
-                  @if (row.message?.deletedAt) {
-                    <p class="text-ink-muted italic">{{ t('messages.deleted') }}</p>
-                  } @else {
-                    <app-message-text [text]="row.body" />
-                  }
-                  @if (row.sending) {
-                    <p class="text-end text-xs text-ink-muted">
-                      {{ t(thread().waiting() ? 'messages.waiting' : 'messages.sending') }}
-                    </p>
-                  } @else if (!row.error) {
-                    <p class="flex items-center justify-end gap-1 text-xs text-ink-muted">
-                      @if (row.message?.editedAt) {
-                        <span>{{ t('messages.edited') }}</span>
-                      }
-                      <time [attr.datetime]="row.at">{{ row.time }}</time>
-                      @if (row.status) {
-                        <app-message-status-icon [status]="row.status" />
-                      }
-                    </p>
-                  }
-                </div>
-                @if (row.message; as message) {
-                  @if (!message.deletedAt) {
+                    @if (row.message?.deletedAt) {
+                      <p class="text-ink-muted italic">{{ t('messages.deleted') }}</p>
+                    } @else {
+                      <app-message-text [text]="row.body" />
+                    }
+                    @if (row.sending) {
+                      <p class="text-end text-xs text-ink-muted">
+                        {{ t(thread().waiting() ? 'messages.waiting' : 'messages.sending') }}
+                      </p>
+                    } @else if (!row.error) {
+                      <p class="flex items-center justify-end gap-1 text-xs text-ink-muted">
+                        @if (row.message?.editedAt) {
+                          <span>{{ t('messages.edited') }}</span>
+                        }
+                        <time [attr.datetime]="row.at">{{ row.time }}</time>
+                        @if (row.status) {
+                          <app-message-status-icon [status]="row.status" />
+                        }
+                      </p>
+                    }
+                  </div>
+                  @if (message) {
                     <button
                       type="button"
-                      class="message-action button-icon size-10 text-ink-muted hover:text-brand"
+                      class="message-menu-button"
+                      aria-haspopup="menu"
                       appTooltipSide="top"
-                      [appTooltip]="t('replies.reply')"
-                      [attr.aria-label]="
-                        t('replies.reply_to', { name: row.isOwn ? t('replies.you') : row.sender })
-                      "
-                      (click)="reply.emit(message)"
+                      [appTooltip]="t('message_menu.label')"
+                      [attr.aria-label]="t('message_menu.label')"
+                      [attr.aria-expanded]="menu.openFor() === message.id"
+                      (click)="menu.toggle(message, $event)"
                     >
-                      <app-icon name="reply" />
+                      <app-icon name="down" />
                     </button>
-                    @if (row.isOwn) {
-                      <button
-                        type="button"
-                        class="message-action button-icon size-10 text-ink-muted hover:text-brand"
-                        appTooltipSide="top"
-                        [appTooltip]="t('edits.edit')"
-                        [attr.aria-label]="t('edits.edit')"
-                        (click)="edit.emit(message)"
-                      >
-                        <app-icon name="edit" />
-                      </button>
-                      <button
-                        type="button"
-                        class="message-action button-icon size-10 text-ink-muted hover:text-danger"
-                        appTooltipSide="top"
-                        [appTooltip]="t('deletion.delete')"
-                        [attr.aria-label]="t('deletion.delete')"
-                        (click)="remove.emit(message)"
-                      >
-                        <app-icon name="delete" />
-                      </button>
-                    }
                   }
-                }
+                </div>
               </div>
               @if (row.isOwn) {
                 <div class="justify-self-end">
@@ -213,6 +206,13 @@ const NEWEST_MARGIN = 50;
         }
       </ol>
 
+      <app-message-menu
+        [messages]="thread().messages()"
+        (reply)="reply.emit($event)"
+        (edit)="edit.emit($event)"
+        (remove)="remove.emit($event)"
+        #menu
+      />
       <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
       <div role="status" class="text-center text-sm text-ink-muted">
         @if (thread().messages() === null && thread().loading()) {
@@ -247,6 +247,7 @@ export class MessageList implements OnInit {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly notices = inject(NoticeService);
   private readonly partnerReceipts = inject(PartnerReceiptStore);
+  private readonly menu = viewChild.required(MessageMenu);
   private readonly newestVisible = signal(true);
   protected readonly t = this.i18n.t;
 
@@ -352,7 +353,17 @@ export class MessageList implements OnInit {
       : this.partnerReceipts.statusOf(message.conversationId, message.number);
   }
 
+  /** For a right click, or a long press where the browser reports it. */
+  protected openMenu(event: MouseEvent, message: Message | null | undefined): void {
+    // Links keep the menu of the browser, which can open and copy them.
+    if (message && !(event.target as Element).closest('a')) {
+      event.preventDefault();
+      this.menu().openAt(message, event);
+    }
+  }
+
   protected onScroll(): void {
+    this.menu().close();
     // Positions in a reversed column are negative.
     this.newestVisible.set(Math.abs(this.element.scrollTop) < NEWEST_MARGIN);
   }
