@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
+using RealTimeChat.Api.Authentication;
 using RealTimeChat.Api.Configuration;
 using RealTimeChat.Api.Errors;
 using RealTimeChat.Api.RateLimiting;
@@ -26,6 +27,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 // Endpoints require a signed-in user unless they opt out with AllowAnonymous.
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+builder.Services.AddAccessTokenEvents();
 builder.Services.AddApiRateLimiting();
 builder.Services.AddRealTime();
 builder.Services.AddOpenApi();
@@ -34,8 +36,9 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
-app.UseRateLimiter();
 app.UseAuthentication();
+// Most limits are per user, so they need to know who it is.
+app.UseRateLimiter();
 app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())

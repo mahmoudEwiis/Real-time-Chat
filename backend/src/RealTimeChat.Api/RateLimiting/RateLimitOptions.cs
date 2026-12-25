@@ -13,4 +13,24 @@ public sealed class RateLimitOptions
     /// <summary>Refresh and logout requests per minute from one address.</summary>
     [Range(1, int.MaxValue)]
     public int SessionPerMinute { get; init; } = 60;
+
+    /// <summary>All requests per minute from one user. A busy group causes several for each message.</summary>
+    [Range(1, int.MaxValue)]
+    public int RequestsPerMinute { get; init; } = 600;
+
+    /// <summary>Messages per minute from one user.</summary>
+    [Range(1, int.MaxValue)]
+    public int MessagesPerMinute { get; init; } = 60;
+
+    /// <summary>User searches per minute from one user.</summary>
+    [Range(1, int.MaxValue)]
+    public int SearchesPerMinute { get; init; } = 60;
+
+    /// <summary>Conversations opened or created, and changes to groups, per minute from one user.</summary>
+    [Range(1, int.MaxValue)]
+    public int ConversationChangesPerMinute { get; init; } = 30;
+
+    /// <summary>Uploads per minute from one user. Decoding an image takes a lot of memory.</summary>
+    [Range(1, int.MaxValue)]
+    public int UploadsPerMinute { get; init; } = 10;
 }

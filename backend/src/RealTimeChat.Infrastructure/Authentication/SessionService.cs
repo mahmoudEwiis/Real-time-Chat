@@ -12,6 +12,7 @@ internal sealed record IssuedRefreshToken(Guid UserId, Guid SessionId, string Va
 
 internal sealed partial class SessionService(
     ApplicationDbContext dbContext,
+    ILiveSessions liveSessions,
     IOptions<JwtOptions> options,
     TimeProvider timeProvider,
     ILogger<SessionService> logger) : ISessionService
@@ -71,6 +72,9 @@ internal sealed partial class SessionService(
         return new IssuedRefreshToken(session.UserId, session.Id, next.Value, session.ExpiresAt);
     }
 
+    public Task<bool> IsActiveAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken) =>
+        ActiveSessions(userId).AnyAsync(session => session.Id == sessionId, cancellationToken);
+
     public async Task<IReadOnlyList<SessionResponse>> ListAsync(
         Guid userId,
         Guid currentSessionId,
@@ -115,11 +119,21 @@ internal sealed partial class SessionService(
             session.UserId == userId && session.RevokedAt == null && session.ExpiresAt > now);
     }
 
-    private Task<int> RevokeAsync(IQueryable<UserSession> sessions, CancellationToken cancellationToken)
+    private async Task<int> RevokeAsync(IQueryable<UserSession> sessions, CancellationToken cancellationToken)
     {
+        var ids = await sessions.Select(session => session.Id).ToListAsync(cancellationToken);
+        if (ids.Count == 0)
+        {
+            return 0;
+        }
+
         DateTimeOffset? now = timeProvider.GetUtcNow();
-        return sessions.ExecuteUpdateAsync(
-            update => update.SetProperty(session => session.RevokedAt, now), cancellationToken);
+        var revoked = await dbContext.UserSessions
+            .Where(session => ids.Contains(session.Id) && session.RevokedAt == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(session => session.RevokedAt, now), cancellationToken);
+
+        liveSessions.Close(ids);
+        return revoked;
     }
 
     [LoggerMessage(LogLevel.Warning, "Refresh token reuse detected; revoking session {SessionId} of user {UserId}")]

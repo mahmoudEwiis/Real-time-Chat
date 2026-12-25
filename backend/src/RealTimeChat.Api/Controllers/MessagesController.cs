@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using RealTimeChat.Api.Authentication;
 using RealTimeChat.Api.Errors;
+using RealTimeChat.Api.RateLimiting;
 using RealTimeChat.Application.Common;
 using RealTimeChat.Application.Conversations;
 
@@ -43,6 +45,7 @@ public sealed class MessagesController(IMessageService messageService) : Control
 
     /// <summary>Sends a message under an id chosen by the client. Safe to repeat.</summary>
     [HttpPut("{clientId:guid}")]
+    [EnableRateLimiting(RateLimitingExtensions.MessagesPolicy)]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

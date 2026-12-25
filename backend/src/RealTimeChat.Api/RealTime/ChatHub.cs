@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using RealTimeChat.Api.Authentication;
+using RealTimeChat.Application.Authentication;
 using RealTimeChat.Application.Conversations;
 using RealTimeChat.Application.Presence;
 
@@ -29,22 +30,43 @@ public interface IChatClient
 /// is not worth storing is sent over the connection itself.
 /// </summary>
 [Authorize]
-public sealed class ChatHub(IPresenceTracker presence, ITypingService typing, TimeProvider timeProvider) : Hub<IChatClient>
+public sealed class ChatHub(
+    IPresenceTracker presence,
+    ITypingService typing,
+    ISessionService sessions,
+    LiveSessions liveSessions,
+    TimeProvider timeProvider) : Hub<IChatClient>
 {
     public const string Path = "/hubs/chat";
 
     private static readonly TimeSpan MinTypingInterval = TimeSpan.FromSeconds(1);
     private static readonly object LastTypingKey = new();
 
-    public override Task OnConnectedAsync()
+    public override async Task OnConnectedAsync()
     {
-        presence.Connect(Context.User!.GetUserId());
-        return base.OnConnectedAsync();
+        var userId = Context.User!.GetUserId();
+        liveSessions.Add(Context);
+        presence.Connect(userId);
+
+        try
+        {
+            // The session may have ended after the token was checked, but before the connection was known here.
+            if (!await sessions.IsActiveAsync(userId, Context.User!.GetSessionId(), Context.ConnectionAborted))
+            {
+                Context.Abort();
+            }
+        }
+        catch
+        {
+            // SignalR does not call OnDisconnectedAsync after a failure in here.
+            Forget();
+            throw;
+        }
     }
 
     public override Task OnDisconnectedAsync(Exception? exception)
     {
-        presence.Disconnect(Context.User!.GetUserId());
+        Forget();
         return base.OnDisconnectedAsync(exception);
     }
 
@@ -61,5 +83,11 @@ public sealed class ChatHub(IPresenceTracker presence, ITypingService typing, Ti
 
         Context.Items[LastTypingKey] = now;
         await typing.AnnounceAsync(Context.User!.GetUserId(), conversationId, Context.ConnectionAborted);
+    }
+
+    private void Forget()
+    {
+        liveSessions.Remove(Context);
+        presence.Disconnect(Context.User!.GetUserId());
     }
 }

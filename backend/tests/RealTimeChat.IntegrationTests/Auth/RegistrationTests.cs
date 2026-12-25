@@ -70,4 +70,38 @@ public class RegistrationTests(DatabaseApiFactory factory)
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(Token);
         Assert.Equal(["displayName", "email", "password", "userName"], problem!.Errors.Keys.Order());
     }
+
+    [Theory]
+    [InlineData("\u200B\u200B")]
+    [InlineData("\u3164")]
+    [InlineData("\u200D")]
+    [InlineData("Ali\u202Egnp.exe")]
+    [InlineData("Omar\u200B Ali")]
+    [InlineData("Omar\nAli")]
+    public async Task Misleading_name_is_rejected(string name)
+    {
+        using var client = factory.CreateClient();
+
+        using var response = await client.PostAsJsonAsync(
+            "/api/auth/register", TestUser.NewRegistration() with { DisplayName = name }, Token);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(Token);
+        Assert.Equal("displayName", Assert.Single(problem!.Errors.Keys));
+    }
+
+    [Theory]
+    [InlineData("سارة مُحمّد")]
+    [InlineData("Zoë O'Brien-Smith")]
+    [InlineData("می\u200Cخواهم")]
+    [InlineData("👩\u200D💻")]
+    public async Task Readable_name_in_any_language_is_accepted(string name)
+    {
+        using var client = factory.CreateClient();
+
+        using var response = await client.PostAsJsonAsync(
+            "/api/auth/register", TestUser.NewRegistration() with { DisplayName = name }, Token);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
 }

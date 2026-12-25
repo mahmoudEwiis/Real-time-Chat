@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using RealTimeChat.Api.Authentication;
 using RealTimeChat.Api.Errors;
+using RealTimeChat.Api.RateLimiting;
 using RealTimeChat.Application.Conversations;
 
 namespace RealTimeChat.Api.Controllers;
@@ -11,6 +13,7 @@ namespace RealTimeChat.Api.Controllers;
 public sealed class GroupsController(IGroupService groupService) : ControllerBase
 {
     [HttpPost]
+    [EnableRateLimiting(RateLimitingExtensions.ConversationChangesPolicy)]
     [ProducesResponseType<ConversationResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -25,6 +28,7 @@ public sealed class GroupsController(IGroupService groupService) : ControllerBas
 
     /// <summary>Renames the group. Only for admins and the owner.</summary>
     [HttpPut("{id:guid}")]
+    [EnableRateLimiting(RateLimitingExtensions.ConversationChangesPolicy)]
     [ProducesResponseType<ConversationResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
@@ -48,6 +52,7 @@ public sealed class GroupsController(IGroupService groupService) : ControllerBas
 
     /// <summary>Makes somebody an admin, or a plain member again. Only for the owner.</summary>
     [HttpPut("{id:guid}/members/{userId:guid}/role")]
+    [EnableRateLimiting(RateLimitingExtensions.ConversationChangesPolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
@@ -66,6 +71,7 @@ public sealed class GroupsController(IGroupService groupService) : ControllerBas
 
     /// <summary>Adds people. Only for admins and the owner. Safe to repeat.</summary>
     [HttpPost("{id:guid}/members")]
+    [EnableRateLimiting(RateLimitingExtensions.ConversationChangesPolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
@@ -83,6 +89,7 @@ public sealed class GroupsController(IGroupService groupService) : ControllerBas
 
     /// <summary>Removes somebody with a lower role than the user.</summary>
     [HttpDelete("{id:guid}/members/{userId:guid}")]
+    [EnableRateLimiting(RateLimitingExtensions.ConversationChangesPolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -107,6 +114,7 @@ public sealed class GroupsController(IGroupService groupService) : ControllerBas
 
     /// <summary>Makes another member the owner. Only for the owner, who becomes an admin.</summary>
     [HttpPut("{id:guid}/owner")]
+    [EnableRateLimiting(RateLimitingExtensions.ConversationChangesPolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]

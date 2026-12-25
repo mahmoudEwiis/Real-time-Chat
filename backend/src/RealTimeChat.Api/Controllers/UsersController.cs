@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using RealTimeChat.Api.Authentication;
 using RealTimeChat.Api.Errors;
+using RealTimeChat.Api.RateLimiting;
 using RealTimeChat.Application.Common;
 using RealTimeChat.Application.Users;
 
@@ -31,6 +33,7 @@ public sealed class UsersController(IUserService userService) : ControllerBase
     }
 
     [HttpGet]
+    [EnableRateLimiting(RateLimitingExtensions.SearchPolicy)]
     [ProducesResponseType<CursorPage<UserProfileResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Search(

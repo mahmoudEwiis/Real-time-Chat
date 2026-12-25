@@ -1,4 +1,5 @@
 using FluentValidation;
+using RealTimeChat.Application.Common;
 
 namespace RealTimeChat.Application.Users;
 
@@ -16,5 +17,5 @@ public static class UserRules
     public const int PasswordMaxLength = 128;
 
     internal static IRuleBuilderOptions<T, string> ValidDisplayName<T>(this IRuleBuilder<T, string> rule) =>
-        rule.NotEmpty().MaximumLength(DisplayNameMaxLength);
+        rule.NotEmpty().MaximumLength(DisplayNameMaxLength).Readable();
 }

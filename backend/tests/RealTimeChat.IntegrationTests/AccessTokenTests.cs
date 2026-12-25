@@ -4,10 +4,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using RealTimeChat.Application.Authentication;
 using RealTimeChat.Infrastructure.Authentication;
+using RealTimeChat.IntegrationTests.Auth;
 
 namespace RealTimeChat.IntegrationTests;
 
-public class AccessTokenTests(ApiFactory factory) : IClassFixture<ApiFactory>
+public class AccessTokenTests(DatabaseApiFactory factory)
 {
     [Fact]
     public async Task Endpoint_without_attributes_rejects_anonymous_requests()
@@ -18,7 +19,7 @@ public class AccessTokenTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Issued_token_is_accepted_and_identifies_the_user()
     {
-        using var client = CreateClient(Issue());
+        using var client = CreateClient(await IssueAsync());
 
         var name = await client.GetStringAsync("/test/secured", TestContext.Current.CancellationToken);
 
@@ -28,8 +29,8 @@ public class AccessTokenTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Role_claims_control_access()
     {
-        Assert.Equal(HttpStatusCode.Forbidden, await GetStatusAsync("/test/secured/admin", Issue()));
-        Assert.Equal(HttpStatusCode.OK, await GetStatusAsync("/test/secured/admin", Issue("Admin")));
+        Assert.Equal(HttpStatusCode.Forbidden, await GetStatusAsync("/test/secured/admin", await IssueAsync()));
+        Assert.Equal(HttpStatusCode.OK, await GetStatusAsync("/test/secured/admin", await IssueAsync("Admin")));
     }
 
     [Theory]
@@ -42,7 +43,8 @@ public class AccessTokenTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var options = Options.Create(new JwtOptions { SigningKey = key, Issuer = issuer, Audience = audience });
         var tokens = new JwtAccessTokenIssuer(options, new OffsetTimeProvider(TimeSpan.FromMinutes(issuedMinutesAgo)));
 
-        var token = tokens.Issue(Guid.NewGuid(), Guid.NewGuid(), "mona", []).Value;
+        using var user = await SignedInClient.CreateAsync(factory);
+        var token = tokens.Issue(user.UserId, user.SessionId, "mona", []).Value;
 
         Assert.Equal(HttpStatusCode.Unauthorized, await GetStatusAsync("/test/secured", token));
     }
@@ -55,8 +57,26 @@ public class AccessTokenTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Throws<OptionsValidationException>(host.CreateClient);
     }
 
-    private string Issue(params string[] roles) =>
-        factory.Services.GetRequiredService<IAccessTokenIssuer>().Issue(Guid.NewGuid(), Guid.NewGuid(), "mona", roles).Value;
+    [Fact]
+    public async Task Token_of_an_unknown_session_is_rejected()
+    {
+        using var user = await SignedInClient.CreateAsync(factory);
+        using var other = await SignedInClient.CreateAsync(factory);
+        var tokens = factory.Services.GetRequiredService<IAccessTokenIssuer>();
+
+        var unknown = tokens.Issue(user.UserId, Guid.NewGuid(), "mona", []).Value;
+        var foreign = tokens.Issue(user.UserId, other.SessionId, "mona", []).Value;
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await GetStatusAsync("/test/secured", unknown));
+        Assert.Equal(HttpStatusCode.Unauthorized, await GetStatusAsync("/test/secured", foreign));
+    }
+
+    private async Task<string> IssueAsync(params string[] roles)
+    {
+        using var user = await SignedInClient.CreateAsync(factory);
+        var tokens = factory.Services.GetRequiredService<IAccessTokenIssuer>();
+        return tokens.Issue(user.UserId, user.SessionId, "mona", roles).Value;
+    }
 
     private HttpClient CreateClient(string? token)
     {

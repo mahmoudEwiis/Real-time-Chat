@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using RealTimeChat.Api.Authentication;
 
 namespace RealTimeChat.Api.RateLimiting;
 
@@ -11,6 +12,10 @@ internal static class RateLimitingExtensions
 {
     public const string CredentialsPolicy = "credentials";
     public const string SessionPolicy = "session";
+    public const string MessagesPolicy = "messages";
+    public const string SearchPolicy = "search";
+    public const string ConversationChangesPolicy = "conversation-changes";
+    public const string UploadsPolicy = "uploads";
 
     public static IServiceCollection AddApiRateLimiting(this IServiceCollection services)
     {
@@ -23,8 +28,18 @@ internal static class RateLimitingExtensions
         {
             limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             limiter.OnRejected = WriteProblemAsync;
+            // Requests without a valid token are either rejected later, or have a limit per address.
+            limiter.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                context.User.Identity?.IsAuthenticated == true
+                    ? PerUser(context, options => options.RequestsPerMinute)
+                    : RateLimitPartition.GetNoLimiter(string.Empty));
             limiter.AddPolicy(CredentialsPolicy, context => PerAddress(context, options => options.CredentialsPerMinute));
             limiter.AddPolicy(SessionPolicy, context => PerAddress(context, options => options.SessionPerMinute));
+            limiter.AddPolicy(MessagesPolicy, context => PerUser(context, options => options.MessagesPerMinute));
+            limiter.AddPolicy(SearchPolicy, context => PerUser(context, options => options.SearchesPerMinute));
+            limiter.AddPolicy(
+                ConversationChangesPolicy, context => PerUser(context, options => options.ConversationChangesPerMinute));
+            limiter.AddPolicy(UploadsPolicy, context => PerUser(context, options => options.UploadsPerMinute));
         });
     }
 
@@ -47,12 +62,24 @@ internal static class RateLimitingExtensions
             : address.ToString();
     }
 
-    private static RateLimitPartition<string> PerAddress(HttpContext context, Func<RateLimitOptions, int> getLimit)
+    private static RateLimitPartition<string> PerAddress(HttpContext context, Func<RateLimitOptions, int> getLimit) =>
+        CreatePartition(context, GetClientKey(context.Connection.RemoteIpAddress), getLimit);
+
+    /// <summary>Policies also run for visitors, who are only rejected afterwards.</summary>
+    private static RateLimitPartition<string> PerUser(HttpContext context, Func<RateLimitOptions, int> getLimit) =>
+        context.User.Identity?.IsAuthenticated == true
+            ? CreatePartition(context, context.User.GetUserId().ToString(), getLimit)
+            : PerAddress(context, getLimit);
+
+    private static RateLimitPartition<string> CreatePartition(
+        HttpContext context,
+        string key,
+        Func<RateLimitOptions, int> getLimit)
     {
         var options = context.RequestServices.GetRequiredService<IOptions<RateLimitOptions>>().Value;
 
         return RateLimitPartition.GetSlidingWindowLimiter(
-            GetClientKey(context.Connection.RemoteIpAddress),
+            key,
             _ => new SlidingWindowRateLimiterOptions
             {
                 PermitLimit = getLimit(options),

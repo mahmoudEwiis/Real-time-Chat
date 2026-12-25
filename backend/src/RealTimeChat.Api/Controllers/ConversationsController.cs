@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using RealTimeChat.Api.Authentication;
 using RealTimeChat.Api.Errors;
+using RealTimeChat.Api.RateLimiting;
 using RealTimeChat.Application.Common;
 using RealTimeChat.Application.Conversations;
 
@@ -30,6 +32,7 @@ public sealed class ConversationsController(IConversationService conversationSer
 
     /// <summary>Opens the conversation with a user, and starts it the first time. Safe to repeat.</summary>
     [HttpPut("direct/{userId:guid}")]
+    [EnableRateLimiting(RateLimitingExtensions.ConversationChangesPolicy)]
     [ProducesResponseType<ConversationResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using RealTimeChat.Api.Authentication;
 using RealTimeChat.Api.Errors;
+using RealTimeChat.Api.RateLimiting;
 using RealTimeChat.Application.Users;
 
 namespace RealTimeChat.Api.Controllers;
@@ -13,6 +15,7 @@ public sealed class AvatarsController(IAvatarService avatarService) : Controller
     private const int MaxRequestBytes = UserRules.AvatarMaxBytes + (64 * 1024);
 
     [HttpPut("api/users/me/avatar")]
+    [EnableRateLimiting(RateLimitingExtensions.UploadsPolicy)]
     [RequestSizeLimit(MaxRequestBytes)]
     [ProducesResponseType<UserResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using RealTimeChat.Api.RateLimiting;
 using RealTimeChat.IntegrationTests.Support;
 
 namespace RealTimeChat.IntegrationTests;
@@ -30,8 +31,11 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Storage:RootPath", StoragePath);
         builder.UseSetting("Jwt:SigningKey", SigningKey);
         // Every test comes from the same address, so only the rate limit tests use real limits.
-        builder.UseSetting("RateLimiting:CredentialsPerMinute", "100000");
-        builder.UseSetting("RateLimiting:SessionPerMinute", "100000");
+        foreach (var limit in typeof(RateLimitOptions).GetProperties())
+        {
+            builder.UseSetting($"{RateLimitOptions.SectionName}:{limit.Name}", "100000");
+        }
+
         builder.UseSetting("Presence:OfflineDelay", "00:00:00.2");
         builder.ConfigureTestServices(services =>
         {

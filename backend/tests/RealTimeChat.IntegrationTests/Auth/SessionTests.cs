@@ -76,6 +76,23 @@ public class SessionTests(DatabaseApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, await RefreshStatusAsync(victim));
     }
 
+    [Fact]
+    public async Task Access_token_stops_working_with_its_session()
+    {
+        using var laptop = await SignedInClient.CreateAsync(factory);
+        using var phone = await SignedInClient.CreateAsync(factory, laptop.User);
+
+        using var revoke = await laptop.Http.DeleteAsync($"/api/sessions/{phone.SessionId}", Token);
+        using var phoneRequest = await phone.Http.GetAsync("/api/users/me", Token);
+        using var logout = await laptop.Http.PostAsync("/api/auth/logout", content: null, Token);
+        using var laptopRequest = await laptop.Http.GetAsync("/api/users/me", Token);
+
+        Assert.Equal(HttpStatusCode.NoContent, revoke.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, phoneRequest.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, laptopRequest.StatusCode);
+    }
+
     private static async Task<List<SessionResponse>> ListAsync(SignedInClient client) =>
         (await client.Http.GetFromJsonAsync<List<SessionResponse>>("/api/sessions", Token))!;
 
