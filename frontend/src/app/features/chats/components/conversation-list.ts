@@ -91,9 +91,13 @@ import { MessageStatusIcon } from './message-status-icon';
                   } @else if (row.lastMessage; as message) {
                     <span class="flex min-w-0 flex-1 gap-1 text-sm text-ink-muted">
                       @if (row.isOwn) {
-                        <app-message-status-icon
-                          [status]="row.group ? 'sent' : receipts.statusOf(row.id, message.number)"
-                        />
+                        @if (!message.deletedAt) {
+                          <app-message-status-icon
+                            [status]="
+                              row.group ? 'sent' : receipts.statusOf(row.id, message.number)
+                            "
+                          />
+                        }
                         <span class="shrink-0">{{ t('chats.you') }}</span>
                       } @else if (row.group) {
                         <span class="max-w-1/2 shrink-0 truncate"
@@ -101,7 +105,11 @@ import { MessageStatusIcon } from './message-status-icon';
                           >:</span
                         >
                       }
-                      <bdi class="truncate">{{ message.body }}</bdi>
+                      @if (message.deletedAt) {
+                        <span class="truncate italic">{{ t('messages.deleted') }}</span>
+                      } @else {
+                        <bdi class="truncate">{{ message.body }}</bdi>
+                      }
                     </span>
                   }
                   @if (row.unreadCount) {

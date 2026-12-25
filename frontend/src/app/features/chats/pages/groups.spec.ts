@@ -59,6 +59,7 @@ describe('Groups', () => {
       replyTo: null,
       sentAt: '2020-01-01T10:00:00Z',
       editedAt: null,
+      deletedAt: null,
       changeNumber: 0,
       ...values,
     };

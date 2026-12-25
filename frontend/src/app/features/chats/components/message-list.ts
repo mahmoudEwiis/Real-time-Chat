@@ -44,7 +44,7 @@ interface Row {
   readonly status: MessageStatus | null;
   readonly error: unknown;
   readonly replyTo: RepliedMessage | null;
-  /** Set when the text has been sent, so that it can be answered. */
+  /** Set when the text has been sent, even if it was deleted afterwards. */
   readonly message: Message | null;
 }
 
@@ -127,7 +127,11 @@ const NEWEST_MARGIN = 50;
                       <app-message-quote class="my-1" [message]="original" />
                     }
                   }
-                  <app-message-text [text]="row.body" />
+                  @if (row.message?.deletedAt) {
+                    <p class="text-ink-muted italic">{{ t('messages.deleted') }}</p>
+                  } @else {
+                    <app-message-text [text]="row.body" />
+                  }
                   @if (row.sending) {
                     <p class="text-end text-xs text-ink-muted">
                       {{ t(thread().waiting() ? 'messages.waiting' : 'messages.sending') }}
@@ -145,29 +149,41 @@ const NEWEST_MARGIN = 50;
                   }
                 </div>
                 @if (row.message; as message) {
-                  <button
-                    type="button"
-                    class="message-action button-icon size-10 text-ink-muted hover:text-brand"
-                    appTooltipSide="top"
-                    [appTooltip]="t('replies.reply')"
-                    [attr.aria-label]="
-                      t('replies.reply_to', { name: row.isOwn ? t('replies.you') : row.sender })
-                    "
-                    (click)="reply.emit(message)"
-                  >
-                    <app-icon name="reply" />
-                  </button>
-                  @if (row.isOwn) {
+                  @if (!message.deletedAt) {
                     <button
                       type="button"
                       class="message-action button-icon size-10 text-ink-muted hover:text-brand"
                       appTooltipSide="top"
-                      [appTooltip]="t('edits.edit')"
-                      [attr.aria-label]="t('edits.edit')"
-                      (click)="edit.emit(message)"
+                      [appTooltip]="t('replies.reply')"
+                      [attr.aria-label]="
+                        t('replies.reply_to', { name: row.isOwn ? t('replies.you') : row.sender })
+                      "
+                      (click)="reply.emit(message)"
                     >
-                      <app-icon name="edit" />
+                      <app-icon name="reply" />
                     </button>
+                    @if (row.isOwn) {
+                      <button
+                        type="button"
+                        class="message-action button-icon size-10 text-ink-muted hover:text-brand"
+                        appTooltipSide="top"
+                        [appTooltip]="t('edits.edit')"
+                        [attr.aria-label]="t('edits.edit')"
+                        (click)="edit.emit(message)"
+                      >
+                        <app-icon name="edit" />
+                      </button>
+                      <button
+                        type="button"
+                        class="message-action button-icon size-10 text-ink-muted hover:text-danger"
+                        appTooltipSide="top"
+                        [appTooltip]="t('deletion.delete')"
+                        [attr.aria-label]="t('deletion.delete')"
+                        (click)="remove.emit(message)"
+                      >
+                        <app-icon name="delete" />
+                      </button>
+                    }
                   }
                 }
               </div>
@@ -223,6 +239,8 @@ export class MessageList implements OnInit {
   readonly reply = output<Message>();
   /** The user wants to change this message. */
   readonly edit = output<Message>();
+  /** The user wants to delete this message. */
+  readonly remove = output<Message>();
 
   private readonly i18n = inject(I18nService);
   private readonly user = inject(AuthStore).user;
@@ -276,7 +294,10 @@ export class MessageList implements OnInit {
           sending: false,
           error: null,
           message: message.kind === 'text' ? message : null,
-          status: message.senderId === userId ? this.statusOf(message) : null,
+          status:
+            message.senderId === userId && message.deletedAt === null
+              ? this.statusOf(message)
+              : null,
         }),
       ),
       ...this.thread()
@@ -311,7 +332,7 @@ export class MessageList implements OnInit {
   /** Screen readers do not notice new list items by themselves. */
   protected readonly announcement = computed(() => {
     const message = this.thread().latestReceived();
-    return message === null || message.senderId === this.user()?.id
+    return message === null || message.deletedAt || message.senderId === this.user()?.id
       ? ''
       : (this.notices.describe(message) ?? `${message.senderName}: ${message.body}`);
   });
@@ -336,11 +357,16 @@ export class MessageList implements OnInit {
     this.newestVisible.set(Math.abs(this.element.scrollTop) < NEWEST_MARGIN);
   }
 
-  /** Moves to a message. The focus highlights it, and lets screen readers continue there. */
+  /** Moves to a message. */
   protected show(number: number): void {
+    this.focusMessage(number)?.scrollIntoView({ block: 'center' });
+  }
+
+  /** The focus highlights the message, and lets screen readers continue there. */
+  focusMessage(number: number): HTMLElement | null {
     const message = this.element.querySelector<HTMLElement>(`[data-number="${number}"]`);
     message?.focus({ preventScroll: true });
-    message?.scrollIntoView({ block: 'center' });
+    return message;
   }
 
   scrollToNewest(): void {

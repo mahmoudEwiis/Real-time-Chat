@@ -20,6 +20,7 @@ import { Icon } from '../../../shared/components/icon';
 import { Tooltip } from '../../../shared/directives/tooltip';
 import { ChatService } from '../services/chat.service';
 import { Composer } from '../components/composer';
+import { DeleteMessageDialog } from '../components/delete-message-dialog';
 import { MessageList } from '../components/message-list';
 import { PresenceText } from '../components/presence-text';
 import { Conversation, Message, titleOf } from '../models/chat.models';
@@ -33,7 +34,17 @@ import { TypingStore } from '../stores/typing.store';
 
 @Component({
   selector: 'app-conversation-page',
-  imports: [Avatar, Composer, ErrorMessage, Icon, MessageList, PresenceText, RouterLink, Tooltip],
+  imports: [
+    Avatar,
+    Composer,
+    DeleteMessageDialog,
+    ErrorMessage,
+    Icon,
+    MessageList,
+    PresenceText,
+    RouterLink,
+    Tooltip,
+  ],
   template: `
     <section
       data-pane
@@ -96,7 +107,13 @@ import { TypingStore } from '../stores/typing.store';
           [isGroup]="conversation.value().group !== null"
           (reply)="replyTo($event)"
           (edit)="edit($event)"
+          (remove)="deletion.ask($event)"
           #list
+        />
+        <app-delete-message-dialog
+          [thread]="thread()"
+          (deleted)="list.focusMessage($event.number)"
+          #deletion
         />
         @if (thread().error()) {
           <div class="flex flex-wrap items-center gap-3 px-3 pb-3">

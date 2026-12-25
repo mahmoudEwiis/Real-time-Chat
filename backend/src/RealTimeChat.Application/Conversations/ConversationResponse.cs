@@ -42,11 +42,12 @@ public sealed record GroupResponse(
 /// <param name="SenderId">The user who sent it.</param>
 /// <param name="SenderName">Their display name. They may have left the group.</param>
 /// <param name="ClientId">The id chosen by the sender's device.</param>
-/// <param name="Body">The text, or the name of a group that was created or renamed. Otherwise empty.</param>
+/// <param name="Body">The text, or the name of a group that was created or renamed. Otherwise empty, also when it was deleted.</param>
 /// <param name="AffectedUsers">The other people whom a change of the group was about.</param>
 /// <param name="ReplyTo">The message that this one answers, if there is one.</param>
 /// <param name="SentAt">When the server received it.</param>
 /// <param name="EditedAt">When the text was last edited, if it was.</param>
+/// <param name="DeletedAt">When the sender deleted it, if they did.</param>
 /// <param name="ChangeNumber">Grows with every change, so the version with the highest one is the current one.</param>
 public sealed record MessageResponse(
     Guid Id,
@@ -61,6 +62,7 @@ public sealed record MessageResponse(
     RepliedMessageResponse? ReplyTo,
     DateTimeOffset SentAt,
     DateTimeOffset? EditedAt,
+    DateTimeOffset? DeletedAt,
     long ChangeNumber);
 
 /// <param name="Id">The user.</param>
@@ -68,8 +70,8 @@ public sealed record MessageResponse(
 public sealed record AffectedUserResponse(Guid Id, string DisplayName);
 
 /// <summary>
-/// Enough of a message to recognize it. Only the id and the number are set for people who joined
-/// the group later and cannot see what was written before.
+/// Enough of a message to recognize it. Only the id and the number are set when it was deleted, and
+/// for people who joined the group later and cannot see what was written before.
 /// </summary>
 /// <param name="Id">The message.</param>
 /// <param name="Number">Its position in the conversation.</param>

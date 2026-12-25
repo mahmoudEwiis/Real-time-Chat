@@ -142,6 +142,7 @@ internal sealed class ConversationService(
                 .FirstOrDefault(),
             dbContext.Messages.Count(message => message.ConversationId == conversation.Id
                 && message.Kind == MessageKind.Text
+                && message.DeletedAt == null
                 && message.SenderId != userId
                 && message.Number > conversation.Members
                     .Where(member => member.UserId == userId)

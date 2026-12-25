@@ -26,7 +26,7 @@ export interface AffectedUser {
 export interface RepliedMessage {
   readonly id: string;
   readonly number: number;
-  /** Null, like the next ones, when the user joined later and cannot see the message. */
+  /** Null, like the next ones, when it was deleted, or the user joined later and cannot see it. */
   readonly senderId: string | null;
   readonly senderName: string | null;
   /** The beginning of the text. */
@@ -43,13 +43,15 @@ export interface Message {
   readonly senderId: string;
   readonly senderName: string;
   readonly clientId: string;
-  /** The text, or the name of a group that was created or renamed. */
+  /** The text, or the name of a group that was created or renamed. Empty when it was deleted. */
   readonly body: string;
   readonly affectedUsers: readonly AffectedUser[];
   /** The message that this one answers. */
   readonly replyTo: RepliedMessage | null;
   readonly sentAt: string;
   readonly editedAt: string | null;
+  /** The message keeps its place, but nothing of what it said. */
+  readonly deletedAt: string | null;
   /** Grows with every change, so the version with the highest one is the current one. */
   readonly changeNumber: number;
 }

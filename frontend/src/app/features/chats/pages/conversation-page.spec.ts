@@ -11,6 +11,7 @@ import { TranslatedTitleStrategy } from '../../../core/i18n/services/translated-
 import en from '../../../core/i18n/translations/en.json';
 import { Conversation, Message, Presence, Receipt, UserProfile } from '../models/chat.models';
 import { FakeHub, provideFakeHub } from '../../../../testing/fake-hub';
+import { stubTopLayer } from '../../../../testing/top-layer';
 
 const MESSAGES = '/api/conversations/with-omar/messages';
 
@@ -20,6 +21,7 @@ describe('Messages', () => {
   let hub: FakeHub;
 
   beforeEach(() => {
+    stubTopLayer();
     localStorage.clear();
     sessionStorage.clear();
     hub = new FakeHub().holdConnection();
@@ -72,6 +74,7 @@ describe('Messages', () => {
       replyTo: null,
       sentAt: '2020-01-01T10:00:00Z',
       editedAt: null,
+      deletedAt: null,
       changeNumber: 0,
       ...values,
     };
@@ -297,6 +300,79 @@ describe('Messages', () => {
 
     await vi.waitFor(() => expect(bodies()).toEqual(['New', 'Message 2']));
     expect(page.querySelector('app-message-quote')?.textContent).toContain('New');
+  });
+
+  /** What the API returns after the message was deleted. */
+  const deletedMessage = (number: number, sender: string) =>
+    message(number, sender, { body: '', deletedAt: 'later', changeNumber: 1 });
+
+  it('deletes an own message after a confirmation', async () => {
+    await open([message(2, 'sara'), message(1, 'omar')]);
+    const buttons = page.querySelectorAll<HTMLButtonElement>(
+      'app-message-list [aria-label="Delete"]',
+    );
+    expect(buttons).toHaveLength(1);
+    const dialog = page.querySelector('app-delete-message-dialog dialog')!;
+
+    buttons[0].click();
+    expect(dialog.hasAttribute('open')).toBe(true);
+    expect(document.activeElement).toBe(button(en['deletion.cancel']));
+    button(en['deletion.cancel'])!.click();
+    expect(dialog.hasAttribute('open')).toBe(false);
+
+    buttons[0].click();
+    button(en['deletion.delete'])!.click();
+    const refused = await next(`${MESSAGES}/message-2`);
+    expect(refused.request.method).toBe('DELETE');
+    refused.flush({ code: 'rate_limited' }, { status: 429, statusText: 'Too Many Requests' });
+    await vi.waitFor(() => expect(dialog.textContent).toContain(en['errors.rate_limited']));
+
+    button(en['deletion.delete'])!.click();
+    (await next(`${MESSAGES}/message-2`)).flush(deletedMessage(2, 'sara'));
+
+    await vi.waitFor(() => expect(bodies()).toEqual(['Message 1']));
+    expect(dialog.hasAttribute('open')).toBe(false);
+    expect(document.activeElement?.textContent).toContain(en['messages.deleted']);
+    expect(document.activeElement?.querySelector('button')).toBeNull();
+    expect(page.querySelector('app-conversation-list li')?.textContent).toContain(
+      en['messages.deleted'],
+    );
+  });
+
+  it('removes a deleted message from replies, and from what the user is writing', async () => {
+    const original = { id: 'message-1', number: 1, senderId: 'id-omar', senderName: 'omar' };
+    await open([
+      message(2, 'sara', { replyTo: { ...original, body: 'Message 1' } }),
+      message(1, 'omar'),
+    ]);
+    page.querySelector<HTMLButtonElement>('app-message-list [aria-label="Reply to omar"]')!.click();
+    await vi.waitFor(() =>
+      expect(page.querySelector('app-composer app-message-quote')).not.toBeNull(),
+    );
+
+    hub.send('MessageDeleted', deletedMessage(1, 'omar'));
+
+    await vi.waitFor(() => expect(bodies()).toEqual(['Message 2']));
+    expect(page.querySelector('app-composer app-message-quote')).toBeNull();
+    expect(page.querySelector('app-message-list app-message-quote')?.textContent).toBe(
+      en['replies.hidden'],
+    );
+  });
+
+  it('does not count or announce an unread message after it was deleted', async () => {
+    await open([]);
+    hub.send('MessageSent', message(1, 'omar'));
+    const unread = () => page.querySelector('app-conversation-list li')?.textContent;
+    await vi.waitFor(() => expect(unread()).toContain('Unread: 1'));
+
+    hub.send('MessageDeleted', deletedMessage(1, 'omar'));
+    (await next('/api/conversations')).flush({
+      items: [conversation(deletedMessage(1, 'omar'))],
+      nextCursor: null,
+    });
+
+    await vi.waitFor(() => expect(unread()).not.toContain('Unread'));
+    expect(page.querySelector('app-message-list [aria-live]')?.textContent).toBe('');
   });
 
   it('asks for changes that were missed', async () => {

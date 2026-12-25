@@ -58,6 +58,11 @@ export class ChatService {
     });
   }
 
+  /** Deletes it for everybody, and returns what is left. */
+  deleteMessage(conversationId: string, id: string): Observable<Message> {
+    return this.http.delete<Message>(['conversations', conversationId, 'messages', id]);
+  }
+
   /**
    * Reads changes to messages that are already here.
    * @param after the number of the last known change

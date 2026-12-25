@@ -114,4 +114,33 @@ public class MessageTests
         Assert.Throws<ArgumentException>(() => _conversation.Edit(message, " ", Now));
         Assert.Equal((0, 0), (group.LastChangeNumber, _conversation.LastChangeNumber));
     }
+
+    [Fact]
+    public void Deleted_message_keeps_only_its_place()
+    {
+        var question = _conversation.Post(_omar, Guid.NewGuid(), "Where?", Now);
+        var message = _conversation.Post(_sara, Guid.NewGuid(), "Here", Now, question);
+        _conversation.Edit(message, "There", Now.AddMinutes(1));
+
+        _conversation.Delete(message, Now.AddMinutes(2));
+
+        Assert.Equal((string.Empty, null, null), (message.Body, message.ReplyToId, message.EditedAt));
+        Assert.Equal((2, 2, Now.AddMinutes(2)), (message.Number, message.ChangeNumber, message.DeletedAt));
+        Assert.Equal((2, Now), (_conversation.LastMessageNumber, _conversation.LastActivityAt));
+        Assert.Throws<InvalidOperationException>(() => _conversation.Edit(message, "Back", Now));
+        Assert.Throws<InvalidOperationException>(() => _conversation.Delete(message, Now));
+        Assert.Throws<ArgumentException>(() => _conversation.Post(_omar, Guid.NewGuid(), "What?", Now, message));
+    }
+
+    [Fact]
+    public void Only_texts_of_the_conversation_can_be_deleted()
+    {
+        var group = Conversation.StartGroup("Friends", _sara, [_omar], Now);
+        var notice = group.Announce(MessageKind.GroupCreated, _sara, [], Now);
+        var message = _conversation.Post(_sara, Guid.NewGuid(), "Hello", Now);
+
+        Assert.Throws<InvalidOperationException>(() => group.Delete(notice, Now));
+        Assert.Throws<ArgumentException>(() => group.Delete(message, Now));
+        Assert.Equal("Hello", message.Body);
+    }
 }

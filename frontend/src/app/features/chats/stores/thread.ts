@@ -26,7 +26,7 @@ export interface MessageEdit {
 
 interface ThreadEvents {
   sent(message: Message): void;
-  edited(message: Message): void;
+  changed(message: Message): void;
   unsentChanged(): void;
 }
 
@@ -146,11 +146,11 @@ export class Thread {
     this.latestReceived.set(message);
   }
 
-  /** Shows a new text of a message that is here. */
-  async receiveEdit(message: Message): Promise<void> {
+  /** Shows the current version of a message that is here. */
+  async receiveChange(message: Message): Promise<void> {
     this.apply([message]);
     if (this.loading()) {
-      // An answer that is on its way may contain the old text.
+      // An answer that is on its way may contain the old version.
       await this.loadQueue;
       this.apply([message]);
     }
@@ -192,12 +192,19 @@ export class Thread {
     update({ ...edit, saving: true, error: null });
     try {
       const edited = await firstValueFrom(this.chat.editMessage(this.conversationId, id, text));
-      void this.receiveEdit(edited);
-      this.events.edited(edited);
+      void this.receiveChange(edited);
+      this.events.changed(edited);
       update(null);
     } catch (error) {
       update({ ...edit, saving: false, error });
     }
+  }
+
+  /** Deletes a message of the user for everybody. */
+  async delete(message: Message): Promise<void> {
+    const deleted = await firstValueFrom(this.chat.deleteMessage(this.conversationId, message.id));
+    void this.receiveChange(deleted);
+    this.events.changed(deleted);
   }
 
   /** Sends the text, as an answer if the user has chosen a message. */
@@ -351,11 +358,23 @@ export class Thread {
       items.map((item) => {
         const message = latest.get(item.id) ?? item;
         const quoted = message.replyTo && latest.get(message.replyTo.id);
-        return message.replyTo && quoted
-          ? { ...message, replyTo: { ...message.replyTo, body: beginningOf(quoted.body) } }
-          : message;
+        return message.replyTo && quoted ? { ...message, replyTo: quote(quoted) } : message;
       }),
     );
+    changed.filter((message) => message.deletedAt !== null).forEach(({ id }) => this.forget(id));
+  }
+
+  /** Stops everything that the user was doing with a message that is deleted now. */
+  private forget(id: string): void {
+    if (this.currentEdit()?.message.id === id) {
+      this.cancelEdit();
+    }
+    if (this.replyingTo()?.id === id) {
+      this.replyingTo.set(null);
+    }
+    if (this.latestReceived()?.id === id) {
+      this.latestReceived.set(null);
+    }
   }
 
   private async loadNewest(replace = false): Promise<void> {
@@ -400,9 +419,12 @@ function lastNumber(messages: readonly Message[]): number {
   return messages.at(-1)?.number ?? 0;
 }
 
-/** Counts characters like the API does, so that no emoji is cut in half. */
-function beginningOf(body: string): string {
-  return [...body].slice(0, QUOTE_LENGTH).join('');
+/** Quotes a message like the API does. Nothing is left of a deleted one. */
+function quote({ id, number, senderId, senderName, body, deletedAt }: Message): RepliedMessage {
+  return deletedAt === null
+    ? // Counted in characters, so that no emoji is cut in half.
+      { id, number, senderId, senderName, body: [...body].slice(0, QUOTE_LENGTH).join('') }
+    : { id, number, senderId: null, senderName: null, body: null };
 }
 
 /** An answer can be older than a change that has already arrived. */

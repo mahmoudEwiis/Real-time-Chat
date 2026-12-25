@@ -96,4 +96,24 @@ public sealed class MessagesController(IMessageService messageService) : Control
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error);
     }
+
+    /// <summary>
+    /// Deletes the user's own message for everybody. What is left of it is returned, because it
+    /// keeps its place in the conversation.
+    /// </summary>
+    [HttpDelete("{messageId:guid}")]
+    [EnableRateLimiting(RateLimitingExtensions.MessagesPolicy)]
+    [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(
+        Guid conversationId,
+        Guid messageId,
+        CancellationToken cancellationToken)
+    {
+        var result = await messageService.DeleteAsync(
+            User.GetUserId(), conversationId, messageId, cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error);
+    }
 }

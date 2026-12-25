@@ -109,12 +109,16 @@ public sealed class Conversation : Entity
     /// </summary>
     public void Edit(Message message, string body, DateTimeOffset now)
     {
-        if (message.ConversationId != Id)
-        {
-            throw new ArgumentException("The message belongs to another conversation.", nameof(message));
-        }
-
+        CheckContains(message);
         message.Edit(body, LastChangeNumber + 1, now);
+        LastChangeNumber = message.ChangeNumber;
+    }
+
+    /// <summary>Removes the text of a message for everybody. The same rules apply as for <see cref="Edit"/>.</summary>
+    public void Delete(Message message, DateTimeOffset now)
+    {
+        CheckContains(message);
+        message.Delete(LastChangeNumber + 1, now);
         LastChangeNumber = message.ChangeNumber;
     }
 
@@ -175,6 +179,14 @@ public sealed class Conversation : Entity
         }
 
         _members.Remove(member);
+    }
+
+    private void CheckContains(Message message)
+    {
+        if (message.ConversationId != Id)
+        {
+            throw new ArgumentException("The message belongs to another conversation.", nameof(message));
+        }
     }
 
     private ConversationMember Add(Guid userId, MemberRole role, DateTimeOffset now)

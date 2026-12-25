@@ -43,10 +43,10 @@ export class ThreadStore {
     this.conversations.applyMessage(message);
   }
 
-  /** Shows a new text that was written on any device. */
-  receiveEdit(message: Message): void {
-    void this.threads.get(message.conversationId)?.receiveEdit(message);
-    this.conversations.applyEdit(message);
+  /** Shows that a message was edited or deleted on any device. */
+  receiveChange(message: Message): void {
+    void this.threads.get(message.conversationId)?.receiveChange(message);
+    this.conversations.applyChange(message);
   }
 
   /** Call this after an interruption. Closed conversations catch up when they are opened again. */
@@ -64,7 +64,7 @@ export class ThreadStore {
     if (thread === undefined) {
       thread = new Thread(conversationId, this.chat, {
         sent: (message) => this.conversations.applyMessage(message),
-        edited: (message) => this.conversations.applyEdit(message),
+        changed: (message) => this.conversations.applyChange(message),
         unsentChanged: () => this.saveUnsent(),
       });
       this.threads.set(conversationId, thread);

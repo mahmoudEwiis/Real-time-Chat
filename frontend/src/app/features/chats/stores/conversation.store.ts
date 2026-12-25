@@ -88,6 +88,7 @@ export class ConversationStore {
       const isUnread =
         message.kind === 'text' &&
         message.senderId !== this.userId &&
+        message.deletedAt === null &&
         message.number > conversation.receipt.readNumber;
       const updated = {
         ...conversation,
@@ -103,8 +104,8 @@ export class ConversationStore {
     }
   }
 
-  /** Shows the new text when it is the newest message of its conversation. */
-  applyEdit(message: Message): void {
+  /** Shows the current version when it is the newest message of its conversation. */
+  applyChange(message: Message): void {
     this.items.update(
       (items) =>
         items?.map((item) =>
@@ -113,6 +114,18 @@ export class ConversationStore {
             : item,
         ) ?? null,
     );
+
+    const conversation = this.find(message.conversationId);
+    if (
+      message.deletedAt !== null &&
+      message.senderId !== this.userId &&
+      conversation !== undefined &&
+      conversation.unreadCount > 0 &&
+      message.number > conversation.receipt.readNumber
+    ) {
+      // The list may have been loaded after the deletion, so only the server knows the count.
+      void this.refresh();
+    }
   }
 
   /** The user has read everything up to this number on this device. */

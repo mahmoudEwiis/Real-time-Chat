@@ -64,6 +64,7 @@ describe('Chats', () => {
         replyTo: null,
         sentAt: at,
         editedAt: null,
+        deletedAt: null,
         changeNumber: 0,
       },
     };

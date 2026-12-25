@@ -42,8 +42,10 @@ internal sealed class MessageService(
             .SingleOrDefaultAsync(cancellationToken);
         if (existing is not null)
         {
-            return existing.ConversationId == conversationId && existing.Body == body
-                && existing.ReplyTo?.Id == request.ReplyToId
+            // The sender can have deleted it on another device before this one got the answer.
+            var isSame = existing.DeletedAt is not null
+                || (existing.Body == body && existing.ReplyTo?.Id == request.ReplyToId);
+            return existing.ConversationId == conversationId && isSame
                 ? existing
                 : MessageErrors.ClientIdReused;
         }
@@ -55,6 +57,7 @@ internal sealed class MessageService(
                 message => message.Id == replyToId
                     && message.ConversationId == conversationId
                     && message.Kind == MessageKind.Text
+                    && message.DeletedAt == null
                     && message.Number > hiddenUpTo,
                 cancellationToken);
             if (replyTo is null)
@@ -99,23 +102,22 @@ internal sealed class MessageService(
 
         // Changes are numbered, so they have to wait for each other as well.
         var conversation = await LockAsync(conversationId, cancellationToken);
-        if (conversation is null
-            || await FindHiddenUpToAsync(userId, conversationId, cancellationToken) is not { } hiddenUpTo)
+        if (conversation is null)
         {
             return ConversationErrors.NotFound;
         }
 
-        var message = await dbContext.Messages.SingleOrDefaultAsync(
-            item => item.Id == messageId && item.ConversationId == conversationId && item.Number > hiddenUpTo,
-            cancellationToken);
-        if (message is null)
+        var found = await FindOwnTextAsync(
+            userId, conversationId, messageId, MessageErrors.NotEditable, cancellationToken);
+        if (!found.IsSuccess)
         {
-            return MessageErrors.NotFound;
+            return found.Error;
         }
 
-        if (message.SenderId != userId || message.Kind is not MessageKind.Text)
+        var message = found.Value;
+        if (message.DeletedAt is not null)
         {
-            return MessageErrors.NotEditable;
+            return MessageErrors.NotFound;
         }
 
         var body = request.Body.Trim();
@@ -131,6 +133,43 @@ internal sealed class MessageService(
 
         var response = await GetAsync(messageId, userId);
         await TellMembersAsync(response, notifier.MessageEditedAsync);
+
+        return response;
+    }
+
+    public async Task<Result<MessageResponse>> DeleteAsync(
+        Guid userId,
+        Guid conversationId,
+        Guid messageId,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        var conversation = await LockAsync(conversationId, cancellationToken);
+        if (conversation is null)
+        {
+            return ConversationErrors.NotFound;
+        }
+
+        var found = await FindOwnTextAsync(
+            userId, conversationId, messageId, MessageErrors.NotDeletable, cancellationToken);
+        if (!found.IsSuccess)
+        {
+            return found.Error;
+        }
+
+        if (found.Value.DeletedAt is not null)
+        {
+            // A device that did not get the answer tries again.
+            return await GetAsync(messageId, userId);
+        }
+
+        conversation.Delete(found.Value, timeProvider.GetUtcNow());
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        var response = await GetAsync(messageId, userId);
+        await TellMembersAsync(response, notifier.MessageDeletedAsync);
 
         return response;
     }
@@ -210,6 +249,30 @@ internal sealed class MessageService(
         dbContext.Conversations
             .FromSql($"SELECT * FROM conversations WHERE id = {conversationId} FOR UPDATE")
             .SingleOrDefaultAsync(cancellationToken);
+
+    /// <summary>Finds a text that the user has written, even if it was deleted.</summary>
+    private async Task<Result<Message>> FindOwnTextAsync(
+        Guid userId,
+        Guid conversationId,
+        Guid messageId,
+        Error notOwnText,
+        CancellationToken cancellationToken)
+    {
+        if (await FindHiddenUpToAsync(userId, conversationId, cancellationToken) is not { } hiddenUpTo)
+        {
+            return ConversationErrors.NotFound;
+        }
+
+        var message = await dbContext.Messages.SingleOrDefaultAsync(
+            item => item.Id == messageId && item.ConversationId == conversationId && item.Number > hiddenUpTo,
+            cancellationToken);
+        if (message is null)
+        {
+            return MessageErrors.NotFound;
+        }
+
+        return message.SenderId == userId && message.Kind is MessageKind.Text ? message : notOwnText;
+    }
 
     private Task<MessageResponse> GetAsync(Guid messageId, Guid readerId) =>
         dbContext.Messages

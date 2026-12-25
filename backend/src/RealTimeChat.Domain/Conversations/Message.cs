@@ -26,7 +26,7 @@ public sealed class Message : Entity
     /// <summary>Chosen by the sender's device, so that sending again after a lost response creates no duplicate.</summary>
     public Guid ClientId { get; private set; }
 
-    /// <summary>The text, or the name of a group that was created or renamed. Otherwise empty.</summary>
+    /// <summary>The text, or the name of a group that was created or renamed. Empty for a deleted text and other notices.</summary>
     public string Body { get; private set; } = null!;
 
     /// <summary>The other people whom a change of the group was about.</summary>
@@ -39,6 +39,12 @@ public sealed class Message : Entity
 
     /// <summary>When the text was last edited. Null if it is still the first one.</summary>
     public DateTimeOffset? EditedAt { get; private set; }
+
+    /// <summary>
+    /// When the sender deleted it. The message keeps its place, so that numbers have no gaps, but
+    /// nothing of what it said.
+    /// </summary>
+    public DateTimeOffset? DeletedAt { get; private set; }
 
     /// <summary>
     /// The position of the last change among all changes to messages of the conversation. Devices use
@@ -56,7 +62,8 @@ public sealed class Message : Entity
         DateTimeOffset now)
     {
         CheckBody(body);
-        if (replyTo is not null && (replyTo.ConversationId != conversationId || replyTo.Kind is not MessageKind.Text))
+        if (replyTo is not null
+            && (replyTo.ConversationId != conversationId || replyTo is not { Kind: MessageKind.Text, DeletedAt: null }))
         {
             throw new ArgumentException("Only texts in the same conversation can be answered.", nameof(replyTo));
         }
@@ -96,14 +103,30 @@ public sealed class Message : Entity
     internal void Edit(string body, long changeNumber, DateTimeOffset now)
     {
         CheckBody(body);
-        if (Kind is not MessageKind.Text)
-        {
-            throw new InvalidOperationException("Only texts can be edited.");
-        }
+        CheckCanChange();
 
         Body = body;
         EditedAt = now;
         ChangeNumber = changeNumber;
+    }
+
+    internal void Delete(long changeNumber, DateTimeOffset now)
+    {
+        CheckCanChange();
+
+        Body = string.Empty;
+        ReplyToId = null;
+        EditedAt = null;
+        DeletedAt = now;
+        ChangeNumber = changeNumber;
+    }
+
+    private void CheckCanChange()
+    {
+        if (Kind is not MessageKind.Text || DeletedAt is not null)
+        {
+            throw new InvalidOperationException("Only texts that still exist can be changed.");
+        }
     }
 
     private static void CheckBody(string body)

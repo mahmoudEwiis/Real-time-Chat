@@ -8,7 +8,7 @@ namespace RealTimeChat.Infrastructure.Conversations;
 internal static class MessageMappings
 {
     /// <param name="dbContext">The database that the messages come from.</param>
-    /// <param name="readerId">Who will see the response. Replies must not reveal messages that are hidden from them.</param>
+    /// <param name="readerId">Who will see the response. Replies must not reveal messages that are hidden from them, or deleted.</param>
     public static Expression<Func<Message, MessageResponse>> ToResponse(ApplicationDbContext dbContext, Guid readerId) =>
         message => new MessageResponse(
             message.Id,
@@ -37,7 +37,7 @@ internal static class MessageMappings
                         .Select(user => user.DisplayName)
                         .First(),
                     Body = replied.Body.Substring(0, RepliedMessageResponse.BodyMaxLength),
-                    IsVisible = dbContext.Set<ConversationMember>().Any(member =>
+                    IsVisible = replied.DeletedAt == null && dbContext.Set<ConversationMember>().Any(member =>
                         member.ConversationId == replied.ConversationId
                         && member.UserId == readerId
                         && member.HiddenUpToNumber < replied.Number),
@@ -51,5 +51,6 @@ internal static class MessageMappings
                 .FirstOrDefault(),
             message.SentAt,
             message.EditedAt,
+            message.DeletedAt,
             message.ChangeNumber);
 }

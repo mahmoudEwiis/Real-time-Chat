@@ -42,6 +42,16 @@ public interface IMessageService
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// Deletes a message that the user has written, for everybody. An empty message stays in its
+    /// place. Deleting it again changes nothing.
+    /// </summary>
+    Task<Result<MessageResponse>> DeleteAsync(
+        Guid userId,
+        Guid conversationId,
+        Guid messageId,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Reads messages that changed after a device has loaded them, or that are quoted by one of
     /// those. The cursor is the number of the change to continue after.
     /// </summary>
