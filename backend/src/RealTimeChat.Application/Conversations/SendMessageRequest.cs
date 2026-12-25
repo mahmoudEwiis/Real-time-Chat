@@ -11,8 +11,5 @@ internal sealed class SendMessageRequestValidator : AbstractValidator<SendMessag
     public SendMessageRequestValidator() =>
         RuleFor(request => request.Body)
             .NotEmpty()
-            .MaximumLength(Message.BodyMaxLength)
-            // PostgreSQL cannot store this character in text.
-            .Must(body => !body.Contains('\0', StringComparison.Ordinal))
-            .WithMessage("Remove the invalid characters.");
+            .MaximumLength(Message.BodyMaxLength);
 }
