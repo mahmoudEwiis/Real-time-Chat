@@ -55,7 +55,6 @@ public sealed class AvatarsController(IAvatarService avatarService) : Controller
         }
 
         Response.Headers.CacheControl = "public, max-age=31536000, immutable";
-        Response.Headers.XContentTypeOptions = "nosniff";
         return File(image, "image/webp");
     }
 }

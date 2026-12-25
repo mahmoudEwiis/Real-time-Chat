@@ -18,6 +18,7 @@ internal static class RateLimitingExtensions
     public const string AttachmentsPolicy = "attachments";
     public const string UploadsPolicy = "uploads";
     public const string ReportsPolicy = "reports";
+    public const string ConnectionsPolicy = "connections";
 
     public static IServiceCollection AddApiRateLimiting(this IServiceCollection services)
     {
@@ -44,6 +45,7 @@ internal static class RateLimitingExtensions
             limiter.AddPolicy(AttachmentsPolicy, context => PerUser(context, options => options.AttachmentsPerMinute));
             limiter.AddPolicy(UploadsPolicy, context => PerUser(context, options => options.UploadsPerMinute));
             limiter.AddPolicy(ReportsPolicy, context => PerUser(context, options => options.ReportsPerMinute));
+            limiter.AddPolicy(ConnectionsPolicy, LimitConnections);
         });
     }
 
@@ -74,6 +76,22 @@ internal static class RateLimitingExtensions
         context.User.Identity?.IsAuthenticated == true
             ? CreatePartition(context, context.User.GetUserId().ToString(), getLimit)
             : PerAddress(context, getLimit);
+
+    /// <summary>The request of a WebSocket lasts as long as the connection, and occupies its place until then.</summary>
+    private static RateLimitPartition<string> LimitConnections(HttpContext context)
+    {
+        // Rejected afterwards. A shared limit would let visitors keep out the users behind the same address.
+        if (context.User.Identity?.IsAuthenticated != true)
+        {
+            return RateLimitPartition.GetNoLimiter(string.Empty);
+        }
+
+        var options = context.RequestServices.GetRequiredService<IOptions<RateLimitOptions>>().Value;
+
+        return RateLimitPartition.GetConcurrencyLimiter(
+            context.User.GetUserId().ToString(),
+            _ => new ConcurrencyLimiterOptions { PermitLimit = options.ConnectionsPerUser });
+    }
 
     private static RateLimitPartition<string> CreatePartition(
         HttpContext context,

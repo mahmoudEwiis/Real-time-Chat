@@ -16,6 +16,7 @@ using Scalar.AspNetCore;
 DotEnvFile.LoadForDevelopment();
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -36,6 +37,7 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+app.UseSecurityHeaders();
 app.UseClientAddressFromProxy();
 app.UseExceptionHandler();
 app.UseStatusCodePages();

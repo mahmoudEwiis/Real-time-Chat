@@ -41,4 +41,12 @@ public sealed class RateLimitOptions
     /// <summary>Messages and people reported per minute from one user.</summary>
     [Range(1, int.MaxValue)]
     public int ReportsPerMinute { get; init; } = 10;
+
+    /// <summary>Live connections that one user has at the same time. Every device and every tab needs one.</summary>
+    [Range(1, int.MaxValue)]
+    public int ConnectionsPerUser { get; init; } = 20;
+
+    /// <summary>Calls per minute over all live connections of one user. Someone who types causes about 20.</summary>
+    [Range(1, int.MaxValue)]
+    public int HubCallsPerMinute { get; init; } = 120;
 }

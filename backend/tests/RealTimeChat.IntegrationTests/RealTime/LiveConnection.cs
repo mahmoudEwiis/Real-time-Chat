@@ -1,5 +1,6 @@
 using System.Threading.Channels;
 using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.SignalR.Client;
 using RealTimeChat.Application.Conversations;
 using RealTimeChat.Application.Presence;
@@ -47,10 +48,10 @@ internal sealed class LiveConnection : IAsyncDisposable
         };
     }
 
-    public static Task<LiveConnection> OpenAsync(ApiFactory factory, SignedInClient client) =>
+    public static Task<LiveConnection> OpenAsync(WebApplicationFactory<Program> factory, SignedInClient client) =>
         OpenAsync(factory, client.Http.DefaultRequestHeaders.Authorization!.Parameter!);
 
-    public static async Task<LiveConnection> OpenAsync(ApiFactory factory, string token)
+    public static async Task<LiveConnection> OpenAsync(WebApplicationFactory<Program> factory, string token)
     {
         var connection = new HubConnectionBuilder()
             .WithUrl($"https://localhost/hubs/chat?access_token={token}", options =>
@@ -107,6 +108,9 @@ internal sealed class LiveConnection : IAsyncDisposable
 
     public Task SendTypingAsync(Guid conversationId) =>
         _connection.InvokeAsync("Typing", conversationId, TestContext.Current.CancellationToken);
+
+    public Task SendAsync(string method, object argument) =>
+        _connection.InvokeAsync(method, argument, TestContext.Current.CancellationToken);
 
     public Task WaitUntilClosedAsync() => _closed.Task.WaitAsync(Timeout);
 

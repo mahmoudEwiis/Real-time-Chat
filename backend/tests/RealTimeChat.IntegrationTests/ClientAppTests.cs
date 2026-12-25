@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Hosting;
 
 namespace RealTimeChat.IntegrationTests;
@@ -36,6 +37,21 @@ public sealed class ClientAppTests(ApiFactory factory) : IClassFixture<ApiFactor
     }
 
     [Theory]
+    [InlineData("/")]
+    [InlineData("/index.html")]
+    public async Task Only_the_scripts_of_the_page_may_run(string path)
+    {
+        // This one has a hash that everybody can calculate, with line breaks as browsers see them.
+        using var client = CreateClient("<script>\r\nrun()\r\n</script><script src=\"main-ABC.js\"></script>");
+
+        using var response = await client.GetAsync(path, Token);
+
+        var hash = Convert.ToBase64String(SHA256.HashData("\nrun()\n"u8));
+        var policy = Assert.Single(response.Headers.GetValues("Content-Security-Policy"));
+        Assert.Contains($"; script-src 'self' 'sha256-{hash}'; ", policy, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("GET", "/api/unknown")]
     [InlineData("GET", "/hubs/unknown")]
     [InlineData("GET", "/openapi/v1.json")]
@@ -53,9 +69,9 @@ public sealed class ClientAppTests(ApiFactory factory) : IClassFixture<ApiFactor
 
     public void Dispose() => _webRoot.Delete(recursive: true);
 
-    private HttpClient CreateClient()
+    private HttpClient CreateClient(string page = "<app-root>")
     {
-        File.WriteAllText(Path.Combine(_webRoot.FullName, "index.html"), "<app-root>");
+        File.WriteAllText(Path.Combine(_webRoot.FullName, "index.html"), page);
         File.WriteAllText(Path.Combine(_webRoot.FullName, "main-ABC.js"), "run()");
 
         return factory.WithWebHostBuilder(builder => builder.UseWebRoot(_webRoot.FullName)).CreateClient();

@@ -49,7 +49,6 @@ public sealed class AttachmentsController(IAttachmentService attachmentService) 
         var disposition = new ContentDispositionHeaderValue(isImage ? "inline" : "attachment");
         disposition.SetHttpFileName(attachment.FileName);
         Response.Headers.ContentDisposition = disposition.ToString();
-        Response.Headers.XContentTypeOptions = "nosniff";
         // Browsers keep it, but ask every time, because the user can lose access to it.
         Response.Headers.CacheControl = "private, no-cache";
 

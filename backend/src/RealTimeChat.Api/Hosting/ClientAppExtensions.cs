@@ -16,7 +16,7 @@ internal static class ClientAppExtensions
     /// <summary>Must come before routing: files are skipped once an endpoint was chosen.</summary>
     public static void UseClientAppFiles(this WebApplication app)
     {
-        if (!FindPage(app.Environment).Exists)
+        if (!app.Environment.FindClientPage().Exists)
         {
             return;
         }
@@ -40,7 +40,7 @@ internal static class ClientAppExtensions
     public static void MapClientApp(this WebApplication app) =>
         app.MapFallback("{*path}", (HttpContext context, IWebHostEnvironment environment) =>
         {
-            var page = FindPage(environment);
+            var page = environment.FindClientPage();
             if (!page.Exists || !IsPageRequest(context.Request))
             {
                 return Results.NotFound();
@@ -57,6 +57,7 @@ internal static class ClientAppExtensions
         && !Path.HasExtension(request.Path.Value)
         && !ServerPaths.Any(path => request.Path.StartsWithSegments(path, StringComparison.OrdinalIgnoreCase));
 
-    private static IFileInfo FindPage(IWebHostEnvironment environment) =>
+    /// <summary>The page that starts the application. It only exists in a deployment.</summary>
+    public static IFileInfo FindClientPage(this IWebHostEnvironment environment) =>
         environment.WebRootFileProvider.GetFileInfo(Page);
 }
