@@ -60,9 +60,12 @@ describe('Messages', () => {
       id: `message-${number}`,
       conversationId: 'with-omar',
       number,
+      kind: 'text',
       senderId: `id-${sender}`,
+      senderName: sender,
       clientId: `client-${number}`,
       body: `Message ${number}`,
+      affectedUsers: [],
       sentAt: '2020-01-01T10:00:00Z',
       ...values,
     };
@@ -74,6 +77,7 @@ describe('Messages', () => {
   function conversation(lastMessage: Message | null, partnerPresence = offline): Conversation {
     return {
       id: 'with-omar',
+      group: null,
       partner: person('omar'),
       partnerPresence,
       receipt: nothing,

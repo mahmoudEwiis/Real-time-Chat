@@ -21,9 +21,10 @@ import { ChatService } from '../services/chat.service';
 import { Composer } from '../components/composer';
 import { MessageList } from '../components/message-list';
 import { PresenceText } from '../components/presence-text';
-import { Conversation } from '../models/chat.models';
+import { Conversation, titleOf } from '../models/chat.models';
 import { ChatLiveService } from '../services/chat-live.service';
 import { ReceiptService } from '../services/receipt.service';
+import { ConversationStore } from '../stores/conversation.store';
 import { PartnerReceiptStore } from '../stores/partner-receipt.store';
 import { PresenceStore } from '../stores/presence.store';
 import { ThreadStore } from '../stores/thread.store';
@@ -48,16 +49,21 @@ import { TypingStore } from '../stores/typing.store';
           [attr.aria-label]="t('chats.back')"
           ><app-icon name="back"
         /></a>
-        @if (conversation.hasValue()) {
-          @let partner = conversation.value().partner;
-          <app-avatar class="size-10" [name]="partner.displayName" [url]="partner.avatarUrl" />
+        @if (current(); as current) {
+          <app-avatar class="size-10" [name]="title()" [url]="current.partner?.avatarUrl ?? null" />
           <div class="min-w-0">
             <h2 class="truncate font-semibold">
-              <bdi>{{ partner.displayName }}</bdi>
+              <bdi>{{ title() }}</bdi>
             </h2>
-            @if (typing.isTyping(id(), partner.id)) {
-              <p class="truncate text-sm text-brand">{{ t('chats.typing') }}</p>
-            } @else {
+            @if (typing.isAnyoneTyping(id())) {
+              <p class="truncate text-sm text-brand">
+                {{ t(current.group ? 'chats.someone_typing' : 'chats.typing') }}
+              </p>
+            } @else if (current.group; as group) {
+              <p class="truncate text-sm text-ink-muted">
+                {{ t('groups.members', { count: group.memberCount }) }}
+              </p>
+            } @else if (current.partner; as partner) {
               <app-presence-text class="block truncate" [userId]="partner.id" />
             }
           </div>
@@ -68,7 +74,7 @@ import { TypingStore } from '../stores/typing.store';
         <app-message-list
           class="min-h-0 flex-1"
           [thread]="thread()"
-          [partnerName]="conversation.value().partner.displayName"
+          [isGroup]="conversation.value().group !== null"
           #list
         />
         @if (thread().error()) {
@@ -94,6 +100,7 @@ export class ConversationPage {
   readonly id = input.required<string>();
 
   private readonly chat = inject(ChatService);
+  private readonly conversations = inject(ConversationStore);
   private readonly partnerReceipts = inject(PartnerReceiptStore);
   private readonly presence = inject(PresenceStore);
   private readonly threads = inject(ThreadStore);
@@ -104,6 +111,19 @@ export class ConversationPage {
   protected readonly conversation = rxResource({
     params: () => this.id(),
     stream: ({ params: id }) => this.load(id),
+  });
+
+  /** The list is told about changes to groups, so what it knows comes first. */
+  protected readonly current = computed(() => {
+    if (!this.conversation.hasValue()) {
+      return null;
+    }
+    const loaded = this.conversation.value();
+    return this.conversations.conversations()?.find((item) => item.id === loaded.id) ?? loaded;
+  });
+  protected readonly title = computed(() => {
+    const current = this.current();
+    return current === null ? '' : titleOf(current);
   });
 
   constructor() {

@@ -6,14 +6,35 @@ export interface UserProfile {
   readonly avatarUrl: string | null;
 }
 
+export type MessageKind =
+  | 'text'
+  | 'groupCreated'
+  | 'groupRenamed'
+  | 'membersAdded'
+  | 'memberRemoved'
+  | 'memberLeft'
+  | 'adminAdded'
+  | 'adminRemoved'
+  | 'ownerChanged';
+
+export interface AffectedUser {
+  readonly id: string;
+  readonly displayName: string;
+}
+
 export interface Message {
   readonly id: string;
   readonly conversationId: string;
   /** The position in the conversation, starting at 1 and without gaps. */
   readonly number: number;
+  /** Everything but a text tells how the sender changed the group. See NoticeService. */
+  readonly kind: MessageKind;
   readonly senderId: string;
+  readonly senderName: string;
   readonly clientId: string;
+  /** The text, or the name of a group that was created or renamed. */
   readonly body: string;
+  readonly affectedUsers: readonly AffectedUser[];
   readonly sentAt: string;
 }
 
@@ -45,18 +66,34 @@ export interface ReceiptChange {
   readonly receipt: Receipt;
 }
 
+export type MemberRole = 'member' | 'admin' | 'owner';
+
+export interface Group {
+  readonly name: string;
+  readonly memberCount: number;
+  /** What the user may do. */
+  readonly role: MemberRole;
+}
+
+/** Either a group, or a direct conversation with a partner. */
 export interface Conversation {
   readonly id: string;
-  readonly partner: UserProfile;
+  readonly group: Group | null;
+  readonly partner: UserProfile | null;
   /** As it was when the conversation was loaded. PresenceStore has the current one. */
-  readonly partnerPresence: Presence;
+  readonly partnerPresence: Presence | null;
   readonly receipt: Receipt;
   /** As it was when the conversation was loaded. PartnerReceiptStore has the current one. */
-  readonly partnerReceipt: Receipt;
-  /** Messages of others that the user has not read. */
+  readonly partnerReceipt: Receipt | null;
+  /** Texts of others that the user has not read. */
   readonly unreadCount: number;
   readonly lastMessage: Message | null;
   readonly lastActivityAt: string;
+}
+
+/** What the user sees as the name of the conversation. */
+export function titleOf(conversation: Conversation): string {
+  return conversation.group?.name ?? conversation.partner?.displayName ?? '';
 }
 
 export interface CursorPage<T> {

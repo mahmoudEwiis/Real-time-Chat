@@ -43,6 +43,7 @@ describe('Chats', () => {
     const at = `2020-01-01T10:${String(minute).padStart(2, '0')}:00Z`;
     return {
       id: `with-${name}`,
+      group: null,
       partner: person(name),
       partnerPresence: { isOnline: false, lastSeenAt: null },
       receipt: { deliveredNumber: 0, readNumber: 0 },
@@ -53,9 +54,12 @@ describe('Chats', () => {
         id: `message-${name}`,
         conversationId: `with-${name}`,
         number: 1,
+        kind: 'text',
         senderId: `id-${sender}`,
+        senderName: sender,
         clientId: 'client',
         body,
+        affectedUsers: [],
         sentAt: at,
       },
     };
@@ -212,6 +216,6 @@ describe('Chats', () => {
 
     (await next('/api/users?query=nobody')).flush({ items: [], nextCursor: null });
 
-    await vi.waitFor(() => expect(page.textContent).toContain(en['new_chat.nobody']));
+    await vi.waitFor(() => expect(page.textContent).toContain(en['user_search.nobody']));
   });
 });

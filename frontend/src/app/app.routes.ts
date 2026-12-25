@@ -43,6 +43,12 @@ export const routes: Routes = [
               ),
           },
           {
+            path: 'new-group',
+            title: 'new_group.title' satisfies TranslationKey,
+            loadComponent: () =>
+              import('./features/chats/pages/new-group').then((module) => module.NewGroup),
+          },
+          {
             path: ':id',
             loadComponent: () =>
               import('./features/chats/pages/conversation-page').then(

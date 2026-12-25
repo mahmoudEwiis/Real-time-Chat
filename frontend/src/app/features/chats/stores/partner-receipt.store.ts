@@ -3,7 +3,7 @@ import { Conversation, Receipt } from '../models/chat.models';
 
 export type MessageStatus = 'sent' | 'delivered' | 'read';
 
-/** How far the other people are. Provided by the shell, like the other stores. */
+/** How far the other person of each direct conversation is. Provided by the shell, like the other stores. */
 @Injectable()
 export class PartnerReceiptStore {
   /** By conversation. */
@@ -19,7 +19,11 @@ export class PartnerReceiptStore {
   }
 
   learn(conversations: readonly Conversation[]): void {
-    conversations.forEach(({ id, partnerReceipt }) => this.advance(id, partnerReceipt));
+    for (const { id, partnerReceipt } of conversations) {
+      if (partnerReceipt !== null) {
+        this.advance(id, partnerReceipt);
+      }
+    }
   }
 
   /** Receipts only move forward, so it does not matter in which order they arrive. */

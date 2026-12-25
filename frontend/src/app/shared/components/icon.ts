@@ -4,6 +4,9 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 const ICONS = {
   back: 'M20 12H4M10 6l-6 6 6 6',
   chats: 'M20 12a8 8 0 0 1-11.6 7.1L4 20l.9-4.4A8 8 0 1 1 20 12z',
+  close: 'M7 7l10 10M17 7 7 17',
+  group:
+    'M12.5 8.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zM2.5 19a6.5 6.5 0 0 1 13 0M15.5 5.2a3.5 3.5 0 0 1 0 6.6M18 13.8a6.5 6.5 0 0 1 3.5 5.2',
   'new-chat':
     'M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6M18.4 3.6a2 2 0 0 1 2.8 2.8L12.5 15 9 16l1-3.5z',
   profile: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4.5 20a7.5 7.5 0 0 1 15 0',

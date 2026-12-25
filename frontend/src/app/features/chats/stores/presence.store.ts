@@ -27,7 +27,11 @@ export class PresenceStore {
     this.entries.update((entries) => {
       const updated = new Map(entries);
       for (const { partner, partnerPresence } of conversations) {
-        if ((entries.get(partner.id)?.event ?? 0) <= requestedAt) {
+        if (
+          partner !== null &&
+          partnerPresence !== null &&
+          (entries.get(partner.id)?.event ?? 0) <= requestedAt
+        ) {
           updated.set(partner.id, { presence: partnerPresence, event: 0 });
         }
       }

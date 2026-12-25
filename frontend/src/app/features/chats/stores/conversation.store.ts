@@ -41,6 +41,17 @@ export class ConversationStore {
     }
   }
 
+  /** Shows a conversation that the user has just started. */
+  add(conversation: Conversation): void {
+    const current = this.items();
+    if (current === null) {
+      // An answer that is on its way may not contain it yet.
+      void this.refresh();
+    } else {
+      this.items.set(merge(current, keepNewer([conversation], current)));
+    }
+  }
+
   /** Shows a new message in the list, and moves its conversation to the top. */
   applyMessage(message: Message): void {
     const current = this.items();
@@ -54,7 +65,9 @@ export class ConversationStore {
     const lastNumber = conversation.lastMessage?.number ?? 0;
     if (message.number > lastNumber) {
       const isUnread =
-        message.senderId !== this.userId && message.number > conversation.receipt.readNumber;
+        message.kind === 'text' &&
+        message.senderId !== this.userId &&
+        message.number > conversation.receipt.readNumber;
       const updated = {
         ...conversation,
         lastMessage: message,
@@ -179,7 +192,8 @@ function keepNewer(
         return item;
       }
       return (known.lastMessage?.number ?? 0) > (item.lastMessage?.number ?? 0)
-        ? withRead(known, item.receipt.readNumber)
+        ? // Changes to a group do not come with the messages, so only the loaded one has them.
+          withRead({ ...known, group: item.group }, item.receipt.readNumber)
         : withRead(item, known.receipt.readNumber);
     }),
   );

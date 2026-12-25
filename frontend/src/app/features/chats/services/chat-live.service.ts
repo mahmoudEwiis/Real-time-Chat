@@ -36,6 +36,9 @@ export class ChatLiveService {
       typing.stop(message.conversationId, message.senderId);
       threads.receive(message);
     });
+    // Both need the current state from the server. The list asks for it once, even when they coincide.
+    hub.on('ConversationAdded', () => void conversations.refresh());
+    hub.on('ConversationChanged', () => void conversations.refresh());
     hub.on('ReceiptChanged', (change: ReceiptChange) => {
       if (change.userId === userId) {
         conversations.applyReceipt(change.conversationId, change.receipt);

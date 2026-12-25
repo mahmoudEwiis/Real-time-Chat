@@ -7,7 +7,9 @@ import { Avatar } from '../../../shared/components/avatar';
 import { Icon } from '../../../shared/components/icon';
 import { Tooltip } from '../../../shared/directives/tooltip';
 import { shortTime } from '../../../shared/utils/time';
+import { titleOf } from '../models/chat.models';
 import { ChatLiveService } from '../services/chat-live.service';
+import { NoticeService } from '../services/notice.service';
 import { ConversationStore } from '../stores/conversation.store';
 import { PartnerReceiptStore } from '../stores/partner-receipt.store';
 import { PresenceStore } from '../stores/presence.store';
@@ -42,8 +44,8 @@ import { MessageStatusIcon } from './message-status-icon';
               <span class="relative">
                 <app-avatar
                   class="size-12 text-lg"
-                  [name]="row.partner.displayName"
-                  [url]="row.partner.avatarUrl"
+                  [name]="row.title"
+                  [url]="row.partner?.avatarUrl ?? null"
                 />
                 @if (row.isOnline) {
                   <span
@@ -55,7 +57,7 @@ import { MessageStatusIcon } from './message-status-icon';
               </span>
               <span class="min-w-0 flex-1">
                 <span class="flex items-baseline justify-between gap-2">
-                  <bdi class="truncate font-medium">{{ row.partner.displayName }}</bdi>
+                  <bdi class="truncate font-medium">{{ row.title }}</bdi>
                   <time class="shrink-0 text-xs text-ink-muted" [attr.datetime]="row.time">{{
                     row.shortTime
                   }}</time>
@@ -63,15 +65,24 @@ import { MessageStatusIcon } from './message-status-icon';
                 <span class="flex items-center gap-2">
                   @if (row.isTyping) {
                     <span class="min-w-0 flex-1 truncate text-sm text-brand">{{
-                      t('chats.typing')
+                      t(row.group ? 'chats.someone_typing' : 'chats.typing')
+                    }}</span>
+                  } @else if (row.notice) {
+                    <span class="min-w-0 flex-1 truncate text-sm text-ink-muted">{{
+                      row.notice
                     }}</span>
                   } @else if (row.lastMessage; as message) {
                     <span class="flex min-w-0 flex-1 gap-1 text-sm text-ink-muted">
                       @if (row.isOwn) {
                         <app-message-status-icon
-                          [status]="receipts.statusOf(row.id, message.number)"
+                          [status]="row.group ? 'sent' : receipts.statusOf(row.id, message.number)"
                         />
                         <span class="shrink-0">{{ t('chats.you') }}</span>
+                      } @else if (row.group) {
+                        <span class="max-w-1/2 shrink-0 truncate"
+                          ><bdi>{{ message.senderName }}</bdi
+                          >:</span
+                        >
                       }
                       <bdi class="truncate">{{ message.body }}</bdi>
                     </span>
@@ -129,6 +140,7 @@ export class ConversationList {
   private readonly presence = inject(PresenceStore);
   protected readonly receipts = inject(PartnerReceiptStore);
   private readonly typing = inject(TypingStore);
+  private readonly notices = inject(NoticeService);
   private readonly live = inject(ChatLiveService);
   protected readonly store = inject(ConversationStore);
   protected readonly t = this.i18n.t;
@@ -137,9 +149,13 @@ export class ConversationList {
     this.store.conversations()?.map((conversation) => ({
       ...conversation,
       isOwn: conversation.lastMessage?.senderId === this.user()?.id,
-      isTyping: this.typing.isTyping(conversation.id, conversation.partner.id),
+      title: titleOf(conversation),
+      notice: conversation.lastMessage && this.notices.describe(conversation.lastMessage),
+      isTyping: this.typing.isAnyoneTyping(conversation.id),
       isOnline:
-        !this.live.interrupted() && this.presence.of(conversation.partner.id)?.isOnline === true,
+        conversation.partner !== null &&
+        !this.live.interrupted() &&
+        this.presence.of(conversation.partner.id)?.isOnline === true,
       time: conversation.lastActivityAt,
       shortTime: shortTime(conversation.lastActivityAt, this.i18n.language()),
     })),

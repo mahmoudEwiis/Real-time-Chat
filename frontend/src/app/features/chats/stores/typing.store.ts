@@ -18,6 +18,10 @@ export class TypingStore {
     return this.typing().get(conversationId)?.has(userId) ?? false;
   }
 
+  isAnyoneTyping(conversationId: string): boolean {
+    return (this.typing().get(conversationId)?.size ?? 0) > 0;
+  }
+
   start(conversationId: string, userId: string): void {
     // Nobody says that they stopped, so forget it when there is no further event.
     const key = `${conversationId}/${userId}`;
