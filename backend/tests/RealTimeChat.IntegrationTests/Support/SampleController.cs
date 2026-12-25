@@ -1,5 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
+using RealTimeChat.Api.Errors;
+using RealTimeChat.Domain.Common;
 
 namespace RealTimeChat.IntegrationTests.Support;
 
@@ -10,6 +12,13 @@ public class SampleController : ControllerBase
 {
     [HttpPost("validated")]
     public IActionResult Validated(SampleRequest request) => Ok(request);
+
+    [HttpGet("throws")]
+    public IActionResult Throws() => throw new InvalidOperationException("Sensitive detail");
+
+    [HttpGet("fails/{type}")]
+    public IActionResult Fails(ErrorType type) =>
+        this.ToProblem(new Error(type, "test.failed", "The test failed."));
 }
 
 public sealed record SampleRequest(string Name);

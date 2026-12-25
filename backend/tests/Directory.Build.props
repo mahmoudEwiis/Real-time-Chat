@@ -3,8 +3,8 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <!-- Test names use underscores. -->
-    <NoWarn>$(NoWarn);CA1707</NoWarn>
+    <!-- Test names use underscores, and test controller actions must be instance members. -->
+    <NoWarn>$(NoWarn);CA1707;CA1822</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
