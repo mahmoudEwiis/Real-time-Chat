@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using RealTimeChat.Api.Authentication;
 using RealTimeChat.Api.Errors;
+using RealTimeChat.Application.Common;
 using RealTimeChat.Application.Conversations;
 
 namespace RealTimeChat.Api.Controllers;
@@ -9,6 +10,21 @@ namespace RealTimeChat.Api.Controllers;
 [Route("api/conversations/{conversationId:guid}/messages")]
 public sealed class MessagesController(IMessageService messageService) : ControllerBase
 {
+    /// <summary>Reads the history from the newest message to the oldest.</summary>
+    [HttpGet]
+    [ProducesResponseType<CursorPage<MessageResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> List(
+        Guid conversationId,
+        [FromQuery] ListMessagesRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await messageService.ListAsync(User.GetUserId(), conversationId, request, cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error);
+    }
+
     /// <summary>Sends a message under an id chosen by the client. Safe to repeat.</summary>
     [HttpPut("{clientId:guid}")]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]

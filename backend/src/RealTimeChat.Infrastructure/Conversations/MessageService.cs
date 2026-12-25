@@ -1,5 +1,7 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using RealTimeChat.Application.Common;
 using RealTimeChat.Application.Conversations;
 using RealTimeChat.Domain.Common;
 using RealTimeChat.Infrastructure.Persistence;
@@ -63,5 +65,42 @@ internal sealed class MessageService(ApplicationDbContext dbContext, TimeProvide
             .Where(message => message.Id == sent.Id)
             .Select(MessageMappings.ToResponse)
             .SingleAsync(cancellationToken);
+    }
+
+    public async Task<Result<CursorPage<MessageResponse>>> ListAsync(
+        Guid userId,
+        Guid conversationId,
+        ListMessagesRequest request,
+        CancellationToken cancellationToken)
+    {
+        var isMember = await dbContext.Conversations.AnyAsync(
+            conversation => conversation.Id == conversationId
+                && conversation.Members.Any(member => member.UserId == userId),
+            cancellationToken);
+        if (!isMember)
+        {
+            return ConversationErrors.NotFound;
+        }
+
+        var messages = dbContext.Messages.Where(message => message.ConversationId == conversationId);
+        if (request.Cursor is { } oldestNumber)
+        {
+            messages = messages.Where(message => message.Number < oldestNumber);
+        }
+
+        // One extra row tells whether there is another page.
+        var items = await messages
+            .OrderByDescending(message => message.Number)
+            .Take(request.Limit + 1)
+            .Select(MessageMappings.ToResponse)
+            .ToListAsync(cancellationToken);
+
+        if (items.Count <= request.Limit)
+        {
+            return new CursorPage<MessageResponse>(items, NextCursor: null);
+        }
+
+        items.RemoveAt(request.Limit);
+        return new CursorPage<MessageResponse>(items, items[^1].Number.ToString(CultureInfo.InvariantCulture));
     }
 }

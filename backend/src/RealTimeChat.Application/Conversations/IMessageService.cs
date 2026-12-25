@@ -1,3 +1,4 @@
+using RealTimeChat.Application.Common;
 using RealTimeChat.Domain.Common;
 
 namespace RealTimeChat.Application.Conversations;
@@ -13,5 +14,12 @@ public interface IMessageService
         Guid conversationId,
         Guid clientId,
         SendMessageRequest request,
+        CancellationToken cancellationToken);
+
+    /// <summary>Reads the history backwards, from the newest message to the oldest.</summary>
+    Task<Result<CursorPage<MessageResponse>>> ListAsync(
+        Guid userId,
+        Guid conversationId,
+        ListMessagesRequest request,
         CancellationToken cancellationToken);
 }
