@@ -1,0 +1,58 @@
+name: End-to-end
+
+on:
+  push:
+    branches: [main]
+    paths: [backend/**, frontend/**, .editorconfig, .github/workflows/e2e.yml]
+  pull_request:
+    paths: [backend/**, frontend/**, .editorconfig, .github/workflows/e2e.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # The tests replace the name of the database with that of their own.
+      ConnectionStrings__Database: Host=localhost;Database=postgres;Username=postgres;Password=ci-only
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: backend/global.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      # Built before, so that the tests do not wait for it.
+      - run: dotnet build --configuration Release
+        working-directory: backend/src/RealTimeChat.Api
+      - run: npm run e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: frontend/playwright-report

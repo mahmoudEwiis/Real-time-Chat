@@ -1,6 +1,7 @@
 .git
 .github
 docs
+frontend/e2e
 backend/tests
 **/bin
 **/obj
@@ -8,6 +9,8 @@ backend/tests
 **/dist
 **/.angular
 **/coverage
+**/playwright-report
+**/test-results
 **/uploads
 **/.env
 **/.env.*
