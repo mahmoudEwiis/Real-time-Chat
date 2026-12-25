@@ -1,16 +1,30 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { I18nService } from '../core/i18n/i18n.service';
+import { RouterOutlet } from '@angular/router';
+import { ConversationList } from './conversation-list';
+import { ConversationStore } from './conversation.store';
 
+/**
+ * The list next to the open conversation. Small screens only have room for one of them:
+ * the page on the right marks itself with data-pane when it should replace the list.
+ */
 @Component({
   selector: 'app-chats',
+  imports: [ConversationList, RouterOutlet],
   template: `
-    <div class="grid min-h-full content-center justify-items-center p-6 text-center">
-      <h1 class="text-2xl font-semibold">{{ t('chats.empty') }}</h1>
-      <p class="mt-2 max-w-sm text-ink-muted">{{ t('chats.empty_hint') }}</p>
+    <div class="group flex h-full">
+      <app-conversation-list
+        class="block w-full overflow-y-auto border-e border-line bg-surface md:w-80 md:shrink-0 max-md:group-has-data-pane:hidden"
+      />
+      <div class="min-w-0 flex-1 overflow-y-auto max-md:not-has-data-pane:hidden">
+        <router-outlet />
+      </div>
     </div>
   `,
+  host: { class: 'block h-full' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Chats {
-  protected readonly t = inject(I18nService).t;
+  constructor() {
+    void inject(ConversationStore).refresh();
+  }
 }

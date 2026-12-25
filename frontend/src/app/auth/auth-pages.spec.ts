@@ -23,7 +23,11 @@ describe('Authentication pages', () => {
     server = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => server.verify());
+  afterEach(() => {
+    // The start page loads its list, which these tests are not about.
+    server.match((request) => request.url === '/api/conversations');
+    server.verify();
+  });
 
   const sara = {
     'display-name': 'سارة',

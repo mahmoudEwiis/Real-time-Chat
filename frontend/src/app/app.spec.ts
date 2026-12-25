@@ -26,7 +26,11 @@ describe('App', () => {
     router = TestBed.inject(Router);
   });
 
-  afterEach(() => server.verify());
+  afterEach(() => {
+    // The start page loads its list, which these tests are not about.
+    server.match((request) => request.url === '/api/conversations');
+    server.verify();
+  });
 
   const next = (url: string) => vi.waitFor(() => server.expectOne(url));
 

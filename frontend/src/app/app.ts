@@ -22,6 +22,7 @@ export class App {
     const injector = inject(Injector);
 
     // Browsers move the focus to a new page, but not when a script replaces the content.
+    // Pages that only replace a part of the screen mark where the new content starts.
     inject(Router)
       .events.pipe(
         filter((event) => event instanceof NavigationEnd),
@@ -29,7 +30,13 @@ export class App {
         takeUntilDestroyed(),
       )
       .subscribe(() =>
-        afterNextRender(() => document.querySelector('main')?.focus(), { injector }),
+        afterNextRender(
+          () =>
+            (
+              document.querySelector<HTMLElement>('[data-focus]') ?? document.querySelector('main')
+            )?.focus(),
+          { injector },
+        ),
       );
   }
 }
