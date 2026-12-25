@@ -21,6 +21,8 @@ public class ConversationTests
             Assert.Equal(Now, member.JoinedAt);
         });
         Assert.Equal(Now, conversation.CreatedAt);
+        Assert.Equal(Now, conversation.LastActivityAt);
+        Assert.Equal(0, conversation.LastMessageNumber);
     }
 
     [Fact]

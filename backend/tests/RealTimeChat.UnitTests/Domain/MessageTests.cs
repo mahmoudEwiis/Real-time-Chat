@@ -1,0 +1,76 @@
+using RealTimeChat.Domain.Conversations;
+
+namespace RealTimeChat.UnitTests.Domain;
+
+public class MessageTests
+{
+    private static readonly DateTimeOffset Now = new(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    private readonly Guid _sara = Guid.NewGuid();
+    private readonly Guid _omar = Guid.NewGuid();
+    private readonly Conversation _conversation;
+
+    public MessageTests() => _conversation = Conversation.StartDirect(_sara, _omar, Now);
+
+    [Fact]
+    public void Message_keeps_what_was_sent()
+    {
+        var clientId = Guid.NewGuid();
+
+        var message = _conversation.Post(_sara, clientId, "أهلا", Now);
+
+        Assert.Equal(_conversation.Id, message.ConversationId);
+        Assert.Equal(_sara, message.SenderId);
+        Assert.Equal(clientId, message.ClientId);
+        Assert.Equal("أهلا", message.Body);
+        Assert.Equal(Now, message.SentAt);
+    }
+
+    [Fact]
+    public void Messages_are_numbered_in_order_even_when_the_clock_goes_back()
+    {
+        var first = _conversation.Post(_sara, Guid.NewGuid(), "1", Now);
+        var second = _conversation.Post(_omar, Guid.NewGuid(), "2", Now.AddSeconds(-5));
+
+        Assert.Equal([1, 2], [first.Number, second.Number]);
+        Assert.Equal(2, _conversation.LastMessageNumber);
+    }
+
+    [Fact]
+    public void Each_conversation_has_its_own_numbers()
+    {
+        _conversation.Post(_sara, Guid.NewGuid(), "Hello", Now);
+        var other = Conversation.StartDirect(_sara, Guid.NewGuid(), Now);
+
+        Assert.Equal(1, other.Post(_sara, Guid.NewGuid(), "Hello", Now).Number);
+    }
+
+    [Fact]
+    public void New_message_is_activity_in_the_conversation()
+    {
+        _conversation.Post(_sara, Guid.NewGuid(), "Hello", Now.AddHours(1));
+
+        Assert.Equal(Now.AddHours(1), _conversation.LastActivityAt);
+        Assert.Equal(Now, _conversation.CreatedAt);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" \n ")]
+    public void Empty_message_is_rejected_without_using_a_number(string body)
+    {
+        Assert.Throws<ArgumentException>(() => _conversation.Post(_sara, Guid.NewGuid(), body, Now));
+
+        Assert.Equal(0, _conversation.LastMessageNumber);
+    }
+
+    [Fact]
+    public void Message_length_is_limited()
+    {
+        var longest = new string('a', Message.BodyMaxLength);
+
+        Assert.Equal(longest, _conversation.Post(_sara, Guid.NewGuid(), longest, Now).Body);
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => _conversation.Post(_sara, Guid.NewGuid(), longest + "a", Now));
+    }
+}

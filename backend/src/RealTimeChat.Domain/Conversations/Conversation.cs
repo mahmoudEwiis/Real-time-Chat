@@ -16,6 +16,12 @@ public sealed class Conversation : Entity
 
     public DateTimeOffset CreatedAt { get; private set; }
 
+    /// <summary>The number of the newest message, or 0 when there is none.</summary>
+    public long LastMessageNumber { get; private set; }
+
+    /// <summary>When the newest message was sent, or when the conversation started.</summary>
+    public DateTimeOffset LastActivityAt { get; private set; }
+
     public IReadOnlyCollection<ConversationMember> Members => _members.AsReadOnly();
 
     public static Conversation StartDirect(Guid userId, Guid otherUserId, DateTimeOffset now)
@@ -24,6 +30,7 @@ public sealed class Conversation : Entity
         {
             DirectKey = CreateDirectKey(userId, otherUserId),
             CreatedAt = now,
+            LastActivityAt = now,
         };
         conversation.Add(userId, now);
         conversation.Add(otherUserId, now);
@@ -42,6 +49,19 @@ public sealed class Conversation : Entity
         return userId.CompareTo(otherUserId) < 0
             ? $"{userId:N}:{otherUserId:N}"
             : $"{otherUserId:N}:{userId:N}";
+    }
+
+    /// <summary>
+    /// Creates the next message. The caller checks that the sender is a member, and makes sure that
+    /// simultaneous messages are saved one after the other, because each one needs its own number.
+    /// </summary>
+    public Message Post(Guid senderId, Guid clientId, string body, DateTimeOffset now)
+    {
+        var message = Message.Create(Id, LastMessageNumber + 1, senderId, clientId, body, now);
+        LastMessageNumber = message.Number;
+        LastActivityAt = now;
+
+        return message;
     }
 
     private void Add(Guid userId, DateTimeOffset now) => _members.Add(new ConversationMember(Id, userId, now));
