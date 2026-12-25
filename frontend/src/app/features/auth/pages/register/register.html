@@ -1,0 +1,47 @@
+<app-auth-layout heading="register.title">
+  <p class="mb-4 text-sm text-ink-muted">{{ t('register.all_required') }}</p>
+  <form class="grid gap-3" [formRoot]="form">
+    <app-text-field
+      name="display-name"
+      label="field.display_name"
+      hint="field.display_name_hint"
+      autocomplete="name"
+      [prose]="true"
+      [field]="form.displayName"
+      [submitted]="submitted()"
+    />
+    <app-text-field
+      name="user-name"
+      label="field.user_name"
+      hint="field.user_name_hint"
+      autocomplete="username"
+      [field]="form.userName"
+      [submitted]="submitted()"
+    />
+    <app-text-field
+      name="email"
+      label="field.email"
+      type="email"
+      autocomplete="email"
+      [field]="form.email"
+      [submitted]="submitted()"
+    />
+    <app-text-field
+      name="new-password"
+      label="field.password"
+      hint="field.password_hint"
+      type="password"
+      autocomplete="new-password"
+      [field]="form.password"
+      [submitted]="submitted()"
+    />
+    <app-error-message [error]="error()" />
+    <button type="submit" class="button-primary" [disabled]="form().submitting()">
+      {{ t(form().submitting() ? 'register.submitting' : 'register.submit') }}
+    </button>
+  </form>
+  <p class="mt-6 text-sm text-ink-muted">
+    {{ t('register.have_account') }}
+    <a class="link" queryParamsHandling="preserve" routerLink="/login">{{ t('login.title') }}</a>
+  </p>
+</app-auth-layout>

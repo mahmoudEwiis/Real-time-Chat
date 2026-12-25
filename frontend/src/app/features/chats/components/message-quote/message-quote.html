@@ -1,0 +1,16 @@
+@if (message().senderId) {
+  <span class="block truncate font-semibold text-brand">
+    @if (isOwn()) {
+      {{ t('replies.you') }}
+    } @else {
+      <bdi>{{ message().senderName }}</bdi>
+    }
+  </span>
+  @if (message().attachment; as attachment) {
+    <app-message-preview [body]="message().body ?? ''" [attachment]="attachment" />
+  } @else {
+    <span dir="auto" class="line-clamp-2 wrap-anywhere">{{ message().body }}</span>
+  }
+} @else {
+  <span class="italic">{{ t('replies.hidden') }}</span>
+}

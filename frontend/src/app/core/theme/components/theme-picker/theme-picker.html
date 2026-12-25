@@ -1,0 +1,21 @@
+<fieldset>
+  <legend class="mb-2 text-sm font-medium" [class.sr-only]="compact()">
+    {{ t('theme.label') }}
+  </legend>
+  <div class="segments">
+    @for (option of options; track option.value) {
+      <label>
+        <input
+          type="radio"
+          name="theme"
+          [value]="option.value"
+          [checked]="themes.theme() === option.value"
+          [appTooltip]="compact() ? t(option.label) : ''"
+          (change)="themes.select(option.value)"
+        />
+        <app-icon [name]="option.value" />
+        <span [class.sr-only]="compact()">{{ t(option.label) }}</span>
+      </label>
+    }
+  </div>
+</fieldset>

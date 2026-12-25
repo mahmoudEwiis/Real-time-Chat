@@ -1,0 +1,33 @@
+<section
+  data-pane
+  data-focus
+  tabindex="-1"
+  class="mx-auto max-w-xl p-4 outline-none sm:p-6"
+  aria-labelledby="new-group"
+>
+  <a
+    class="button-icon -ms-2"
+    routerLink="/chats/new"
+    [replaceUrl]="true"
+    [appTooltip]="t('new_group.back')"
+    [attr.aria-label]="t('new_group.back')"
+    ><app-icon name="back"
+  /></a>
+  <h2 id="new-group" class="mb-4 text-xl font-semibold">{{ t('new_group.title') }}</h2>
+
+  <form class="grid gap-4" aria-labelledby="new-group" [formRoot]="form">
+    <app-text-field
+      name="group-name"
+      label="new_group.name"
+      autocomplete="off"
+      [prose]="true"
+      [field]="form.name"
+      [submitted]="submitted()"
+    />
+    <app-member-picker [max]="maxOthers" [submitted]="submitted()" [(members)]="members" />
+    <app-error-message [error]="error()" />
+    <button type="submit" class="button-primary" [disabled]="form().submitting()">
+      {{ t(form().submitting() ? 'new_group.submitting' : 'new_group.submit') }}
+    </button>
+  </form>
+</section>

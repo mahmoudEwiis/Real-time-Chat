@@ -1,0 +1,59 @@
+<label class="mb-1 block text-sm font-medium" [for]="name()">{{ t(label()) }}</label>
+<div class="relative">
+  @if (multiline()) {
+    <textarea
+      class="field-sizing-content min-h-28 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 py-2 text-base aria-invalid:border-danger"
+      [id]="name()"
+      [attr.autocomplete]="autocomplete()"
+      dir="auto"
+      [attr.aria-invalid]="error() !== null"
+      [attr.aria-describedby]="error() !== null || hint() ? messageId() : null"
+      [formField]="field()"
+    ></textarea>
+  } @else {
+    <input
+      class="min-h-12 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-base aria-invalid:border-danger"
+      [class.pr-13]="type() === 'password'"
+      [id]="name()"
+      [type]="revealed() ? 'text' : type()"
+      [attr.autocomplete]="autocomplete()"
+      [attr.dir]="prose() ? 'auto' : 'ltr'"
+      [attr.autocapitalize]="prose() ? null : 'none'"
+      [attr.autocorrect]="prose() ? null : 'off'"
+      [attr.spellcheck]="prose() ? null : 'false'"
+      [attr.aria-invalid]="error() !== null"
+      [attr.aria-describedby]="error() !== null || hint() ? messageId() : null"
+      [formField]="field()"
+    />
+  }
+  @if (type() === 'password') {
+    <!-- A password starts on the left in every language, so this is always on the right. -->
+    <button
+      type="button"
+      class="absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center rounded-lg text-ink-muted hover:text-brand"
+      [attr.aria-pressed]="revealed()"
+      [appTooltip]="t('field.show_password')"
+      [attr.aria-label]="t('field.show_password')"
+      (click)="revealed.set(!revealed())"
+    >
+      <app-icon [name]="revealed() ? 'eye-off' : 'eye'" />
+    </button>
+  }
+</div>
+<!--
+  The line keeps its height when it is empty. Otherwise an error that appears while the user
+  presses the submit button would move the button away from the pointer.
+  After a submit the focus moves to the first error, so nothing else is announced.
+-->
+<p
+  class="mt-1 min-h-5 text-sm"
+  [class]="error() === null ? 'text-ink-muted' : 'text-danger'"
+  [id]="messageId()"
+  [attr.aria-live]="submitted() ? null : 'polite'"
+>
+  @if (error(); as text) {
+    <span aria-hidden="true">&#9888;&#xFE0E; </span>{{ text }}
+  } @else if (hint(); as key) {
+    {{ t(key) }}
+  }
+</p>

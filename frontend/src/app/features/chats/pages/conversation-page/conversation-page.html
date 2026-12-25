@@ -1,0 +1,123 @@
+<section
+  data-pane
+  data-focus
+  tabindex="-1"
+  class="relative flex min-w-0 flex-1 flex-col bg-chat outline-none max-xl:group-has-data-panel/page:invisible"
+  [attr.aria-label]="t('conversation.label')"
+  (dragenter)="onDrag($event)"
+  (dragover)="onDrag($event)"
+  (dragleave)="onDragLeave($event)"
+  (drop)="onDrop($event)"
+>
+  @if (dragging()) {
+    <p
+      class="pointer-events-none absolute inset-2 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-brand bg-surface/90 text-lg font-medium text-brand"
+    >
+      {{ t('attachments.drop') }}
+    </p>
+  }
+  <header class="flex min-h-16 items-center gap-3 border-b border-line bg-surface px-4">
+    <a
+      class="button-icon -ms-2 md:hidden"
+      routerLink="/chats"
+      [appTooltip]="t('chats.back')"
+      [attr.aria-label]="t('chats.back')"
+      ><app-icon name="back"
+    /></a>
+    @if (current(); as current) {
+      <app-avatar class="size-10" [name]="title()" [url]="current.partner?.avatarUrl ?? null" />
+      <div class="min-w-0">
+        <h2 class="truncate font-semibold">
+          <bdi>{{ title() }}</bdi>
+        </h2>
+        <p class="flex gap-1.5 text-sm text-ink-muted">
+          @if (current.partner; as partner) {
+            <bdi dir="ltr" class="truncate">&#64;{{ partner.userName }}</bdi>
+          }
+          @if (typing.isAnyoneTyping(id())) {
+            <span class="shrink-0 text-brand">{{
+              t(current.group ? 'chats.someone_typing' : 'chats.typing')
+            }}</span>
+          } @else if (current.group; as group) {
+            @if (!removed()) {
+              {{ t('groups.members', { count: group.memberCount }) }}
+            }
+          } @else if (current.partner; as partner) {
+            <app-presence-text class="shrink-0" [userId]="partner.id" />
+          }
+        </p>
+      </div>
+      @if (!removed()) {
+        <a
+          class="button-icon ms-auto -me-2"
+          [routerLink]="['/chats', id(), 'search']"
+          [appTooltip]="t('search.in_conversation')"
+          [attr.aria-label]="t('search.in_conversation')"
+          ><app-icon name="search"
+        /></a>
+      }
+      @if (current.group && !removed()) {
+        <a
+          class="button-icon -me-2"
+          [routerLink]="['/chats', id(), 'details']"
+          [appTooltip]="t('group.details')"
+          [attr.aria-label]="t('group.details')"
+          ><app-icon name="info"
+        /></a>
+      }
+    }
+  </header>
+
+  @if (removed()) {
+    <p role="status" class="chat-note m-6 self-center text-sm">
+      {{ t('group.no_longer_member') }}
+    </p>
+  } @else if (conversation.hasValue()) {
+    <div class="relative flex min-h-0 flex-1 flex-col">
+      <app-message-list
+        class="min-h-0 flex-1"
+        [thread]="thread()"
+        [isGroup]="conversation.value().group !== null"
+        (reply)="replyTo($event)"
+        (edit)="edit($event)"
+        (remove)="deletion.ask($event)"
+        #list
+      />
+      @if (!list.atNewest()) {
+        <button
+          type="button"
+          class="button-icon absolute inset-x-0 bottom-3 mx-auto size-10 rounded-full border border-line bg-surface shadow-md"
+          appTooltipSide="top"
+          [appTooltip]="t('messages.to_newest')"
+          [attr.aria-label]="t('messages.to_newest')"
+          (click)="list.returnToNewest()"
+        >
+          <app-icon name="down" />
+        </button>
+      }
+    </div>
+    <app-delete-message-dialog
+      [thread]="thread()"
+      (deleted)="list.focusMessage($event.number)"
+      #deletion
+    />
+    @if (thread().reactionError()) {
+      <app-error-message class="px-3 pb-3" [error]="thread().reactionError()" />
+    }
+    @if (thread().error()) {
+      <div class="flex flex-wrap items-center gap-3 px-3 pb-3">
+        <app-error-message class="flex-1" [error]="thread().error()" />
+        <button type="button" class="button-secondary" (click)="thread().retryLoad()">
+          {{ t('chats.retry') }}
+        </button>
+      </div>
+    }
+    @if (thread().messages()) {
+      <app-composer [thread]="thread()" (sent)="list.scrollToNewest()" />
+    }
+  } @else {
+    <app-error-message class="block p-4" [error]="conversation.error()" />
+  }
+</section>
+<!-- The search, next to the messages if there is enough space. -->
+<router-outlet />

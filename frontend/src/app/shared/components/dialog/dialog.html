@@ -1,0 +1,10 @@
+<dialog
+  class="m-auto w-[min(26rem,calc(100%-2rem))] overscroll-contain rounded-2xl border border-line bg-surface p-6 text-ink backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-[rgb(0_0_0/0.5)]"
+  closedby="any"
+  aria-labelledby="dialog-heading"
+  #dialog
+  (close)="closed.emit()"
+>
+  <h1 id="dialog-heading" class="mb-3 text-lg font-semibold wrap-anywhere">{{ heading() }}</h1>
+  <ng-content />
+</dialog>

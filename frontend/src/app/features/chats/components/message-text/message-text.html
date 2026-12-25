@@ -1,0 +1,14 @@
+@for (part of parts(); track $index) {
+  @if (part.url) {
+    <a
+      class="underline underline-offset-2"
+      dir="ltr"
+      target="_blank"
+      rel="noopener noreferrer"
+      [href]="part.url"
+      >{{ part.text }}</a
+    >
+  } @else {
+    <ng-container>{{ part.text }}</ng-container>
+  }
+}

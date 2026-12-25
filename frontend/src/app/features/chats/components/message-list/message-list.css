@@ -1,0 +1,50 @@
+@reference '../../../../../styles.css';
+
+/* The first message of several from the same person points to their side. */
+.bubble-tail-start::before,
+.bubble-tail-end::before {
+  @apply absolute top-0 h-3 w-2 bg-inherit;
+  content: '';
+}
+
+.bubble-tail-start {
+  @apply rounded-ss-none;
+}
+
+.bubble-tail-start::before {
+  @apply end-full;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.bubble-tail-end {
+  @apply rounded-se-none;
+}
+
+.bubble-tail-end::before {
+  @apply start-full;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.bubble-tail-start:dir(rtl)::before,
+.bubble-tail-end:dir(rtl)::before {
+  scale: -1 1;
+}
+
+/*
+ * Opens the menu of a message. Where a pointer can bring it up, it covers a corner of the message.
+ * On touch screens it is always there, next to the text.
+ */
+.message-menu-button {
+  @apply relative -me-2 -mt-1 inline-grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-inherit text-ink-muted hover:text-brand;
+}
+
+@media (hover: hover) {
+  .message-menu-button {
+    @apply absolute end-1 top-1 m-0;
+  }
+
+  /* A control on a message. It stays out of the way until a pointer brings it up. */
+  .message:not(:hover) .message-reveal:not(:focus-visible, [aria-expanded='true']) {
+    opacity: 0;
+  }
+}

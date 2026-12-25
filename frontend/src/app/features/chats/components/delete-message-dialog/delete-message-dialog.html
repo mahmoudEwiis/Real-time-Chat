@@ -1,0 +1,12 @@
+<app-dialog [heading]="t('deletion.title')">
+  <div class="grid gap-3">
+    <p>{{ t('deletion.text') }}</p>
+    <app-error-message [error]="error()" />
+    <button type="button" class="button-primary" [disabled]="busy()" (click)="confirm()">
+      {{ t('deletion.delete') }}
+    </button>
+    <button type="button" class="button-secondary" #cancel (click)="dialog().close()">
+      {{ t('deletion.cancel') }}
+    </button>
+  </div>
+</app-dialog>

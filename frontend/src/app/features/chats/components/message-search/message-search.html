@@ -1,0 +1,86 @@
+<search class="relative block">
+  <label class="sr-only" [for]="fieldId()">{{ label() }}</label>
+  <app-icon
+    class="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-muted [&_svg]:size-5"
+    name="search"
+  />
+  <input
+    type="search"
+    dir="auto"
+    class="min-h-11 w-full rounded-full border border-line bg-canvas ps-10 pe-4 text-base placeholder:text-ink-muted"
+    autocomplete="off"
+    autocapitalize="none"
+    autocorrect="off"
+    spellcheck="false"
+    enterkeyhint="search"
+    [id]="fieldId()"
+    [attr.maxlength]="maxLength"
+    [attr.data-focus]="conversationId() ? '' : null"
+    [attr.aria-describedby]="fieldId() + '-status'"
+    [placeholder]="label()"
+    [value]="text()"
+    #search
+    (input)="text.set(search.value)"
+  />
+</search>
+
+<p
+  role="status"
+  class="text-sm text-ink-muted"
+  [class.my-2]="active()"
+  [id]="fieldId() + '-status'"
+>
+  {{ status() }}
+</p>
+<app-error-message [error]="results.error()" />
+
+@if (rows(); as rows) {
+  <ul class="-mx-2">
+    @for (row of rows; track row.message.id) {
+      <li>
+        <button
+          type="button"
+          class="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-start hover:bg-canvas"
+          (click)="choose.emit(row.message)"
+        >
+          @if (row.place !== null) {
+            <app-avatar class="size-11" [name]="row.place" [url]="row.avatarUrl" />
+          }
+          <span class="min-w-0 flex-1">
+            <span class="flex items-baseline justify-between gap-2">
+              <bdi class="truncate font-medium">{{ row.place ?? row.sender }}</bdi>
+              <time class="shrink-0 text-xs text-ink-muted" [attr.datetime]="row.message.sentAt">{{
+                row.time
+              }}</time>
+            </span>
+            <span class="line-clamp-2 text-sm wrap-anywhere text-ink-muted">
+              @if (row.prefix) {
+                <bdi>{{ row.prefix }}</bdi>&ngsp;
+              }
+              <bdi>
+                @for (part of row.parts; track $index) {
+                  @if (part.isMatch) {
+                    <mark class="bg-bubble font-semibold text-ink">{{ part.text }}</mark>
+                  } @else {
+                    <ng-container>{{ part.text }}</ng-container>
+                  }
+                }
+              </bdi>
+            </span>
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+  @if (hasMore()) {
+    <app-error-message [error]="moreError()" />
+    <button
+      type="button"
+      class="button-secondary mt-3 w-full"
+      [disabled]="loadingMore()"
+      (click)="loadMore()"
+    >
+      {{ t('chats.more') }}
+    </button>
+  }
+}

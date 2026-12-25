@@ -1,0 +1,60 @@
+<dialog
+  class="m-0 size-full max-h-none max-w-none overscroll-contain bg-canvas text-ink"
+  [attr.aria-label]="t('attachments.photo')"
+  #dialog
+  (close)="selected.set(null)"
+>
+  @if (photo(); as photo) {
+    <div class="flex h-full flex-col">
+      <div class="flex items-center gap-1 p-2">
+        <button
+          type="button"
+          class="button-icon"
+          [appTooltip]="t('attachments.close')"
+          [attr.aria-label]="t('attachments.close')"
+          (click)="dialog.close()"
+        >
+          <app-icon name="close" />
+        </button>
+        <p class="flex min-w-0 flex-1 justify-center gap-2 text-sm" aria-live="polite">
+          <bdi class="truncate">{{ photo.fileName }}</bdi>
+          @if (photos().length > 1) {
+            <bdi class="shrink-0 text-ink-muted">{{ index() + 1 }} / {{ photos().length }}</bdi>
+          }
+        </p>
+        <button
+          type="button"
+          class="button-icon aria-disabled:cursor-progress"
+          [appTooltip]="t('attachments.download')"
+          [attr.aria-label]="t('attachments.download')"
+          [attr.aria-disabled]="busy()"
+          (click)="download(photo)"
+        >
+          <app-icon name="download" />
+        </button>
+      </div>
+      <app-error-message class="px-3" [error]="error()" />
+      <div class="relative min-h-0 flex-1 p-2">
+        <app-attachment-image class="size-full" fit="contain" [attachment]="photo" />
+        @if (photos().length > 1) {
+          <button
+            type="button"
+            class="button-icon absolute start-3 top-1/2 -translate-y-1/2 rounded-full border border-line bg-surface"
+            [attr.aria-label]="t('attachments.previous')"
+            (click)="move(-1)"
+          >
+            <app-icon name="back" />
+          </button>
+          <button
+            type="button"
+            class="button-icon absolute end-3 top-1/2 -translate-y-1/2 rounded-full border border-line bg-surface"
+            [attr.aria-label]="t('attachments.next')"
+            (click)="move(1)"
+          >
+            <app-icon class="rotate-180" name="back" />
+          </button>
+        }
+      </div>
+    </div>
+  }
+</dialog>

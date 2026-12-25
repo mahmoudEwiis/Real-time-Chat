@@ -7,30 +7,32 @@ export const routes: Routes = [
     path: 'login',
     title: 'login.title' satisfies TranslationKey,
     canActivate: [signedOutGuard],
-    loadComponent: () => import('./features/auth/pages/login').then((module) => module.Login),
+    loadComponent: () => import('./features/auth/pages/login/login').then((module) => module.Login),
   },
   {
     path: 'register',
     title: 'register.title' satisfies TranslationKey,
     canActivate: [signedOutGuard],
-    loadComponent: () => import('./features/auth/pages/register').then((module) => module.Register),
+    loadComponent: () =>
+      import('./features/auth/pages/register/register').then((module) => module.Register),
   },
   {
     path: '',
     canActivate: [signedInGuard],
-    loadComponent: () => import('./layout/shell').then((module) => module.Shell),
+    loadComponent: () => import('./layout/shell/shell').then((module) => module.Shell),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'chats' },
       {
         path: 'chats',
         title: 'chats.title' satisfies TranslationKey,
-        loadComponent: () => import('./features/chats/pages/chats').then((module) => module.Chats),
+        loadComponent: () =>
+          import('./features/chats/pages/chats/chats').then((module) => module.Chats),
         children: [
           {
             path: '',
             pathMatch: 'full',
             loadComponent: () =>
-              import('./features/chats/pages/no-conversation').then(
+              import('./features/chats/pages/no-conversation/no-conversation').then(
                 (module) => module.NoConversation,
               ),
           },
@@ -38,7 +40,7 @@ export const routes: Routes = [
             path: 'new',
             title: 'new_chat.title' satisfies TranslationKey,
             loadComponent: () =>
-              import('./features/chats/pages/new-conversation').then(
+              import('./features/chats/pages/new-conversation/new-conversation').then(
                 (module) => module.NewConversation,
               ),
           },
@@ -46,24 +48,30 @@ export const routes: Routes = [
             path: 'new-group',
             title: 'new_group.title' satisfies TranslationKey,
             loadComponent: () =>
-              import('./features/chats/pages/new-group').then((module) => module.NewGroup),
+              import('./features/chats/pages/new-group/new-group').then(
+                (module) => module.NewGroup,
+              ),
           },
           {
             path: ':id/details',
             title: 'group.details' satisfies TranslationKey,
             loadComponent: () =>
-              import('./features/chats/pages/group-details').then((module) => module.GroupDetails),
+              import('./features/chats/pages/group-details/group-details').then(
+                (module) => module.GroupDetails,
+              ),
           },
           {
             path: ':id/add-members',
             title: 'group.add' satisfies TranslationKey,
             loadComponent: () =>
-              import('./features/chats/pages/add-members').then((module) => module.AddMembers),
+              import('./features/chats/pages/add-members/add-members').then(
+                (module) => module.AddMembers,
+              ),
           },
           {
             path: ':id',
             loadComponent: () =>
-              import('./features/chats/pages/conversation-page').then(
+              import('./features/chats/pages/conversation-page/conversation-page').then(
                 (module) => module.ConversationPage,
               ),
             children: [
@@ -71,7 +79,7 @@ export const routes: Routes = [
                 path: 'search',
                 title: 'search.in_conversation' satisfies TranslationKey,
                 loadComponent: () =>
-                  import('./features/chats/pages/conversation-search').then(
+                  import('./features/chats/pages/conversation-search/conversation-search').then(
                     (module) => module.ConversationSearch,
                   ),
               },
@@ -83,13 +91,13 @@ export const routes: Routes = [
         path: 'profile',
         title: 'profile.title' satisfies TranslationKey,
         loadComponent: () =>
-          import('./features/profile/pages/profile').then((module) => module.Profile),
+          import('./features/profile/pages/profile/profile').then((module) => module.Profile),
       },
       {
         path: 'settings',
         title: 'settings.title' satisfies TranslationKey,
         loadComponent: () =>
-          import('./features/settings/pages/settings').then((module) => module.Settings),
+          import('./features/settings/pages/settings/settings').then((module) => module.Settings),
       },
     ],
   },

@@ -76,62 +76,9 @@
   @apply inline-grid size-12 shrink-0 cursor-pointer place-items-center rounded-xl text-brand hover:bg-canvas;
 }
 
-/* The first message of several from the same person points to their side. */
-@utility bubble-tail {
-  &::before {
-    @apply absolute top-0 h-3 w-2 bg-inherit;
-    content: '';
-  }
-
-  &:dir(rtl)::before {
-    scale: -1 1;
-  }
-}
-
-@utility bubble-tail-start {
-  @apply bubble-tail rounded-ss-none;
-
-  &::before {
-    @apply end-full [clip-path:polygon(0_0,100%_0,100%_100%)];
-  }
-}
-
-@utility bubble-tail-end {
-  @apply bubble-tail rounded-se-none;
-
-  &::before {
-    @apply start-full [clip-path:polygon(0_0,100%_0,0_100%)];
-  }
-}
-
 /* Tells something about the messages below it. */
 @utility chat-note {
   @apply justify-self-center rounded-lg bg-surface px-3 py-1.5 text-center text-xs text-ink-muted shadow-xs;
-}
-
-/* A control on a message. It stays out of the way where a pointer can bring it up. */
-@utility message-reveal {
-  @media (hover: hover) {
-    .message:not(:hover) &:not(:focus-visible, [aria-expanded='true']) {
-      opacity: 0;
-    }
-  }
-}
-
-/*
- * Opens the menu of a message. Where a pointer can bring it up, it covers a corner of the message.
- * On touch screens it is always there, next to the text.
- */
-@utility message-menu-button {
-  @apply relative -me-2 -mt-1 inline-grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-inherit text-ink-muted hover:text-brand;
-
-  @media (hover: hover) {
-    @apply absolute end-1 top-1 m-0;
-  }
-}
-
-@utility menu-item {
-  @apply flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-start focus:bg-canvas focus-visible:-outline-offset-2;
 }
 
 /* Radio buttons that look like one control. The radio itself covers its label. */

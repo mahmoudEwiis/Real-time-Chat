@@ -1,0 +1,19 @@
+<button
+  type="button"
+  class="flex w-full cursor-pointer items-center gap-2 rounded-lg border border-line-strong/50 p-2 text-start hover:border-brand aria-disabled:cursor-progress"
+  [attr.aria-disabled]="busy()"
+  (click)="download()"
+>
+  <app-icon class="text-brand" name="file" />
+  <span class="min-w-0 flex-1">
+    <span class="line-clamp-2 text-sm font-medium wrap-anywhere"
+      ><bdi>{{ attachment().fileName }}</bdi></span
+    >
+    <span class="block text-xs text-ink-muted">{{
+      busy() ? t('attachments.downloading') : size()
+    }}</span>
+  </span>
+  <span class="sr-only">{{ t('attachments.download') }}</span>
+  <app-icon class="text-ink-muted" name="download" />
+</button>
+<app-error-message [error]="error()" />

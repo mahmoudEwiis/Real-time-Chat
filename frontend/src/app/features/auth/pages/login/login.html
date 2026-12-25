@@ -1,0 +1,29 @@
+<app-auth-layout heading="login.title">
+  <form class="grid gap-3" [formRoot]="form">
+    <app-text-field
+      name="login"
+      label="login.login"
+      autocomplete="username"
+      [field]="form.login"
+      [submitted]="submitted()"
+    />
+    <app-text-field
+      name="current-password"
+      label="field.password"
+      type="password"
+      autocomplete="current-password"
+      [field]="form.password"
+      [submitted]="submitted()"
+    />
+    <app-error-message [error]="error()" />
+    <button type="submit" class="button-primary" [disabled]="form().submitting()">
+      {{ t(form().submitting() ? 'login.submitting' : 'login.submit') }}
+    </button>
+  </form>
+  <p class="mt-6 text-sm text-ink-muted">
+    {{ t('login.no_account') }}
+    <a class="link" queryParamsHandling="preserve" routerLink="/register">{{
+      t('register.title')
+    }}</a>
+  </p>
+</app-auth-layout>

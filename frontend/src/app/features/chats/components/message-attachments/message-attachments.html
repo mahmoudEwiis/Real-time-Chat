@@ -1,0 +1,21 @@
+@if (photos().length > 0) {
+  <div
+    class="grid max-w-full gap-1"
+    [class.grid-cols-2]="photos().length > 1"
+    [style.width.px]="width()"
+  >
+    @for (photo of photos(); track photo.id) {
+      <button
+        type="button"
+        class="block w-full cursor-pointer overflow-hidden rounded-lg bg-canvas"
+        [style.aspect-ratio]="ratio()"
+        (click)="image.failed() ? image.retry() : open.emit(photo)"
+      >
+        <app-attachment-image class="size-full" [attachment]="photo" #image />
+      </button>
+    }
+  </div>
+}
+@for (file of files(); track file.id) {
+  <app-attachment-file class="min-w-56" [attachment]="file" />
+}

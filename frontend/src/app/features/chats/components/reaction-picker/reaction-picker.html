@@ -1,0 +1,28 @@
+<div
+  popover="manual"
+  role="menu"
+  aria-orientation="horizontal"
+  tabindex="-1"
+  class="fixed inset-auto m-0 rounded-full border border-line bg-surface p-1 text-ink shadow-lg outline-none"
+  [attr.aria-label]="t('reactions.react')"
+  (keydown)="onKeydown($event)"
+  (focusout)="onFocusOut($event)"
+  #menu
+>
+  @if (message(); as message) {
+    <div class="flex" role="none">
+      @for (emoji of reactions; track emoji) {
+        <button
+          type="button"
+          role="menuitemradio"
+          tabindex="-1"
+          class="grid size-11 cursor-pointer place-items-center rounded-full text-2xl hover:bg-canvas aria-checked:bg-bubble"
+          [attr.aria-checked]="emoji === current(message)"
+          (click)="choose(message, emoji)"
+        >
+          {{ emoji }}
+        </button>
+      }
+    </div>
+  }
+</div>

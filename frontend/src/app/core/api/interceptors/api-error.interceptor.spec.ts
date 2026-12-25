@@ -6,7 +6,7 @@ import { I18nService } from '../../i18n/services/i18n.service';
 import en from '../../i18n/translations/en.json';
 import { ApiError } from '../models/api-error';
 import { apiErrorInterceptor } from './api-error.interceptor';
-import { ErrorMessage, errorKey } from '../components/error-message';
+import { ErrorMessage, errorKey } from '../components/error-message/error-message';
 
 describe('API errors', () => {
   beforeEach(() => {

@@ -1,0 +1,155 @@
+<section
+  data-pane
+  data-focus
+  tabindex="-1"
+  class="mx-auto max-w-xl p-4 outline-none sm:p-6"
+  aria-labelledby="group-details"
+>
+  <a
+    class="button-icon -ms-2"
+    [routerLink]="['/chats', id()]"
+    [appTooltip]="t('group.back')"
+    [attr.aria-label]="t('group.back')"
+    ><app-icon name="back"
+  /></a>
+  <h2 id="group-details" class="mb-4 text-xl font-semibold">{{ t('group.details') }}</h2>
+
+  @if (conversations.isRemoved(id())) {
+    <p role="status">{{ t('group.no_longer_member') }}</p>
+  } @else {
+    <app-error-message [error]="loaded.error() ?? membersError()" />
+    @if (group(); as group) {
+      @if (group.role === 'member') {
+        <div class="mb-6 flex items-center gap-4">
+          <app-avatar class="size-14 text-xl" [name]="group.name" [url]="null" />
+          <bdi class="text-lg font-semibold wrap-anywhere">{{ group.name }}</bdi>
+        </div>
+      } @else {
+        <app-group-name-form class="mb-6" [conversation]="conversation()!" />
+      }
+
+      <div class="mb-2 flex items-center justify-between gap-3">
+        <h3 class="font-semibold outline-none" tabindex="-1" #heading>
+          {{ t('new_group.members', { count: group.memberCount }) }}
+        </h3>
+        @if (group.role !== 'member') {
+          <a
+            class="button-icon -me-2"
+            [routerLink]="['/chats', id(), 'add-members']"
+            [replaceUrl]="true"
+            [appTooltip]="t('group.add')"
+            [attr.aria-label]="t('group.add')"
+            ><app-icon name="add-member"
+          /></a>
+        }
+      </div>
+      <ul class="mb-6">
+        @for (member of members(); track member.user.id) {
+          <li class="flex min-h-16 items-center gap-3">
+            <app-avatar
+              class="size-11"
+              [name]="member.user.displayName"
+              [url]="member.user.avatarUrl"
+            />
+            <span class="grid min-w-0 flex-1 justify-items-start">
+              <span class="flex max-w-full gap-1 font-medium">
+                <bdi class="truncate">{{ member.user.displayName }}</bdi>
+                @if (member.user.id === userId()) {
+                  <span class="shrink-0 text-ink-muted">({{ t('group.you') }})</span>
+                }
+              </span>
+              <bdi dir="ltr" class="max-w-full truncate text-sm text-ink-muted"
+                >&#64;{{ member.user.userName }}</bdi
+              >
+            </span>
+            @if (member.role !== 'member') {
+              <span class="shrink-0 rounded-full bg-bubble px-2.5 py-0.5 text-sm">{{
+                t(member.role === 'owner' ? 'group.owner' : 'group.admin')
+              }}</span>
+            }
+            @if (canRemove(member)) {
+              <button
+                type="button"
+                class="button-icon -me-2"
+                [appTooltip]="t('group.manage', { name: member.user.displayName })"
+                [attr.aria-label]="t('group.manage', { name: member.user.displayName })"
+                (click)="ask({ kind: 'manage', member })"
+              >
+                <app-icon name="more" />
+              </button>
+            }
+          </li>
+        }
+      </ul>
+
+      <button
+        type="button"
+        class="button-secondary text-danger hover:border-danger hover:text-danger"
+        (click)="ask({ kind: 'leave' })"
+      >
+        {{ t('group.leave') }}
+      </button>
+    }
+  }
+
+  <app-dialog [heading]="dialogHeading()" (closed)="onClosed()">
+    <div class="grid gap-3">
+      @switch (question()?.kind) {
+        @case ('manage') {
+          @if (group()?.role === 'owner') {
+            <button
+              type="button"
+              class="button-secondary"
+              [disabled]="busy()"
+              (click)="toggleAdmin()"
+            >
+              {{ t(subject()?.role === 'admin' ? 'group.remove_admin' : 'group.make_admin') }}
+            </button>
+            <button
+              type="button"
+              class="button-secondary"
+              [disabled]="busy()"
+              (click)="continueWith('transfer')"
+            >
+              {{ t('group.make_owner') }}
+            </button>
+          }
+          <button
+            type="button"
+            class="button-secondary text-danger hover:border-danger hover:text-danger"
+            [disabled]="busy()"
+            (click)="continueWith('remove')"
+          >
+            {{ t('group.remove') }}
+          </button>
+        }
+        @case ('transfer') {
+          <p>{{ t('group.make_owner_text', { name: subject()!.user.displayName }) }}</p>
+          <button type="button" class="button-primary" [disabled]="busy()" (click)="transfer()">
+            {{ t('group.make_owner') }}
+          </button>
+        }
+        @case ('remove') {
+          <p>{{ t('group.remove_text', { name: subject()!.user.displayName }) }}</p>
+          <button type="button" class="button-primary" [disabled]="busy()" (click)="remove()">
+            {{ t('group.remove') }}
+          </button>
+        }
+        @case ('leave') {
+          @if (mustTransfer()) {
+            <p>{{ t('group.leave_owner') }}</p>
+          } @else {
+            <p>{{ t(group()?.memberCount === 1 ? 'group.leave_last' : 'group.leave_text') }}</p>
+            <button type="button" class="button-primary" [disabled]="busy()" (click)="leave()">
+              {{ t('group.leave') }}
+            </button>
+          }
+        }
+      }
+      <app-error-message [error]="error()" />
+      <button type="button" class="button-secondary" #cancel (click)="dialog().close()">
+        {{ t('group.cancel') }}
+      </button>
+    </div>
+  </app-dialog>
+</section>

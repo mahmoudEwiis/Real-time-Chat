@@ -1,0 +1,56 @@
+<section
+  data-pane
+  data-focus
+  tabindex="-1"
+  class="mx-auto max-w-xl p-4 outline-none sm:p-6"
+  aria-labelledby="add-members"
+>
+  <a
+    class="button-icon -ms-2"
+    [routerLink]="['/chats', id(), 'details']"
+    [replaceUrl]="true"
+    [appTooltip]="t('group.back_to_details')"
+    [attr.aria-label]="t('group.back_to_details')"
+    ><app-icon name="back"
+  /></a>
+  <h2 id="add-members" class="mb-4 text-xl font-semibold">{{ t('group.add') }}</h2>
+
+  @if (current.hasValue()) {
+    <form
+      class="grid gap-4"
+      aria-labelledby="add-members"
+      (submit)="$event.preventDefault(); add()"
+    >
+      <app-member-picker
+        [max]="max()"
+        [existing]="existing()"
+        [submitted]="submitted()"
+        [(members)]="members"
+      />
+      <div class="flex items-start gap-3">
+        <input
+          id="share-history"
+          type="checkbox"
+          class="mt-0.5 size-5 shrink-0 cursor-pointer"
+          aria-describedby="share-history-hint"
+          [checked]="shareHistory()"
+          (change)="shareHistory.set(!shareHistory())"
+        />
+        <div>
+          <label for="share-history" class="cursor-pointer font-medium">{{
+            t('group.share_history')
+          }}</label>
+          <p id="share-history-hint" class="text-sm text-ink-muted">
+            {{ t('group.share_history_hint') }}
+          </p>
+        </div>
+      </div>
+      <app-error-message [error]="error()" />
+      <button type="submit" class="button-primary" [disabled]="adding()">
+        {{ t(adding() ? 'group.adding' : 'group.add') }}
+      </button>
+    </form>
+  } @else {
+    <app-error-message [error]="current.error()" />
+  }
+</section>

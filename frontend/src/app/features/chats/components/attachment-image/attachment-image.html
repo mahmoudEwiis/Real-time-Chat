@@ -1,0 +1,17 @@
+@if (url(); as url) {
+  <img
+    class="size-full"
+    [class]="fit() === 'cover' ? 'object-cover' : 'object-contain'"
+    [src]="url"
+    [alt]="t('attachments.photo')"
+  />
+} @else {
+  <span class="grid size-full place-content-center justify-items-center gap-1 text-ink-muted">
+    <app-icon name="image" />
+    @if (failed()) {
+      <span class="px-2 text-center text-sm">{{ t('attachments.not_loaded') }}</span>
+    } @else {
+      <span class="sr-only">{{ t('attachments.loading') }}</span>
+    }
+  </span>
+}

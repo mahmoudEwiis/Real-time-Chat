@@ -1,0 +1,21 @@
+<form class="grid gap-2" [formRoot]="form">
+  <app-text-field
+    name="group-name"
+    label="new_group.name"
+    autocomplete="off"
+    [prose]="true"
+    [field]="form.name"
+    [submitted]="submitted()"
+  />
+  <app-error-message [error]="error()" />
+  <div class="flex flex-wrap items-center gap-4">
+    <button type="submit" class="button-secondary" [disabled]="form().submitting()">
+      {{ t(form().submitting() ? 'group.renaming' : 'group.rename') }}
+    </button>
+    <p role="status" class="text-sm text-success">
+      @if (saved() && !form().dirty()) {
+        {{ t('group.renamed') }}
+      }
+    </p>
+  </div>
+</form>

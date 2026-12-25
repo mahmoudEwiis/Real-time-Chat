@@ -1,0 +1,5 @@
+@if (url(); as url) {
+  <img class="size-full object-cover" alt="" [src]="url" />
+} @else {
+  <span aria-hidden="true">{{ initial() }}</span>
+}

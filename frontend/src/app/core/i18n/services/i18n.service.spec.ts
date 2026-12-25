@@ -4,7 +4,7 @@ import { Title } from '@angular/platform-browser';
 import { TitleStrategy, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { I18nService } from './i18n.service';
-import { LanguagePicker } from '../components/language-picker';
+import { LanguagePicker } from '../components/language-picker/language-picker';
 import { TranslatedTitleStrategy } from './translated-title-strategy';
 import ar from '../translations/ar.json';
 import { TranslationKey } from '../models/translation.models';

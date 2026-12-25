@@ -1,0 +1,4 @@
+@if (attachment(); as attachment) {
+  <app-icon class="[&_svg]:size-4" [name]="attachment.kind" />
+}
+<bdi class="truncate">{{ text() }}</bdi>

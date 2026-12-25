@@ -1,0 +1,60 @@
+<div
+  popover="manual"
+  role="menu"
+  tabindex="-1"
+  class="fixed inset-auto m-0 min-w-48 rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-lg outline-none"
+  [attr.aria-label]="t('message_menu.label')"
+  (keydown)="onKeydown($event)"
+  (focusout)="onFocusOut($event)"
+  (contextmenu)="$event.preventDefault()"
+  #menu
+>
+  @if (message(); as message) {
+    <button
+      type="button"
+      role="menuitem"
+      tabindex="-1"
+      class="menu-item"
+      (pointermove)="focusItem($event)"
+      (click)="choose(reply, message)"
+    >
+      <app-icon name="reply" />{{ t('replies.reply') }}
+    </button>
+    @if (message.body) {
+      <button
+        type="button"
+        role="menuitem"
+        tabindex="-1"
+        class="menu-item"
+        (pointermove)="focusItem($event)"
+        (click)="copy(message)"
+      >
+        <app-icon [name]="copied() ? 'check' : 'copy'" />{{ copyLabel() }}
+      </button>
+    }
+    @if (message.senderId === userId()) {
+      <button
+        type="button"
+        role="menuitem"
+        tabindex="-1"
+        class="menu-item"
+        (pointermove)="focusItem($event)"
+        (click)="choose(edit, message)"
+      >
+        <app-icon name="edit" />{{ t('edits.edit') }}
+      </button>
+      <hr class="mx-2 my-1.5 border-line" aria-hidden="true" />
+      <button
+        type="button"
+        role="menuitem"
+        tabindex="-1"
+        class="menu-item text-danger"
+        (pointermove)="focusItem($event)"
+        (click)="choose(remove, message)"
+      >
+        <app-icon name="delete" />{{ t('deletion.delete') }}
+      </button>
+    }
+  }
+</div>
+<p role="status" class="sr-only">{{ copied() === null ? '' : copyLabel() }}</p>

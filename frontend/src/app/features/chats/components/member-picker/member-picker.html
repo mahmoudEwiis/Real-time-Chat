@@ -1,0 +1,32 @@
+<fieldset class="min-w-0">
+  <legend class="mb-2 font-semibold">
+    {{ t('new_group.members', { count: members().length }) }}
+  </legend>
+  @if (members().length > 0) {
+    <ul class="mb-3 flex flex-wrap gap-2">
+      @for (member of members(); track member.id) {
+        <li
+          class="flex max-w-full items-center gap-2 rounded-full border border-line bg-surface ps-1"
+        >
+          <app-avatar class="size-8 text-sm" [name]="member.displayName" [url]="member.avatarUrl" />
+          <bdi class="truncate text-sm">{{ member.displayName }}</bdi>
+          <button
+            type="button"
+            class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-ink-muted hover:text-danger"
+            [appTooltip]="t('new_group.remove', { name: member.displayName })"
+            [attr.aria-label]="t('new_group.remove', { name: member.displayName })"
+            (click)="remove(member)"
+          >
+            <app-icon name="close" />
+          </button>
+        </li>
+      }
+    </ul>
+  }
+  <app-user-search
+    [selected]="ids()"
+    [existing]="existing()"
+    [error]="error()"
+    (choose)="toggle($event)"
+  />
+</fieldset>

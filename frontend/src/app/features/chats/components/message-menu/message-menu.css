@@ -1,0 +1,5 @@
+@reference '../../../../../styles.css';
+
+.menu-item {
+  @apply flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-start focus:bg-canvas focus-visible:-outline-offset-2;
+}

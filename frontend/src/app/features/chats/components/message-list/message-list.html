@@ -1,0 +1,198 @@
+<div class="px-4 py-3 lg:px-[6%]" [class.my-auto]="empty()">
+  @if (thread().hasOlder()) {
+    <div class="mb-4 text-center">
+      <button
+        type="button"
+        class="button-secondary bg-surface"
+        [disabled]="thread().loading()"
+        (click)="thread().loadOlder()"
+      >
+        {{ t('messages.older') }}
+      </button>
+    </div>
+  }
+
+  <ol class="grid grid-cols-1 gap-0.5">
+    @for (row of rows(); track row.key) {
+      <li
+        class="message grid grid-cols-1 rounded-lg outline-none focus:bg-brand/20"
+        [class.mt-2]="row.isFirst"
+        [attr.tabindex]="row.message ? -1 : null"
+        [attr.data-number]="row.message?.number"
+      >
+        @if (row.day) {
+          <h3 class="chat-note my-2 font-medium first-letter:uppercase">
+            {{ row.day }}
+          </h3>
+        }
+        @if (row.notice) {
+          <p class="chat-note my-1">
+            {{ row.notice }}
+          </p>
+        } @else {
+          @let message = row.message?.deletedAt ? null : row.message;
+          <div class="flex items-center gap-1" [class.flex-row-reverse]="row.isOwn">
+            <div
+              class="relative flex max-w-[min(85%,36rem)] min-w-0 rounded-lg px-2.5 py-1.5 shadow-xs"
+              [class]="
+                row.isOwn
+                  ? row.isFirst
+                    ? 'bubble-tail-end bg-bubble'
+                    : 'bg-bubble'
+                  : row.isFirst
+                    ? 'bubble-tail-start bg-surface'
+                    : 'bg-surface'
+              "
+              (contextmenu)="openMenu($event, message)"
+            >
+              <div class="min-w-0 flex-1">
+                <span
+                  [class]="
+                    row.showSender ? 'block truncate text-sm font-semibold text-brand' : 'sr-only'
+                  "
+                >
+                  @if (row.isOwn) {
+                    {{ t('chats.you') }}
+                  } @else {
+                    <bdi>{{ row.sender }}</bdi><span class="sr-only">:</span>
+                  }
+                </span>
+                @if (row.replyTo; as original) {
+                  @if (original.senderId || loadedNumbers().has(original.number)) {
+                    <button
+                      type="button"
+                      class="my-1 block w-full cursor-pointer rounded-sm hover:underline"
+                      (click)="showOriginal(original.number)"
+                    >
+                      <span class="sr-only">{{ t('replies.label') }}</span>
+                      <app-message-quote [message]="original" />
+                    </button>
+                  } @else {
+                    <span class="sr-only">{{ t('replies.label') }}</span>
+                    <app-message-quote class="my-1" [message]="original" />
+                  }
+                }
+                @if (row.attachments.length > 0 && !row.message?.deletedAt) {
+                  <app-message-attachments
+                    [attachments]="row.attachments"
+                    (open)="message && viewer.open(message, $event)"
+                  />
+                }
+                <!-- The time only gets a line of its own when there is no space next to the text. -->
+                <div class="flex flex-wrap items-end justify-end gap-x-3">
+                  @if (row.message?.deletedAt) {
+                    <p class="me-auto text-ink-muted italic">{{ t('messages.deleted') }}</p>
+                  } @else if (row.body) {
+                    <app-message-text class="me-auto min-w-0" [text]="row.body" />
+                  }
+                  @if (row.sending) {
+                    <p class="text-xs text-ink-muted">
+                      {{ t(thread().waiting() ? 'messages.waiting' : 'messages.sending') }}
+                    </p>
+                  } @else if (!row.error) {
+                    <p class="flex items-center gap-1 text-xs text-ink-muted">
+                      @if (row.message?.editedAt) {
+                        <span>{{ t('messages.edited') }}</span>
+                      }
+                      <time [attr.datetime]="row.at">{{ row.time }}</time>
+                      @if (row.status) {
+                        <app-message-status-icon [status]="row.status" />
+                      }
+                    </p>
+                  }
+                </div>
+              </div>
+              @if (message) {
+                <button
+                  type="button"
+                  class="message-menu-button message-reveal"
+                  aria-haspopup="menu"
+                  appTooltipSide="top"
+                  [appTooltip]="t('message_menu.label')"
+                  [attr.aria-label]="t('message_menu.label')"
+                  [attr.aria-expanded]="menu.openFor() === message.id"
+                  (click)="menu.toggle(message, $event)"
+                >
+                  <app-icon name="down" />
+                </button>
+              }
+            </div>
+            @if (message) {
+              <button
+                type="button"
+                class="message-reveal button-icon size-10 text-ink-muted hover:text-brand"
+                aria-haspopup="menu"
+                appTooltipSide="top"
+                [appTooltip]="t('reactions.react')"
+                [attr.aria-label]="t('reactions.react')"
+                [attr.aria-expanded]="picker.openFor() === message.id"
+                (click)="picker.toggle(message, $event)"
+              >
+                <app-icon name="react" />
+              </button>
+            }
+          </div>
+          @if (message && message.reactions.length > 0) {
+            <app-message-reactions
+              class="z-1 -mt-1.5 px-2"
+              [class.justify-self-end]="row.isOwn"
+              [message]="message"
+              (react)="thread().react($event)"
+            />
+          }
+          @if (row.isOwn) {
+            <div class="justify-self-end">
+              <app-error-message class="mt-1 block" [error]="row.error" />
+              @if (row.error) {
+                <button
+                  type="button"
+                  class="link min-h-10 cursor-pointer px-2"
+                  (click)="thread().retrySend(row.clientId)"
+                >
+                  {{ t('messages.retry') }}
+                </button>
+                <button
+                  type="button"
+                  class="link min-h-10 cursor-pointer px-2"
+                  (click)="thread().discard(row.clientId)"
+                >
+                  {{ t('messages.discard') }}
+                </button>
+              }
+            </div>
+          }
+        }
+      </li>
+    }
+  </ol>
+  @if (thread().inHistory()) {
+    <div class="mt-4 text-center">
+      <button
+        type="button"
+        class="button-secondary bg-surface"
+        [disabled]="thread().loading()"
+        (click)="loadNewer()"
+      >
+        {{ t('messages.newer') }}
+      </button>
+    </div>
+  }
+
+  <app-message-menu
+    [messages]="thread().shown()"
+    (reply)="reply.emit($event)"
+    (edit)="edit.emit($event)"
+    (remove)="remove.emit($event)"
+    #menu
+  />
+  <app-reaction-picker [messages]="thread().shown()" (react)="thread().react($event)" #picker />
+  <app-photo-viewer [messages]="thread().shown()" #viewer />
+  <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
+  <div role="status" class="text-center text-sm text-ink-muted">
+    @if (thread().shown() === null && thread().loading()) {
+      {{ t('messages.loading') }}
+    } @else if (empty()) {
+      <app-empty-state icon="chats" [text]="t('messages.empty')" />
+    }
+  </div>
+</div>
