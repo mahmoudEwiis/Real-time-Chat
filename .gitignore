@@ -1,0 +1,32 @@
+# .NET
+[Bb]in/
+[Oo]bj/
+*.user
+TestResults/
+artifacts/
+
+# IDEs
+.vs/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+coverage/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+
+# Uploaded files
+uploads/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
