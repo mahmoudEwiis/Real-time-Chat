@@ -11,6 +11,8 @@ public interface IChatClient
 {
     Task MessageSent(MessageResponse message);
 
+    Task ReceiptChanged(ReceiptChangedEvent change);
+
     Task PresenceChanged(PresenceChangedEvent change);
 
     Task Typing(TypingEvent typing);

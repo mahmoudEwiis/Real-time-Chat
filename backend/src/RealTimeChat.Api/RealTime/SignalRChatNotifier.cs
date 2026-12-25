@@ -9,6 +9,9 @@ internal sealed class SignalRChatNotifier(IHubContext<ChatHub, IChatClient> hub)
     public Task MessageSentAsync(IReadOnlyCollection<Guid> memberIds, MessageResponse message) =>
         To(memberIds).MessageSent(message);
 
+    public Task ReceiptChangedAsync(IReadOnlyCollection<Guid> memberIds, ReceiptChangedEvent change) =>
+        To(memberIds).ReceiptChanged(change);
+
     public Task PresenceChangedAsync(IReadOnlyCollection<Guid> userIds, PresenceChangedEvent change) =>
         To(userIds).PresenceChanged(change);
 

@@ -6,12 +6,16 @@ namespace RealTimeChat.Application.Conversations;
 /// <param name="Id">The conversation.</param>
 /// <param name="Partner">The other person.</param>
 /// <param name="PartnerPresence">Whether the other person is online.</param>
+/// <param name="Receipt">How far the user has received and read the conversation.</param>
+/// <param name="PartnerReceipt">How far the other person has.</param>
 /// <param name="LastMessage">The newest message, if there is one.</param>
 /// <param name="LastActivityAt">When the newest message was sent, or when the conversation started.</param>
 public sealed record ConversationResponse(
     Guid Id,
     UserProfileResponse Partner,
     PresenceResponse PartnerPresence,
+    ReceiptResponse Receipt,
+    ReceiptResponse PartnerReceipt,
     MessageResponse? LastMessage,
     DateTimeOffset LastActivityAt);
 

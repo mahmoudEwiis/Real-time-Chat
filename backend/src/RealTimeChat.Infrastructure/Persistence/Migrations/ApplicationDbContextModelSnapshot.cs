@@ -282,9 +282,17 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
+                    b.Property<long>("DeliveredNumber")
+                        .HasColumnType("bigint")
+                        .HasColumnName("delivered_number");
+
                     b.Property<DateTimeOffset>("JoinedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("joined_at");
+
+                    b.Property<long>("ReadNumber")
+                        .HasColumnType("bigint")
+                        .HasColumnName("read_number");
 
                     b.HasKey("ConversationId", "UserId")
                         .HasName("pk_conversation_members");

@@ -120,6 +120,14 @@ internal sealed class ConversationService(
                     .Where(user => user.Id != userId && conversation.Members.Any(member => member.UserId == user.Id))
                     .Select(user => user.LastSeenAt)
                     .First()),
+            conversation.Members
+                .Where(member => member.UserId == userId)
+                .Select(member => new ReceiptResponse(member.DeliveredNumber, member.ReadNumber))
+                .First(),
+            conversation.Members
+                .Where(member => member.UserId != userId)
+                .Select(member => new ReceiptResponse(member.DeliveredNumber, member.ReadNumber))
+                .First(),
             dbContext.Messages
                 .Where(message => message.ConversationId == conversation.Id
                     && message.Number == conversation.LastMessageNumber)

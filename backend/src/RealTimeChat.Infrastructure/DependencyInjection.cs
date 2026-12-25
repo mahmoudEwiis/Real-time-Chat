@@ -54,6 +54,7 @@ public static class DependencyInjection
         services.AddScoped<IAvatarService, AvatarService>();
         services.AddScoped<IConversationService, ConversationService>();
         services.AddScoped<IMessageService, MessageService>();
+        services.AddScoped<IReceiptService, ReceiptService>();
         services.AddScoped<ITypingService, TypingService>();
 
         services.AddOptions<PresenceOptions>()
