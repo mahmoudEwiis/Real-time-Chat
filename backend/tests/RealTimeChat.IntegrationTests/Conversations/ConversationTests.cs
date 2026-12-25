@@ -2,12 +2,11 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using RealTimeChat.Application.Common;
 using RealTimeChat.Application.Conversations;
-using RealTimeChat.Application.Users;
 using RealTimeChat.Infrastructure.Persistence;
 using RealTimeChat.IntegrationTests.Auth;
 using RealTimeChat.IntegrationTests.Support;
+using static RealTimeChat.IntegrationTests.Conversations.ChatRequests;
 
 namespace RealTimeChat.IntegrationTests.Conversations;
 
@@ -140,30 +139,6 @@ public class ConversationTests(DatabaseApiFactory factory)
         using var response = await sara.Http.GetAsync($"/api/conversations?{queryString}", Token);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    private static string DirectUrl(Guid userId) => $"/api/conversations/direct/{userId}";
-
-    private static async Task<Guid> GetIdAsync(SignedInClient client) =>
-        (await client.Http.GetFromJsonAsync<UserResponse>("/api/users/me", Token))!.Id;
-
-    private static async Task<ConversationResponse> OpenAsync(SignedInClient client, SignedInClient other) =>
-        await OpenAsync(client, await GetIdAsync(other));
-
-    private static async Task<ConversationResponse> OpenAsync(SignedInClient client, Guid userId)
-    {
-        using var response = await client.Http.PutAsync(DirectUrl(userId), content: null, Token);
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<ConversationResponse>(Token))!;
-    }
-
-    private static async Task<CursorPage<ConversationResponse>> ListAsync(
-        SignedInClient client,
-        string? cursor = null,
-        int limit = 30)
-    {
-        var url = $"/api/conversations?limit={limit}" + (cursor is null ? "" : $"&cursor={cursor}");
-        return (await client.Http.GetFromJsonAsync<CursorPage<ConversationResponse>>(url, Token))!;
     }
 
     private async Task PostAsync(Guid conversationId, Guid senderId, string body, DateTimeOffset now)
