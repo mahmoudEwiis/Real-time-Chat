@@ -4,6 +4,7 @@ using Npgsql;
 using RealTimeChat.Application.Common;
 using RealTimeChat.Application.Conversations;
 using RealTimeChat.Domain.Common;
+using RealTimeChat.Domain.Conversations;
 using RealTimeChat.Infrastructure.Persistence;
 using RealTimeChat.Infrastructure.Persistence.Configurations;
 
@@ -85,11 +86,7 @@ internal sealed class MessageService(
         ListMessagesRequest request,
         CancellationToken cancellationToken)
     {
-        var isMember = await dbContext.Conversations.AnyAsync(
-            conversation => conversation.Id == conversationId
-                && conversation.Members.Any(member => member.UserId == userId),
-            cancellationToken);
-        if (!isMember)
+        if (!await IsMemberAsync(userId, conversationId, cancellationToken))
         {
             return ConversationErrors.NotFound;
         }
@@ -100,19 +97,52 @@ internal sealed class MessageService(
             messages = messages.Where(message => message.Number < oldestNumber);
         }
 
+        return await ToPageAsync(
+            messages.OrderByDescending(message => message.Number), request.Limit, cancellationToken);
+    }
+
+    public async Task<Result<CursorPage<MessageResponse>>> ListMissedAsync(
+        Guid userId,
+        Guid conversationId,
+        ListMissedMessagesRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!await IsMemberAsync(userId, conversationId, cancellationToken))
+        {
+            return ConversationErrors.NotFound;
+        }
+
+        return await ToPageAsync(
+            dbContext.Messages
+                .Where(message => message.ConversationId == conversationId && message.Number > request.After)
+                .OrderBy(message => message.Number),
+            request.Limit,
+            cancellationToken);
+    }
+
+    private static async Task<CursorPage<MessageResponse>> ToPageAsync(
+        IQueryable<Message> messages,
+        int limit,
+        CancellationToken cancellationToken)
+    {
         // One extra row tells whether there is another page.
         var items = await messages
-            .OrderByDescending(message => message.Number)
-            .Take(request.Limit + 1)
+            .Take(limit + 1)
             .Select(MessageMappings.ToResponse)
             .ToListAsync(cancellationToken);
 
-        if (items.Count <= request.Limit)
+        if (items.Count <= limit)
         {
             return new CursorPage<MessageResponse>(items, NextCursor: null);
         }
 
-        items.RemoveAt(request.Limit);
+        items.RemoveAt(limit);
         return new CursorPage<MessageResponse>(items, items[^1].Number.ToString(CultureInfo.InvariantCulture));
     }
+
+    private Task<bool> IsMemberAsync(Guid userId, Guid conversationId, CancellationToken cancellationToken) =>
+        dbContext.Conversations.AnyAsync(
+            conversation => conversation.Id == conversationId
+                && conversation.Members.Any(member => member.UserId == userId),
+            cancellationToken);
 }

@@ -22,4 +22,14 @@ public interface IMessageService
         Guid conversationId,
         ListMessagesRequest request,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Reads forwards from the last message that a device has. Numbers have no gaps, so after the
+    /// last page it has everything. The cursor is the number to continue after.
+    /// </summary>
+    Task<Result<CursorPage<MessageResponse>>> ListMissedAsync(
+        Guid userId,
+        Guid conversationId,
+        ListMissedMessagesRequest request,
+        CancellationToken cancellationToken);
 }

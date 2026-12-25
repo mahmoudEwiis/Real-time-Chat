@@ -25,6 +25,22 @@ public sealed class MessagesController(IMessageService messageService) : Control
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error);
     }
 
+    /// <summary>Reads what a device missed while it was offline, from the oldest message to the newest.</summary>
+    [HttpGet("missed")]
+    [ProducesResponseType<CursorPage<MessageResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ListMissed(
+        Guid conversationId,
+        [FromQuery] ListMissedMessagesRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await messageService.ListMissedAsync(
+            User.GetUserId(), conversationId, request, cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error);
+    }
+
     /// <summary>Sends a message under an id chosen by the client. Safe to repeat.</summary>
     [HttpPut("{clientId:guid}")]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
