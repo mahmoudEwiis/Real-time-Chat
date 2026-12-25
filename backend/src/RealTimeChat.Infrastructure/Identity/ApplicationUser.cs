@@ -11,6 +11,9 @@ public sealed class ApplicationUser : IdentityUser<Guid>, IAuditable
 
     public string? Bio { get; set; }
 
+    /// <summary>Changes with every upload, so avatar URLs can be cached forever.</summary>
+    public Guid? AvatarId { get; set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset? UpdatedAt { get; private set; }

@@ -33,6 +33,11 @@ public sealed class DatabaseApiFactory : ApiFactory, IAsyncLifetime
         }
 
         await base.DisposeAsync();
+
+        if (Directory.Exists(StoragePath))
+        {
+            Directory.Delete(StoragePath, recursive: true);
+        }
     }
 
     private static string CreateConnectionString()

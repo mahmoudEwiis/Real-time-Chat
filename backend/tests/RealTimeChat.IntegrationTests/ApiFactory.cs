@@ -18,6 +18,8 @@ public class ApiFactory : WebApplicationFactory<Program>
         ClientOptions.BaseAddress = new Uri("https://localhost");
     }
 
+    protected string StoragePath { get; } = Path.Combine(Path.GetTempPath(), $"realtimechat-tests-{Guid.NewGuid():N}");
+
     // Nothing listens here, so accidental database access fails instead of touching a real one.
     protected virtual string ConnectionString => "Host=127.0.0.1;Port=1;Database=none;Username=none;Timeout=1";
 
@@ -25,6 +27,7 @@ public class ApiFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Database", ConnectionString);
+        builder.UseSetting("Storage:RootPath", StoragePath);
         builder.UseSetting("Jwt:SigningKey", SigningKey);
         builder.ConfigureTestServices(services =>
         {

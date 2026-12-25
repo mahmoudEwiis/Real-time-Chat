@@ -10,6 +10,7 @@ public static class UserRules
     public const int BioMaxLength = 300;
     public const int EmailMaxLength = 254;
     public const int PasswordMinLength = 8;
+    public const int AvatarMaxBytes = 5 * 1024 * 1024;
 
     // Hashing cost grows with length, so unbounded passwords would allow cheap denial of service.
     public const int PasswordMaxLength = 128;
