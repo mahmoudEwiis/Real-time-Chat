@@ -4,9 +4,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using RealTimeChat.Application.Authentication;
+using RealTimeChat.Application.Conversations;
 using RealTimeChat.Application.Storage;
 using RealTimeChat.Application.Users;
 using RealTimeChat.Infrastructure.Authentication;
+using RealTimeChat.Infrastructure.Conversations;
 using RealTimeChat.Infrastructure.Identity;
 using RealTimeChat.Infrastructure.Persistence;
 using RealTimeChat.Infrastructure.Persistence.Interceptors;
@@ -48,6 +50,7 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IAvatarService, AvatarService>();
+        services.AddScoped<IConversationService, ConversationService>();
 
         services.AddOptions<StorageOptions>()
             .BindConfiguration(StorageOptions.SectionName)

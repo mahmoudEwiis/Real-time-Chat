@@ -1,0 +1,113 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using RealTimeChat.Application.Common;
+using RealTimeChat.Application.Conversations;
+using RealTimeChat.Application.Users;
+using RealTimeChat.Domain.Common;
+using RealTimeChat.Domain.Conversations;
+using RealTimeChat.Infrastructure.Identity;
+using RealTimeChat.Infrastructure.Persistence;
+using RealTimeChat.Infrastructure.Persistence.Configurations;
+
+namespace RealTimeChat.Infrastructure.Conversations;
+
+internal sealed class ConversationService(ApplicationDbContext dbContext, TimeProvider timeProvider)
+    : IConversationService
+{
+    public async Task<Result<ConversationResponse>> OpenDirectAsync(
+        Guid userId,
+        Guid otherUserId,
+        CancellationToken cancellationToken)
+    {
+        if (userId == otherUserId)
+        {
+            return ConversationErrors.WithSelf;
+        }
+
+        if (!await dbContext.Users.AnyAsync(user => user.Id == otherUserId, cancellationToken))
+        {
+            return UserErrors.NotFound;
+        }
+
+        var directKey = Conversation.CreateDirectKey(userId, otherUserId);
+        var existing = dbContext.Conversations.Where(conversation => conversation.DirectKey == directKey);
+
+        if (!await existing.AnyAsync(cancellationToken))
+        {
+            dbContext.Conversations.Add(Conversation.StartDirect(userId, otherUserId, timeProvider.GetUtcNow()));
+            try
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: ConversationConfiguration.DirectKeyIndex,
+            })
+            {
+                // The other person, or another tab, started it at the same moment. Use theirs.
+            }
+        }
+
+        return await Project(existing, userId).SingleAsync(cancellationToken);
+    }
+
+    public async Task<Result<ConversationResponse>> GetAsync(
+        Guid userId,
+        Guid conversationId,
+        CancellationToken cancellationToken)
+    {
+        var conversation = await Project(OfUser(userId).Where(item => item.Id == conversationId), userId)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return conversation is null ? ConversationErrors.NotFound : conversation;
+    }
+
+    public async Task<CursorPage<ConversationResponse>> ListAsync(
+        Guid userId,
+        ListConversationsRequest request,
+        CancellationToken cancellationToken)
+    {
+        var conversations = OfUser(userId).Where(conversation => conversation.LastMessageNumber > 0);
+
+        if (request.Cursor is not null && ConversationCursor.TryParse(request.Cursor, out var last))
+        {
+            conversations = conversations.Where(conversation => EF.Functions.LessThan(
+                ValueTuple.Create(conversation.LastActivityAt, conversation.Id),
+                ValueTuple.Create(last.LastActivityAt, last.Id)));
+        }
+
+        // One extra row tells whether there is another page.
+        var page = conversations
+            .OrderByDescending(conversation => conversation.LastActivityAt)
+            .ThenByDescending(conversation => conversation.Id)
+            .Take(request.Limit + 1);
+        var items = await Project(page, userId).ToListAsync(cancellationToken);
+
+        if (items.Count <= request.Limit)
+        {
+            return new CursorPage<ConversationResponse>(items, NextCursor: null);
+        }
+
+        items.RemoveAt(request.Limit);
+        var cursor = new ConversationCursor(items[^1].LastActivityAt, items[^1].Id);
+        return new CursorPage<ConversationResponse>(items, cursor.ToString());
+    }
+
+    private IQueryable<Conversation> OfUser(Guid userId) =>
+        dbContext.Conversations.Where(conversation => conversation.Members.Any(member => member.UserId == userId));
+
+    private IQueryable<ConversationResponse> Project(IQueryable<Conversation> conversations, Guid userId) =>
+        conversations.Select(conversation => new ConversationResponse(
+            conversation.Id,
+            dbContext.Users
+                .Where(user => user.Id != userId && conversation.Members.Any(member => member.UserId == user.Id))
+                .Select(UserMappings.ToProfile)
+                .First(),
+            dbContext.Messages
+                .Where(message => message.ConversationId == conversation.Id
+                    && message.Number == conversation.LastMessageNumber)
+                .Select(MessageMappings.ToResponse)
+                .FirstOrDefault(),
+            conversation.LastActivityAt));
+}
