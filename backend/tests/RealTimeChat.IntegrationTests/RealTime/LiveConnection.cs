@@ -15,6 +15,7 @@ internal sealed class LiveConnection : IAsyncDisposable
     private readonly HubConnection _connection;
     private readonly Channel<MessageResponse> _messages = Channel.CreateUnbounded<MessageResponse>();
     private readonly Channel<PresenceChangedEvent> _presence = Channel.CreateUnbounded<PresenceChangedEvent>();
+    private readonly Channel<ConversationAddedEvent> _added = Channel.CreateUnbounded<ConversationAddedEvent>();
     private readonly Channel<ReceiptChangedEvent> _receipts = Channel.CreateUnbounded<ReceiptChangedEvent>();
     private readonly Channel<TypingEvent> _typing = Channel.CreateUnbounded<TypingEvent>();
     private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -24,6 +25,7 @@ internal sealed class LiveConnection : IAsyncDisposable
         _connection = connection;
         connection.On<MessageResponse>("MessageSent", message => _messages.Writer.TryWrite(message));
         connection.On<PresenceChangedEvent>("PresenceChanged", change => _presence.Writer.TryWrite(change));
+        connection.On<ConversationAddedEvent>("ConversationAdded", added => _added.Writer.TryWrite(added));
         connection.On<ReceiptChangedEvent>("ReceiptChanged", change => _receipts.Writer.TryWrite(change));
         connection.On<TypingEvent>("Typing", typing => _typing.Writer.TryWrite(typing));
         connection.Closed += _ =>
@@ -57,6 +59,9 @@ internal sealed class LiveConnection : IAsyncDisposable
 
     public Task<PresenceChangedEvent> NextPresenceAsync() =>
         _presence.Reader.ReadAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(Timeout);
+
+    public Task<ConversationAddedEvent> NextAddedAsync() =>
+        _added.Reader.ReadAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(Timeout);
 
     public Task<ReceiptChangedEvent> NextReceiptAsync() =>
         _receipts.Reader.ReadAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(Timeout);

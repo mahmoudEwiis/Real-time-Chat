@@ -14,14 +14,18 @@ internal sealed class ConversationConfiguration :
     public const string DirectKeyIndex = "ix_conversations_direct_key";
     public const string ClientIdIndex = "ix_messages_sender_id_client_id";
 
+    private const int RoleMaxLength = 20;
+
     // Two ids of 32 digits and a separator.
     private const int DirectKeyLength = 65;
 
     public void Configure(EntityTypeBuilder<Conversation> builder)
     {
-        builder.ToTable("conversations");
+        builder.ToTable("conversations", table => table.HasCheckConstraint(
+            "ck_conversations_direct_or_group", "(direct_key IS NULL) <> (name IS NULL)"));
         builder.Property(conversation => conversation.Id).ValueGeneratedNever();
         builder.Property(conversation => conversation.DirectKey).HasMaxLength(DirectKeyLength);
+        builder.Property(conversation => conversation.Name).HasMaxLength(Conversation.GroupNameMaxLength);
 
         // Two people who start a conversation at the same moment must end up in the same one.
         builder.HasIndex(conversation => conversation.DirectKey).HasDatabaseName(DirectKeyIndex).IsUnique();
@@ -35,6 +39,7 @@ internal sealed class ConversationConfiguration :
     {
         builder.ToTable("conversation_members");
         builder.HasKey(member => new { member.ConversationId, member.UserId });
+        builder.Property(member => member.Role).HasConversion<string>().HasMaxLength(RoleMaxLength);
 
         builder.HasOne<ApplicationUser>()
             .WithMany()

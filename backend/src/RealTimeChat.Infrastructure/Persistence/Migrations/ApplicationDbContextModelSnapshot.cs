@@ -249,7 +249,6 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
                         .HasColumnName("created_at");
 
                     b.Property<string>("DirectKey")
-                        .IsRequired()
                         .HasMaxLength(65)
                         .HasColumnType("character varying(65)")
                         .HasColumnName("direct_key");
@@ -262,6 +261,11 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("last_message_number");
 
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
                     b.HasKey("Id")
                         .HasName("pk_conversations");
 
@@ -269,7 +273,10 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_conversations_direct_key");
 
-                    b.ToTable("conversations", (string)null);
+                    b.ToTable("conversations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_conversations_direct_or_group", "(direct_key IS NULL) <> (name IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("RealTimeChat.Domain.Conversations.ConversationMember", b =>
@@ -293,6 +300,12 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
                     b.Property<long>("ReadNumber")
                         .HasColumnType("bigint")
                         .HasColumnName("read_number");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("role");
 
                     b.HasKey("ConversationId", "UserId")
                         .HasName("pk_conversation_members");

@@ -3,16 +3,19 @@ namespace RealTimeChat.Domain.Conversations;
 /// <summary>Someone's membership of a conversation. A user can only be a member once.</summary>
 public sealed class ConversationMember
 {
-    internal ConversationMember(Guid conversationId, Guid userId, DateTimeOffset joinedAt)
+    internal ConversationMember(Guid conversationId, Guid userId, MemberRole role, DateTimeOffset joinedAt)
     {
         ConversationId = conversationId;
         UserId = userId;
+        Role = role;
         JoinedAt = joinedAt;
     }
 
     public Guid ConversationId { get; private set; }
 
     public Guid UserId { get; private set; }
+
+    public MemberRole Role { get; private set; }
 
     public DateTimeOffset JoinedAt { get; private set; }
 

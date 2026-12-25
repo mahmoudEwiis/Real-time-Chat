@@ -26,8 +26,8 @@ public class ConversationTests(DatabaseApiFactory factory)
         var byOmar = await OpenAsync(omar, sara);
 
         Assert.Equal(bySara.Id, byOmar.Id);
-        Assert.Equal(omar.User.UserName, bySara.Partner.UserName);
-        Assert.Equal(sara.User.UserName, byOmar.Partner.UserName);
+        Assert.Equal(omar.User.UserName, bySara.Partner!.UserName);
+        Assert.Equal(sara.User.UserName, byOmar.Partner!.UserName);
         Assert.Null(bySara.LastMessage);
     }
 
@@ -88,7 +88,7 @@ public class ConversationTests(DatabaseApiFactory factory)
         var page = await ListAsync(sara);
 
         var item = Assert.Single(page.Items);
-        Assert.Equal(omar.User.UserName, item.Partner.UserName);
+        Assert.Equal(omar.User.UserName, item.Partner!.UserName);
         Assert.Equal("second", item.LastMessage!.Body);
         Assert.Equal(2, item.LastMessage.Number);
         Assert.Equal(Now.AddMinutes(1), item.LastActivityAt);

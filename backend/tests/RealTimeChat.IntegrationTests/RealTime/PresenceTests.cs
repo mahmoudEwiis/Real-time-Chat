@@ -31,7 +31,7 @@ public class PresenceTests(DatabaseApiFactory factory)
             left.Presence.LastSeenAt!.Value, DateTimeOffset.UtcNow.AddSeconds(-30), DateTimeOffset.UtcNow);
 
         // PostgreSQL stores microseconds, which are less precise than the event.
-        var stored = Assert.Single((await ListAsync(sara)).Items).PartnerPresence;
+        var stored = Assert.Single((await ListAsync(sara)).Items).PartnerPresence!;
         Assert.False(stored.IsOnline);
         Assert.Equal(left.Presence.LastSeenAt.Value, stored.LastSeenAt!.Value, TimeSpan.FromMilliseconds(1));
     }
@@ -69,6 +69,6 @@ public class PresenceTests(DatabaseApiFactory factory)
             stoppedAfter = DateTimeOffset.UtcNow;
         }
 
-        Assert.True((await OpenAsync(sara, omar)).PartnerPresence.LastSeenAt >= stoppedAfter);
+        Assert.True((await OpenAsync(sara, omar)).PartnerPresence!.LastSeenAt >= stoppedAfter);
     }
 }

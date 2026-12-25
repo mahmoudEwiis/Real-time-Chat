@@ -26,6 +26,23 @@ public class ConversationTests
     }
 
     [Fact]
+    public void Group_belongs_to_its_creator()
+    {
+        var group = Conversation.StartGroup("Friends", _sara, [_omar], Now);
+
+        Assert.Equal(
+            [(_sara, MemberRole.Owner), (_omar, MemberRole.Member)],
+            group.Members.Select(member => (member.UserId, member.Role)));
+        Assert.Equal("Friends", group.Name);
+        Assert.Null(group.DirectKey);
+    }
+
+    [Fact]
+    public void Group_has_a_limited_size() =>
+        Assert.Throws<ArgumentException>(() => Conversation.StartGroup(
+            "Friends", _sara, [.. Enumerable.Range(0, Conversation.GroupMaxMembers).Select(_ => Guid.NewGuid())], Now));
+
+    [Fact]
     public void Direct_key_does_not_depend_on_who_starts()
     {
         var bySara = Conversation.StartDirect(_sara, _omar, Now);

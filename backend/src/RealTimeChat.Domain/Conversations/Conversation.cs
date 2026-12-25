@@ -5,14 +5,23 @@ namespace RealTimeChat.Domain.Conversations;
 /// <summary>A place where its members exchange messages.</summary>
 public sealed class Conversation : Entity
 {
+    public const int GroupNameMaxLength = 100;
+    public const int GroupMaxMembers = 100;
+
     private readonly List<ConversationMember> _members = [];
 
     private Conversation()
     {
     }
 
-    /// <summary>Identifies the two people of a direct conversation, so that they can only have one together.</summary>
-    public string DirectKey { get; private set; } = null!;
+    /// <summary>
+    /// Identifies the two people of a direct conversation, so that they can only have one together.
+    /// Null for a group.
+    /// </summary>
+    public string? DirectKey { get; private set; }
+
+    /// <summary>The name of a group. A direct conversation has none.</summary>
+    public string? Name { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -32,8 +41,35 @@ public sealed class Conversation : Entity
             CreatedAt = now,
             LastActivityAt = now,
         };
-        conversation.Add(userId, now);
-        conversation.Add(otherUserId, now);
+        conversation.Add(userId, MemberRole.Member, now);
+        conversation.Add(otherUserId, MemberRole.Member, now);
+
+        return conversation;
+    }
+
+    /// <summary>The caller checks the length of the name.</summary>
+    public static Conversation StartGroup(
+        string name,
+        Guid ownerId,
+        IReadOnlyCollection<Guid> otherUserIds,
+        DateTimeOffset now)
+    {
+        if (otherUserIds.Count >= GroupMaxMembers)
+        {
+            throw new ArgumentException($"A group has up to {GroupMaxMembers} members.", nameof(otherUserIds));
+        }
+
+        var conversation = new Conversation
+        {
+            Name = name,
+            CreatedAt = now,
+            LastActivityAt = now,
+        };
+        conversation.Add(ownerId, MemberRole.Owner, now);
+        foreach (var userId in otherUserIds)
+        {
+            conversation.Add(userId, MemberRole.Member, now);
+        }
 
         return conversation;
     }
@@ -64,5 +100,6 @@ public sealed class Conversation : Entity
         return message;
     }
 
-    private void Add(Guid userId, DateTimeOffset now) => _members.Add(new ConversationMember(Id, userId, now));
+    private void Add(Guid userId, MemberRole role, DateTimeOffset now) =>
+        _members.Add(new ConversationMember(Id, userId, role, now));
 }

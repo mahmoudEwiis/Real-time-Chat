@@ -3,8 +3,10 @@ using RealTimeChat.Application.Users;
 
 namespace RealTimeChat.Application.Conversations;
 
+/// <summary>Either a group, or a direct conversation with a partner.</summary>
 /// <param name="Id">The conversation.</param>
-/// <param name="Partner">The other person.</param>
+/// <param name="Group">What only groups have. Null for a direct conversation.</param>
+/// <param name="Partner">The other person of a direct conversation. Null for a group, like the next ones.</param>
 /// <param name="PartnerPresence">Whether the other person is online.</param>
 /// <param name="Receipt">How far the user has received and read the conversation.</param>
 /// <param name="PartnerReceipt">How far the other person has.</param>
@@ -13,13 +15,18 @@ namespace RealTimeChat.Application.Conversations;
 /// <param name="LastActivityAt">When the newest message was sent, or when the conversation started.</param>
 public sealed record ConversationResponse(
     Guid Id,
-    UserProfileResponse Partner,
-    PresenceResponse PartnerPresence,
+    GroupResponse? Group,
+    UserProfileResponse? Partner,
+    PresenceResponse? PartnerPresence,
     ReceiptResponse Receipt,
-    ReceiptResponse PartnerReceipt,
+    ReceiptResponse? PartnerReceipt,
     int UnreadCount,
     MessageResponse? LastMessage,
     DateTimeOffset LastActivityAt);
+
+/// <param name="Name">The name.</param>
+/// <param name="MemberCount">How many people are in it, including the user.</param>
+public sealed record GroupResponse(string Name, int MemberCount);
 
 /// <param name="Id">The message.</param>
 /// <param name="ConversationId">The conversation it belongs to.</param>

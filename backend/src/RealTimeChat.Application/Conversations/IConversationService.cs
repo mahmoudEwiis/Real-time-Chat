@@ -14,8 +14,8 @@ public interface IConversationService
     Task<Result<ConversationResponse>> GetAsync(Guid userId, Guid conversationId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Lists the user's conversations, the most recently active first. Empty ones are left out, so
-    /// nobody sees that someone opened a conversation with them but wrote nothing.
+    /// Lists the user's conversations, the most recently active first. Empty direct ones are left
+    /// out, so nobody sees that someone opened a conversation with them but wrote nothing.
     /// </summary>
     Task<CursorPage<ConversationResponse>> ListAsync(
         Guid userId,

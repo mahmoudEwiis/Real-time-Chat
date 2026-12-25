@@ -71,7 +71,8 @@ internal sealed class ConversationService(
         ListConversationsRequest request,
         CancellationToken cancellationToken)
     {
-        var conversations = OfUser(userId).Where(conversation => conversation.LastMessageNumber > 0);
+        var conversations = OfUser(userId).Where(conversation =>
+            conversation.LastMessageNumber > 0 || conversation.Name != null);
 
         if (request.Cursor is not null && ConversationCursor.TryParse(request.Cursor, out var last))
         {
@@ -103,31 +104,34 @@ internal sealed class ConversationService(
 
     // Connections are only known in memory. The query fills in when the partner was last seen.
     private ConversationResponse WithPresence(ConversationResponse conversation) =>
-        presence.IsOnline(conversation.Partner.Id)
+        conversation.Partner is not null && presence.IsOnline(conversation.Partner.Id)
             ? conversation with { PartnerPresence = new PresenceResponse(IsOnline: true, LastSeenAt: null) }
             : conversation;
 
     private IQueryable<ConversationResponse> Project(IQueryable<Conversation> conversations, Guid userId) =>
         conversations.Select(conversation => new ConversationResponse(
             conversation.Id,
+            conversation.Name == null ? null : new GroupResponse(conversation.Name, conversation.Members.Count),
             dbContext.Users
-                .Where(user => user.Id != userId && conversation.Members.Any(member => member.UserId == user.Id))
+                .Where(user => conversation.Name == null
+                    && user.Id != userId
+                    && conversation.Members.Any(member => member.UserId == user.Id))
                 .Select(UserMappings.ToProfile)
-                .First(),
-            new PresenceResponse(
-                false,
-                dbContext.Users
-                    .Where(user => user.Id != userId && conversation.Members.Any(member => member.UserId == user.Id))
-                    .Select(user => user.LastSeenAt)
-                    .First()),
+                .FirstOrDefault(),
+            dbContext.Users
+                .Where(user => conversation.Name == null
+                    && user.Id != userId
+                    && conversation.Members.Any(member => member.UserId == user.Id))
+                .Select(user => new PresenceResponse(false, user.LastSeenAt))
+                .FirstOrDefault(),
             conversation.Members
                 .Where(member => member.UserId == userId)
                 .Select(member => new ReceiptResponse(member.DeliveredNumber, member.ReadNumber))
                 .First(),
             conversation.Members
-                .Where(member => member.UserId != userId)
+                .Where(member => conversation.Name == null && member.UserId != userId)
                 .Select(member => new ReceiptResponse(member.DeliveredNumber, member.ReadNumber))
-                .First(),
+                .FirstOrDefault(),
             dbContext.Messages.Count(message => message.ConversationId == conversation.Id
                 && message.SenderId != userId
                 && message.Number > conversation.Members
