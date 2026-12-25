@@ -1,4 +1,5 @@
 using RealTimeChat.Domain.Common;
+using RealTimeChat.Domain.Conversations;
 
 namespace RealTimeChat.Application.Conversations;
 
@@ -9,6 +10,9 @@ public static class GroupErrors
 
     public static readonly Error NotAllowed =
         Error.Forbidden("groups.not_allowed", "Your role in this group does not allow this.");
+
+    public static readonly Error Full =
+        Error.Conflict("groups.full", $"A group has up to {Conversation.GroupMaxMembers} members.");
 
     public static readonly Error MemberNotFound =
         Error.NotFound("groups.member_not_found", "This person is not a member of the group.");

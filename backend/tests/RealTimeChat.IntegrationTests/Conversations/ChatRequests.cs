@@ -46,6 +46,16 @@ internal static class ChatRequests
         return (await response.Content.ReadFromJsonAsync<ConversationResponse>(Token))!;
     }
 
+    public static Task<HttpResponseMessage> TryChangeRoleAsync(
+        SignedInClient client,
+        Guid groupId,
+        Guid memberId,
+        object? role) =>
+        client.Http.PutAsJsonAsync($"/api/groups/{groupId}/members/{memberId}/role", new { role }, Token);
+
+    public static async Task<IReadOnlyList<GroupMemberResponse>> ListMembersAsync(SignedInClient client, Guid groupId) =>
+        (await client.Http.GetFromJsonAsync<IReadOnlyList<GroupMemberResponse>>($"/api/groups/{groupId}/members", Token))!;
+
     public static Task<HttpResponseMessage> TrySendAsync(
         SignedInClient client,
         Guid conversationId,

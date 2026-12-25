@@ -115,14 +115,4 @@ public class GroupPermissionTests(DatabaseApiFactory factory)
 
     private static Task<HttpResponseMessage> TryRenameAsync(SignedInClient client, Guid groupId, string name) =>
         client.Http.PutAsJsonAsync($"/api/groups/{groupId}", new UpdateGroupRequest(name), Token);
-
-    private static Task<HttpResponseMessage> TryChangeRoleAsync(
-        SignedInClient client,
-        Guid groupId,
-        Guid memberId,
-        object? role) =>
-        client.Http.PutAsJsonAsync($"/api/groups/{groupId}/members/{memberId}/role", new { role }, Token);
-
-    private static async Task<IReadOnlyList<GroupMemberResponse>> ListMembersAsync(SignedInClient client, Guid groupId) =>
-        (await client.Http.GetFromJsonAsync<IReadOnlyList<GroupMemberResponse>>($"/api/groups/{groupId}/members", Token))!;
 }

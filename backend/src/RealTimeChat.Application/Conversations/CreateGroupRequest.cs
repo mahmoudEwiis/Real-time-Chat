@@ -1,5 +1,4 @@
 using FluentValidation;
-using RealTimeChat.Domain.Conversations;
 
 namespace RealTimeChat.Application.Conversations;
 
@@ -9,14 +8,9 @@ public sealed record CreateGroupRequest(string Name, IReadOnlyList<Guid> MemberI
 
 internal sealed class CreateGroupRequestValidator : AbstractValidator<CreateGroupRequest>
 {
-    private const int MaxOthers = Conversation.GroupMaxMembers - 1;
-
     public CreateGroupRequestValidator()
     {
-        RuleFor(request => request.Name).NotEmpty().MaximumLength(Conversation.GroupNameMaxLength);
-        RuleFor(request => request.MemberIds)
-            .NotEmpty()
-            .Must(ids => ids is null || ids.Count <= MaxOthers)
-            .WithMessage($"Choose up to {MaxOthers} people.");
+        RuleFor(request => request.Name).ValidGroupName();
+        RuleFor(request => request.MemberIds).ValidMemberIds();
     }
 }

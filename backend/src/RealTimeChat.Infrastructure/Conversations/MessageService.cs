@@ -28,9 +28,11 @@ internal sealed class MessageService(
         // message gets the next number, and a repeated request finds the message of the first one.
         var conversation = await dbContext.Conversations
             .FromSql($"SELECT * FROM conversations WHERE id = {conversationId} FOR UPDATE")
-            .Where(item => item.Members.Any(member => member.UserId == senderId))
             .SingleOrDefaultAsync(cancellationToken);
-        if (conversation is null)
+
+        // A separate query, because the first one would not notice that the sender was removed while it waited.
+        if (conversation is null || !await dbContext.Set<ConversationMember>().AnyAsync(
+            member => member.ConversationId == conversationId && member.UserId == senderId, cancellationToken))
         {
             return ConversationErrors.NotFound;
         }

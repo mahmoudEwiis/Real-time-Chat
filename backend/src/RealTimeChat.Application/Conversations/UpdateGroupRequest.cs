@@ -1,5 +1,4 @@
 using FluentValidation;
-using RealTimeChat.Domain.Conversations;
 
 namespace RealTimeChat.Application.Conversations;
 
@@ -8,6 +7,5 @@ public sealed record UpdateGroupRequest(string Name);
 
 internal sealed class UpdateGroupRequestValidator : AbstractValidator<UpdateGroupRequest>
 {
-    public UpdateGroupRequestValidator() =>
-        RuleFor(request => request.Name).NotEmpty().MaximumLength(Conversation.GroupNameMaxLength);
+    public UpdateGroupRequestValidator() => RuleFor(request => request.Name).ValidGroupName();
 }

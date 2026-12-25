@@ -16,6 +16,8 @@ internal sealed class LiveConnection : IAsyncDisposable
     private readonly Channel<MessageResponse> _messages = Channel.CreateUnbounded<MessageResponse>();
     private readonly Channel<PresenceChangedEvent> _presence = Channel.CreateUnbounded<PresenceChangedEvent>();
     private readonly Channel<ConversationAddedEvent> _added = Channel.CreateUnbounded<ConversationAddedEvent>();
+    private readonly Channel<ConversationRemovedEvent> _removed =
+        Channel.CreateUnbounded<ConversationRemovedEvent>();
     private readonly Channel<ConversationChangedEvent> _changes =
         Channel.CreateUnbounded<ConversationChangedEvent>();
     private readonly Channel<ReceiptChangedEvent> _receipts = Channel.CreateUnbounded<ReceiptChangedEvent>();
@@ -28,6 +30,7 @@ internal sealed class LiveConnection : IAsyncDisposable
         connection.On<MessageResponse>("MessageSent", message => _messages.Writer.TryWrite(message));
         connection.On<PresenceChangedEvent>("PresenceChanged", change => _presence.Writer.TryWrite(change));
         connection.On<ConversationAddedEvent>("ConversationAdded", added => _added.Writer.TryWrite(added));
+        connection.On<ConversationRemovedEvent>("ConversationRemoved", removed => _removed.Writer.TryWrite(removed));
         connection.On<ConversationChangedEvent>("ConversationChanged", change => _changes.Writer.TryWrite(change));
         connection.On<ReceiptChangedEvent>("ReceiptChanged", change => _receipts.Writer.TryWrite(change));
         connection.On<TypingEvent>("Typing", typing => _typing.Writer.TryWrite(typing));
@@ -65,6 +68,9 @@ internal sealed class LiveConnection : IAsyncDisposable
 
     public Task<ConversationAddedEvent> NextAddedAsync() =>
         _added.Reader.ReadAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(Timeout);
+
+    public Task<ConversationRemovedEvent> NextRemovedAsync() =>
+        _removed.Reader.ReadAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(Timeout);
 
     public Task<ConversationChangedEvent> NextChangeAsync() =>
         _changes.Reader.ReadAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(Timeout);

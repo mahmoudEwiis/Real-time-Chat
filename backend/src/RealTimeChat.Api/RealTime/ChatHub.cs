@@ -13,6 +13,8 @@ public interface IChatClient
 
     Task ConversationAdded(ConversationAddedEvent added);
 
+    Task ConversationRemoved(ConversationRemovedEvent removed);
+
     Task ConversationChanged(ConversationChangedEvent change);
 
     Task ReceiptChanged(ReceiptChangedEvent change);

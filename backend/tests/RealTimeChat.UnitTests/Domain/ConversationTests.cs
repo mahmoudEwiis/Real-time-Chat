@@ -43,6 +43,34 @@ public class ConversationTests
             "Friends", _sara, [.. Enumerable.Range(0, Conversation.GroupMaxMembers).Select(_ => Guid.NewGuid())], Now));
 
     [Fact]
+    public void New_members_have_nothing_to_catch_up_on()
+    {
+        var group = Conversation.StartGroup("Friends", _sara, [], Now);
+        group.Post(_sara, Guid.NewGuid(), "Hello", Now);
+
+        group.AddMembers([_omar], Now.AddDays(1));
+
+        var omar = group.Members.Single(member => member.UserId == _omar);
+        Assert.Equal((MemberRole.Member, 1, 1), (omar.Role, omar.DeliveredNumber, omar.ReadNumber));
+        Assert.Equal(Now.AddDays(1), omar.JoinedAt);
+    }
+
+    [Fact]
+    public void People_can_only_be_removed_by_a_higher_role()
+    {
+        var group = Conversation.StartGroup("Friends", _sara, [_omar, Guid.NewGuid(), Guid.NewGuid()], Now);
+        var (owner, admin, otherAdmin, member) = (
+            group.Members.ElementAt(0), group.Members.ElementAt(1), group.Members.ElementAt(2), group.Members.ElementAt(3));
+        admin.ChangeRole(MemberRole.Admin);
+        otherAdmin.ChangeRole(MemberRole.Admin);
+
+        Assert.True(owner.CanRemove(admin) && owner.CanRemove(member) && admin.CanRemove(member));
+        Assert.False(admin.CanRemove(owner) || admin.CanRemove(otherAdmin) || admin.CanRemove(admin));
+        Assert.False(member.CanRemove(member) || owner.CanRemove(owner));
+        Assert.Throws<InvalidOperationException>(() => group.RemoveMember(owner));
+    }
+
+    [Fact]
     public void Direct_key_does_not_depend_on_who_starts()
     {
         var bySara = Conversation.StartDirect(_sara, _omar, Now);

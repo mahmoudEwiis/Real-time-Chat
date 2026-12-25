@@ -23,6 +23,9 @@ public sealed class ConversationMember
     /// <summary>Whether they may decide who is an admin.</summary>
     public bool CanChangeRoles => Role is MemberRole.Owner;
 
+    /// <summary>Whether they may remove someone. This needs a higher role than the other one has.</summary>
+    public bool CanRemove(ConversationMember other) => CanManageGroup && Role > other.Role;
+
     public DateTimeOffset JoinedAt { get; private set; }
 
     /// <summary>Every message up to this number has reached one of the user's devices.</summary>

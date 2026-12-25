@@ -4,7 +4,7 @@ namespace RealTimeChat.Application.Conversations;
 
 /// <summary>
 /// Manages groups. Everybody can see the members, admins and the owner manage the group, and only
-/// the owner decides who is an admin.
+/// the owner decides who is an admin. Nobody can remove someone with the same or a higher role.
 /// </summary>
 public interface IGroupService
 {
@@ -32,10 +32,27 @@ public interface IGroupService
         Guid memberId,
         ChangeRoleRequest request,
         CancellationToken cancellationToken);
+
+    /// <summary>New members can read the whole history, but nothing of it is unread for them.</summary>
+    Task<Result> AddMembersAsync(
+        Guid userId,
+        Guid groupId,
+        AddMembersRequest request,
+        CancellationToken cancellationToken);
+
+    /// <summary>Removed members lose access at once. Their messages stay.</summary>
+    Task<Result> RemoveMemberAsync(
+        Guid userId,
+        Guid groupId,
+        Guid memberId,
+        CancellationToken cancellationToken);
 }
 
 /// <summary>The user became a member. The conversation itself can be read from the API.</summary>
 public sealed record ConversationAddedEvent(Guid ConversationId);
+
+/// <summary>The user is not a member any more, and cannot read the conversation.</summary>
+public sealed record ConversationRemovedEvent(Guid ConversationId);
 
 /// <summary>The name or the members changed. The current state can be read from the API.</summary>
 public sealed record ConversationChangedEvent(Guid ConversationId);

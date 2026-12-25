@@ -63,4 +63,33 @@ public sealed class GroupsController(IGroupService groupService) : ControllerBas
 
         return result.IsSuccess ? NoContent() : this.ToProblem(result.Error);
     }
+
+    /// <summary>Adds people. Only for admins and the owner. Safe to repeat.</summary>
+    [HttpPost("{id:guid}/members")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> AddMembers(
+        Guid id,
+        AddMembersRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await groupService.AddMembersAsync(User.GetUserId(), id, request, cancellationToken);
+
+        return result.IsSuccess ? NoContent() : this.ToProblem(result.Error);
+    }
+
+    /// <summary>Removes somebody with a lower role than the user.</summary>
+    [HttpDelete("{id:guid}/members/{userId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RemoveMember(Guid id, Guid userId, CancellationToken cancellationToken)
+    {
+        var result = await groupService.RemoveMemberAsync(User.GetUserId(), id, userId, cancellationToken);
+
+        return result.IsSuccess ? NoContent() : this.ToProblem(result.Error);
+    }
 }

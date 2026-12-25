@@ -111,6 +111,38 @@ public sealed class Conversation : Entity
         Name = name;
     }
 
-    private void Add(Guid userId, MemberRole role, DateTimeOffset now) =>
-        _members.Add(new ConversationMember(Id, userId, role, now));
+    /// <summary>
+    /// The caller checks that they are not members yet, and that there is room. What was written
+    /// before counts as read, so new members do not start with a long list of unread messages.
+    /// </summary>
+    public void AddMembers(IReadOnlyCollection<Guid> userIds, DateTimeOffset now)
+    {
+        if (Name is null || _members.Count + userIds.Count > GroupMaxMembers)
+        {
+            throw new InvalidOperationException($"Only groups can grow, up to {GroupMaxMembers} members.");
+        }
+
+        foreach (var userId in userIds)
+        {
+            Add(userId, MemberRole.Member, now).Acknowledge(LastMessageNumber, LastMessageNumber, LastMessageNumber);
+        }
+    }
+
+    /// <summary>The caller checks that the user may do this.</summary>
+    public void RemoveMember(ConversationMember member)
+    {
+        if (member.Role is MemberRole.Owner)
+        {
+            throw new InvalidOperationException("A group always has an owner.");
+        }
+
+        _members.Remove(member);
+    }
+
+    private ConversationMember Add(Guid userId, MemberRole role, DateTimeOffset now)
+    {
+        var member = new ConversationMember(Id, userId, role, now);
+        _members.Add(member);
+        return member;
+    }
 }

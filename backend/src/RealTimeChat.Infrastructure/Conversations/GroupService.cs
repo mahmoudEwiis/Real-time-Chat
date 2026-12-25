@@ -26,7 +26,7 @@ internal sealed class GroupService(
             return GroupErrors.NeedsMembers;
         }
 
-        if (await dbContext.Users.CountAsync(user => otherIds.Contains(user.Id), cancellationToken) != otherIds.Count)
+        if (!await ExistAsync(otherIds, cancellationToken))
         {
             return UserErrors.NotFound;
         }
@@ -40,6 +40,7 @@ internal sealed class GroupService(
 
         return await conversations.GetAsync(userId, group.Id, CancellationToken.None);
     }
+
     public async Task<Result<IReadOnlyList<GroupMemberResponse>>> ListMembersAsync(
         Guid userId,
         Guid groupId,
@@ -125,6 +126,80 @@ internal sealed class GroupService(
 
         return Result.Success();
     }
+
+    public async Task<Result> AddMembersAsync(
+        Guid userId,
+        Guid groupId,
+        AddMembersRequest request,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var group = await LockAsync(groupId, cancellationToken);
+        if (FindMember(group, userId) is not { } user)
+        {
+            return ConversationErrors.NotFound;
+        }
+
+        if (!user.CanManageGroup)
+        {
+            return GroupErrors.NotAllowed;
+        }
+
+        var newIds = request.MemberIds.Except(group!.Members.Select(member => member.UserId)).ToList();
+        if (group.Members.Count + newIds.Count > Conversation.GroupMaxMembers)
+        {
+            return GroupErrors.Full;
+        }
+
+        if (!await ExistAsync(newIds, cancellationToken))
+        {
+            return UserErrors.NotFound;
+        }
+
+        group.AddMembers(newIds, timeProvider.GetUtcNow());
+        await SaveAsync(group, transaction, cancellationToken);
+        await notifier.ConversationAddedAsync(newIds, new ConversationAddedEvent(groupId));
+
+        return Result.Success();
+    }
+
+    public async Task<Result> RemoveMemberAsync(
+        Guid userId,
+        Guid groupId,
+        Guid memberId,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var group = await LockAsync(groupId, cancellationToken);
+        if (FindMember(group, userId) is not { } user)
+        {
+            return ConversationErrors.NotFound;
+        }
+
+        if (!user.CanManageGroup)
+        {
+            return GroupErrors.NotAllowed;
+        }
+
+        if (FindMember(group, memberId) is not { } member)
+        {
+            return GroupErrors.MemberNotFound;
+        }
+
+        if (!user.CanRemove(member))
+        {
+            return GroupErrors.NotAllowed;
+        }
+
+        group!.RemoveMember(member);
+        await SaveAsync(group, transaction, cancellationToken);
+        await notifier.ConversationRemovedAsync([memberId], new ConversationRemovedEvent(groupId));
+
+        return Result.Success();
+    }
+
+    private async Task<bool> ExistAsync(List<Guid> userIds, CancellationToken cancellationToken) =>
+        await dbContext.Users.CountAsync(user => userIds.Contains(user.Id), cancellationToken) == userIds.Count;
 
     private static ConversationMember? FindMember(Conversation? group, Guid userId) =>
         group?.Members.SingleOrDefault(member => member.UserId == userId);
