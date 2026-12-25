@@ -33,11 +33,27 @@ export interface Typing {
   readonly userId: string;
 }
 
+/** Every message up to these numbers has reached the user, or was read. */
+export interface Receipt {
+  readonly deliveredNumber: number;
+  readonly readNumber: number;
+}
+
+export interface ReceiptChange {
+  readonly conversationId: string;
+  readonly userId: string;
+  readonly receipt: Receipt;
+}
+
 export interface Conversation {
   readonly id: string;
   readonly partner: UserProfile;
   /** As it was when the conversation was loaded. PresenceStore has the current one. */
   readonly partnerPresence: Presence;
+  readonly receipt: Receipt;
+  readonly partnerReceipt: Receipt;
+  /** Messages of others that the user has not read. */
+  readonly unreadCount: number;
   readonly lastMessage: Message | null;
   readonly lastActivityAt: string;
 }

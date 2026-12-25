@@ -1,7 +1,8 @@
 import { DOCUMENT, DestroyRef, Injectable, effect, inject, untracked } from '@angular/core';
+import { AuthStore } from '../../../core/auth/auth.store';
 import { CREATE_HUB, LiveHub } from '../../../core/realtime/hub-connection';
 import { LiveConnection } from '../../../core/realtime/live-connection';
-import { Message, PresenceChange, Typing } from '../models/chat.models';
+import { Message, PresenceChange, ReceiptChange, Typing } from '../models/chat.models';
 import { ConversationStore } from '../stores/conversation.store';
 import { PresenceStore } from '../stores/presence.store';
 import { ThreadStore } from '../stores/thread.store';
@@ -25,12 +26,18 @@ export class ChatLiveService {
     const conversations = inject(ConversationStore);
     const presence = inject(PresenceStore);
     const typing = inject(TypingStore);
+    const userId = inject(AuthStore).user()?.id;
     const window = inject(DOCUMENT).defaultView;
     const hub = (this.hub = inject(CREATE_HUB)());
 
     hub.on('MessageSent', (message: Message) => {
       typing.stop(message.conversationId, message.senderId);
       threads.receive(message);
+    });
+    hub.on('ReceiptChanged', (change: ReceiptChange) => {
+      if (change.userId === userId) {
+        conversations.applyReceipt(change.conversationId, change.receipt);
+      }
     });
     hub.on('PresenceChanged', (change: PresenceChange) =>
       presence.change(change.userId, change.presence),

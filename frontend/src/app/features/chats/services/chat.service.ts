@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Conversation, CursorPage, Message, UserProfile } from '../models/chat.models';
+import { Conversation, CursorPage, Message, Receipt, UserProfile } from '../models/chat.models';
 
 const SEND_TIMEOUT = 15_000;
 
@@ -47,6 +47,14 @@ export class ChatService {
       // Later messages wait for this one, so do not wait forever on a dead connection.
       { timeout: SEND_TIMEOUT },
     );
+  }
+
+  /** Reports that everything up to this message was read. */
+  acknowledge(conversationId: string, readNumber: number): Observable<Receipt> {
+    return this.http.put<Receipt>(`/api/conversations/${conversationId}/receipt`, {
+      deliveredNumber: readNumber,
+      readNumber,
+    });
   }
 
   searchUsers(query: string): Observable<CursorPage<UserProfile>> {

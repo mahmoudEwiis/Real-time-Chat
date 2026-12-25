@@ -31,6 +31,28 @@ public class ReceiptTests(DatabaseApiFactory factory)
     }
 
     [Fact]
+    public async Task Only_messages_of_others_after_the_last_read_one_are_unread()
+    {
+        using var sara = await SignedInClient.CreateAsync(factory);
+        using var omar = await SignedInClient.CreateAsync(factory);
+        var conversation = await OpenAsync(sara, omar);
+        await SendAsync(sara, conversation.Id, "One");
+        await SendAsync(sara, conversation.Id, "Two");
+        await SendAsync(omar, conversation.Id, "Three");
+        await SendAsync(sara, conversation.Id, "Four");
+        Assert.Equal((1, 3), (await UnreadAsync(sara), await UnreadAsync(omar)));
+
+        await AcknowledgeAsync(omar, conversation.Id, new AcknowledgeRequest(DeliveredNumber: 4, ReadNumber: 1));
+        Assert.Equal((1, 2), (await UnreadAsync(sara), await UnreadAsync(omar)));
+
+        await AcknowledgeAsync(omar, conversation.Id, new AcknowledgeRequest(DeliveredNumber: 4, ReadNumber: 4));
+        Assert.Equal((1, 0), (await UnreadAsync(sara), await UnreadAsync(omar)));
+
+        static async Task<int> UnreadAsync(SignedInClient client) =>
+            Assert.Single((await ListAsync(client)).Items).UnreadCount;
+    }
+
+    [Fact]
     public async Task Members_are_told_once_about_a_change()
     {
         using var sara = await SignedInClient.CreateAsync(factory);

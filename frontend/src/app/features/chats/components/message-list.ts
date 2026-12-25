@@ -6,6 +6,7 @@ import {
   computed,
   inject,
   input,
+  signal,
 } from '@angular/core';
 import { ErrorMessage } from '../../../core/api/error-message';
 import { AuthStore } from '../../../core/auth/auth.store';
@@ -26,6 +27,9 @@ interface Row {
   readonly sending: boolean;
   readonly error: unknown;
 }
+
+/** A little scrolling does not hide the newest message. */
+const NEWEST_MARGIN = 50;
 
 /**
  * The reversed column makes the browser start at the newest message, stay there when one is
@@ -118,6 +122,7 @@ interface Row {
     class: 'flex flex-col-reverse overflow-y-auto',
     role: 'region',
     tabindex: '0',
+    '(scroll)': 'onScroll()',
     '[attr.aria-label]': "t('messages.label')",
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -129,7 +134,11 @@ export class MessageList implements OnInit {
   private readonly i18n = inject(I18nService);
   private readonly user = inject(AuthStore).user;
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly newestVisible = signal(true);
   protected readonly t = this.i18n.t;
+
+  /** Whether the user sees the newest message, and has not scrolled up to older ones. */
+  readonly atNewest = this.newestVisible.asReadonly();
 
   protected readonly rows = computed(() => {
     const language = this.i18n.language();
@@ -187,6 +196,11 @@ export class MessageList implements OnInit {
 
   ngOnInit(): void {
     void this.thread().refresh();
+  }
+
+  protected onScroll(): void {
+    // Positions in a reversed column are negative.
+    this.newestVisible.set(Math.abs(this.element.scrollTop) < NEWEST_MARGIN);
   }
 
   scrollToNewest(): void {

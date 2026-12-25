@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, untracked } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ChatLiveService } from '../features/chats/services/chat-live.service';
+import { ReadReceiptService } from '../features/chats/services/read-receipt.service';
 import { ConversationStore } from '../features/chats/stores/conversation.store';
 import { PresenceStore } from '../features/chats/stores/presence.store';
 import { ThreadStore } from '../features/chats/stores/thread.store';
@@ -36,8 +37,15 @@ import { TranslationKey } from '../core/i18n/translations/en';
                   routerLinkActive
                   ariaCurrentWhenActive="page"
                   [routerLink]="link.path"
-                  >{{ t(link.label) }}</a
-                >
+                  >{{ t(link.label) }}
+                  @if (link.path === '/chats' && conversations.hasUnread()) {
+                    <span
+                      class="ms-2 size-2 rounded-full bg-brand"
+                      role="img"
+                      [attr.aria-label]="t('shell.unread')"
+                    ></span>
+                  }
+                </a>
               </li>
             }
           </ul>
@@ -55,11 +63,19 @@ import { TranslationKey } from '../core/i18n/translations/en';
       </div>
     </div>
   `,
-  providers: [PresenceStore, TypingStore, ConversationStore, ThreadStore, ChatLiveService],
+  providers: [
+    PresenceStore,
+    TypingStore,
+    ConversationStore,
+    ThreadStore,
+    ChatLiveService,
+    ReadReceiptService,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Shell {
   protected readonly live = inject(ChatLiveService);
+  protected readonly conversations = inject(ConversationStore);
   protected readonly t = inject(I18nService).t;
   protected readonly links: readonly { path: string; label: TranslationKey }[] = [
     { path: '/chats', label: 'chats.title' },

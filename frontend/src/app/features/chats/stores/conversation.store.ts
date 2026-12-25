@@ -1,7 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { AuthStore } from '../../../core/auth/auth.store';
 import { ChatService } from '../services/chat.service';
-import { Conversation, CursorPage, Message } from '../models/chat.models';
+import { Conversation, CursorPage, Message, Receipt } from '../models/chat.models';
 import { PresenceStore } from './presence.store';
 
 /**
@@ -12,6 +13,7 @@ import { PresenceStore } from './presence.store';
 export class ConversationStore {
   private readonly chat = inject(ChatService);
   private readonly presence = inject(PresenceStore);
+  private readonly userId = inject(AuthStore).user()?.id;
   private readonly items = signal<readonly Conversation[] | null>(null);
   private readonly nextCursor = signal<string | null>(null);
   private readonly pending = signal(false);
@@ -23,6 +25,7 @@ export class ConversationStore {
   readonly loading = this.pending.asReadonly();
   readonly error = this.failure.asReadonly();
   readonly hasMore = computed(() => this.nextCursor() !== null);
+  readonly hasUnread = computed(() => this.items()?.some((item) => item.unreadCount > 0) ?? false);
 
   /** Loads the newest conversations. The current ones stay visible. */
   refresh(): Promise<void> {
@@ -46,9 +49,39 @@ export class ConversationStore {
       return;
     }
 
-    if (message.number > (conversation.lastMessage?.number ?? 0)) {
-      const updated = { ...conversation, lastMessage: message, lastActivityAt: message.sentAt };
+    const lastNumber = conversation.lastMessage?.number ?? 0;
+    if (message.number > lastNumber) {
+      const isUnread =
+        message.senderId !== this.userId && message.number > conversation.receipt.readNumber;
+      const updated = {
+        ...conversation,
+        lastMessage: message,
+        lastActivityAt: message.sentAt,
+        unreadCount: conversation.unreadCount + (isUnread ? 1 : 0),
+      };
       this.items.set(merge(current ?? [], [updated]));
+    }
+    if (message.number > lastNumber + 1) {
+      // Nobody knows here whether the messages in between are unread.
+      void this.refresh();
+    }
+  }
+
+  /** The user has read everything up to this number on this device. */
+  markRead(conversationId: string, readNumber: number): void {
+    this.items.update(
+      (items) =>
+        items?.map((item) => (item.id === conversationId ? withRead(item, readNumber) : item)) ??
+        null,
+    );
+  }
+
+  /** The user has read something on any device, and the server has stored it. */
+  applyReceipt(conversationId: string, receipt: Receipt): void {
+    this.markRead(conversationId, receipt.readNumber);
+    if (this.items()?.some((item) => item.id === conversationId && item.unreadCount > 0)) {
+      // The rest is only an estimate, because it may contain the user's own messages.
+      void this.refresh();
     }
   }
 
@@ -112,7 +145,24 @@ function merge(
   );
 }
 
-/** A message can arrive while the list is loading, and then the loaded list does not have it. */
+/** Moves the read number forward. The remaining count is exact when everything was read. */
+function withRead(conversation: Conversation, readNumber: number): Conversation {
+  if (readNumber <= conversation.receipt.readNumber) {
+    return conversation;
+  }
+
+  const remaining = Math.max(0, (conversation.lastMessage?.number ?? 0) - readNumber);
+  return {
+    ...conversation,
+    receipt: {
+      deliveredNumber: Math.max(conversation.receipt.deliveredNumber, readNumber),
+      readNumber,
+    },
+    unreadCount: Math.min(conversation.unreadCount, remaining),
+  };
+}
+
+/** Messages can arrive or be read while the list is loading, and then the loaded list is behind. */
 function keepNewer(
   loaded: readonly Conversation[],
   current: readonly Conversation[],
@@ -122,9 +172,12 @@ function keepNewer(
     [],
     loaded.map((item) => {
       const known = byId.get(item.id);
-      return (known?.lastMessage?.number ?? 0) > (item.lastMessage?.number ?? 0) && known
-        ? known
-        : item;
+      if (known === undefined) {
+        return item;
+      }
+      return (known.lastMessage?.number ?? 0) > (item.lastMessage?.number ?? 0)
+        ? withRead(known, item.receipt.readNumber)
+        : withRead(item, known.receipt.readNumber);
     }),
   );
 }

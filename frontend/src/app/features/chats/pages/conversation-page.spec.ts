@@ -7,7 +7,7 @@ import { routes } from '../../../app.routes';
 import { apiErrorInterceptor } from '../../../core/api/api-error.interceptor';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { en } from '../../../core/i18n/translations/en';
-import { Conversation, Message, Presence, UserProfile } from '../models/chat.models';
+import { Conversation, Message, Presence, Receipt, UserProfile } from '../models/chat.models';
 import { FakeHub, provideFakeHub } from '../../../../testing/fake-hub';
 
 const MESSAGES = '/api/conversations/with-omar/messages';
@@ -22,6 +22,8 @@ describe('Messages', () => {
     sessionStorage.clear();
     hub = new FakeHub().holdConnection();
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    // Nothing is read until a test looks at the window.
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false);
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, withComponentInputBinding()),
@@ -34,6 +36,7 @@ describe('Messages', () => {
   });
 
   afterEach(() => {
+    vi.mocked(document.hasFocus).mockRestore();
     vi.unstubAllGlobals();
     server.verify();
   });
@@ -63,6 +66,7 @@ describe('Messages', () => {
     };
   }
 
+  const nothing: Receipt = { deliveredNumber: 0, readNumber: 0 };
   const offline: Presence = { isOnline: false, lastSeenAt: null };
 
   function conversation(lastMessage: Message | null, partnerPresence = offline): Conversation {
@@ -70,6 +74,9 @@ describe('Messages', () => {
       id: 'with-omar',
       partner: person('omar'),
       partnerPresence,
+      receipt: nothing,
+      partnerReceipt: nothing,
+      unreadCount: 0,
       lastMessage,
       lastActivityAt: '2020-01-01T10:00:00Z',
     };
@@ -238,6 +245,8 @@ describe('Messages', () => {
       items: [message(2, 'omar'), mine],
       nextCursor: null,
     });
+    // The list cannot know by itself whether the message in between is unread.
+    (await next('/api/conversations')).flush({ items: [conversation(mine)], nextCursor: null });
 
     await vi.waitFor(() => expect(bodies()).toEqual(['Message 1', 'Message 2', 'Mine']));
   });
@@ -278,10 +287,9 @@ describe('Messages', () => {
     (await next('/api/conversations')).flush({
       items: [
         {
+          ...conversation(started),
           id: 'with-mona',
           partner: person('mona'),
-          partnerPresence: offline,
-          lastMessage: started,
           lastActivityAt: '2020-01-02T10:00:00Z',
         },
         conversation(message(1, 'omar')),
@@ -457,6 +465,110 @@ describe('Messages', () => {
     await vi.waitFor(() => expect(page.textContent).toContain(en['shell.interrupted']));
     expect(page.querySelector('app-presence-text')?.textContent).toBe('');
     expect(page.querySelector('app-conversation-list [aria-label=Online]')).toBeNull();
+  });
+
+  describe('unread messages', () => {
+    const RECEIPT = '/api/conversations/with-omar/receipt';
+    const badge = () =>
+      /Unread: (\d+)/.exec(page.querySelector('app-conversation-list li')?.textContent ?? '')?.[1];
+    const navigationDot = () => page.querySelector(`nav [aria-label="${en['shell.unread']}"]`);
+    const look = () => window.dispatchEvent(new Event('focus'));
+    const lookAway = () => window.dispatchEvent(new Event('blur'));
+
+    async function expectRead(number: number) {
+      const request = await next(RECEIPT);
+      expect(request.request.body).toEqual({ deliveredNumber: number, readNumber: number });
+      return request;
+    }
+
+    it('are counted until the user looks at them', async () => {
+      await open([message(1, 'omar')]);
+      expect(badge()).toBeUndefined();
+
+      hub.send('MessageSent', message(2, 'omar'));
+      hub.send('MessageSent', message(3, 'omar'));
+      await vi.waitFor(() => expect(badge()).toBe('2'));
+      expect(navigationDot()).not.toBeNull();
+      server.expectNone(RECEIPT);
+
+      look();
+      (await expectRead(3)).flush(nothing);
+      await vi.waitFor(() => expect(badge()).toBeUndefined());
+      expect(navigationDot()).toBeNull();
+    });
+
+    it('stay unread while the user reads older messages', async () => {
+      await open([message(1, 'omar')]);
+      look();
+      (await expectRead(1)).flush(nothing);
+      const scroller = page.querySelector('app-message-list')!;
+
+      scroller.scrollTop = -500;
+      scroller.dispatchEvent(new Event('scroll'));
+      hub.send('MessageSent', message(2, 'omar'));
+      await vi.waitFor(() => expect(badge()).toBe('1'));
+
+      scroller.scrollTop = 0;
+      scroller.dispatchEvent(new Event('scroll'));
+      (await expectRead(2)).flush(nothing);
+      await vi.waitFor(() => expect(badge()).toBeUndefined());
+    });
+
+    it('do not include own messages', async () => {
+      await open([message(1, 'sara')]);
+      look();
+
+      hub.send('MessageSent', message(2, 'sara'));
+
+      await vi.waitFor(() => expect(bodies()).toHaveLength(2));
+      expect(badge()).toBeUndefined();
+    });
+
+    it('are reported again after a lost connection', async () => {
+      await open([message(1, 'omar')]);
+      look();
+      (await expectRead(1)).error(new ProgressEvent('error'));
+
+      await reconnect([], 1);
+
+      (await expectRead(1)).flush(nothing);
+    });
+
+    it('disappear when they are read on another device', async () => {
+      await open([message(1, 'omar')]);
+      hub.send('MessageSent', message(2, 'omar'));
+      await vi.waitFor(() => expect(badge()).toBe('1'));
+      const change = (userId: string) => ({
+        conversationId: 'with-omar',
+        userId,
+        receipt: { deliveredNumber: 2, readNumber: 2 },
+      });
+
+      hub.send('ReceiptChanged', change('id-omar'));
+      lookAway();
+      expect(badge()).toBe('1');
+      hub.send('ReceiptChanged', change('id-sara'));
+
+      await vi.waitFor(() => expect(badge()).toBeUndefined());
+    });
+
+    it('stay read when an older list arrives', async () => {
+      await open([message(1, 'omar')]);
+      hub.connect();
+      (await next('/api/conversations/with-omar')).flush(conversation(null));
+      (await next(`${MESSAGES}/missed?after=1`)).flush({ items: [], nextCursor: null });
+      const older = await next('/api/conversations');
+
+      look();
+      (await expectRead(1)).flush(nothing);
+      older.flush({
+        items: [{ ...conversation(message(1, 'omar')), unreadCount: 1 }],
+        nextCursor: null,
+      });
+      await vi.waitFor(() => expect(page.querySelector('app-conversation-list button')).toBeNull());
+
+      expect(badge()).toBeUndefined();
+    });
   });
 
   it('shows that the partner is typing until the message arrives', async () => {

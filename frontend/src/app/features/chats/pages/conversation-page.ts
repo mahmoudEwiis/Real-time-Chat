@@ -1,8 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EMPTY, Observable, catchError, tap } from 'rxjs';
 import { ErrorMessage } from '../../../core/api/error-message';
+import { WindowFocusService } from '../../../core/browser/window-focus.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { Avatar } from '../../../shared/components/avatar';
 import { ChatService } from '../services/chat.service';
@@ -11,6 +21,7 @@ import { MessageList } from '../components/message-list';
 import { PresenceText } from '../components/presence-text';
 import { Conversation } from '../models/chat.models';
 import { ChatLiveService } from '../services/chat-live.service';
+import { ReadReceiptService } from '../services/read-receipt.service';
 import { PresenceStore } from '../stores/presence.store';
 import { ThreadStore } from '../stores/thread.store';
 import { TypingStore } from '../stores/typing.store';
@@ -78,6 +89,7 @@ export class ConversationPage {
   private readonly chat = inject(ChatService);
   private readonly presence = inject(PresenceStore);
   private readonly threads = inject(ThreadStore);
+  private readonly list = viewChild(MessageList);
   protected readonly typing = inject(TypingStore);
   protected readonly thread = computed(() => this.threads.get(this.id()));
   protected readonly t = inject(I18nService).t;
@@ -87,6 +99,8 @@ export class ConversationPage {
   });
 
   constructor() {
+    const window = inject(WindowFocusService);
+    const receipts = inject(ReadReceiptService);
     const destroyed = takeUntilDestroyed<Conversation>();
 
     // The conversation may be too old to be in the list, which is refreshed at the same time.
@@ -97,6 +111,19 @@ export class ConversationPage {
           destroyed,
         )
         .subscribe();
+    });
+
+    effect(() => {
+      const messages = this.thread().messages();
+      if (
+        messages !== null &&
+        this.conversation.hasValue() &&
+        this.list()?.atNewest() &&
+        window.focused()
+      ) {
+        const conversation = this.conversation.value();
+        untracked(() => receipts.markRead(conversation, messages));
+      }
     });
   }
 

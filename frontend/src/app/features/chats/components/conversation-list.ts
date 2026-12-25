@@ -50,16 +50,32 @@ import { TypingStore } from '../stores/typing.store';
                     row.shortTime
                   }}</time>
                 </span>
-                @if (row.isTyping) {
-                  <span class="block truncate text-sm text-brand">{{ t('chats.typing') }}</span>
-                } @else if (row.lastMessage; as message) {
-                  <span class="flex gap-1 text-sm text-ink-muted">
-                    @if (row.isOwn) {
-                      <span class="shrink-0">{{ t('chats.you') }}</span>
-                    }
-                    <bdi class="truncate">{{ message.body }}</bdi>
-                  </span>
-                }
+                <span class="flex items-center gap-2">
+                  @if (row.isTyping) {
+                    <span class="min-w-0 flex-1 truncate text-sm text-brand">{{
+                      t('chats.typing')
+                    }}</span>
+                  } @else if (row.lastMessage; as message) {
+                    <span class="flex min-w-0 flex-1 gap-1 text-sm text-ink-muted">
+                      @if (row.isOwn) {
+                        <span class="shrink-0">{{ t('chats.you') }}</span>
+                      }
+                      <bdi class="truncate">{{ message.body }}</bdi>
+                    </span>
+                  }
+                  @if (row.unreadCount) {
+                    <span
+                      class="ms-auto min-w-5 shrink-0 rounded-full bg-brand px-1.5 text-center text-xs/5 font-semibold text-on-brand"
+                    >
+                      <span aria-hidden="true">{{
+                        row.unreadCount > 99 ? '99+' : row.unreadCount
+                      }}</span>
+                      <span class="sr-only">{{
+                        t('chats.unread', { count: row.unreadCount })
+                      }}</span>
+                    </span>
+                  }
+                </span>
               </span>
             </a>
           </li>
