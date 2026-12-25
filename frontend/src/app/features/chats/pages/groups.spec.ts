@@ -58,6 +58,7 @@ describe('Groups', () => {
       affectedUsers: [],
       replyTo: null,
       sentAt: '2020-01-01T10:00:00Z',
+      reactions: [],
       editedAt: null,
       deletedAt: null,
       changeNumber: 0,

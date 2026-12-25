@@ -143,4 +143,39 @@ public class MessageTests
         Assert.Throws<ArgumentException>(() => group.Delete(message, Now));
         Assert.Equal("Hello", message.Body);
     }
+
+    [Fact]
+    public void Everybody_has_up_to_one_reaction()
+    {
+        var message = _conversation.Post(_sara, Guid.NewGuid(), "Hello", Now);
+
+        _conversation.React(message, _omar, "👍", Now);
+        _conversation.React(message, _sara, "😂", Now);
+        _conversation.React(message, _omar, "❤️", Now);
+
+        Assert.Equal([(_omar, "❤️"), (_sara, "😂")], message.Reactions.Select(item => (item.UserId, item.Emoji)));
+        Assert.Equal((3, 3), (message.ChangeNumber, _conversation.LastChangeNumber));
+
+        _conversation.React(message, _omar, null, Now);
+        Assert.Equal(_sara, Assert.Single(message.Reactions).UserId);
+        Assert.Null(message.EditedAt);
+
+        _conversation.Delete(message, Now);
+        Assert.Empty(message.Reactions);
+    }
+
+    [Fact]
+    public void Only_texts_that_exist_have_reactions()
+    {
+        var group = Conversation.StartGroup("Friends", _sara, [_omar], Now);
+        var notice = group.Announce(MessageKind.GroupCreated, _sara, [], Now);
+        var message = _conversation.Post(_sara, Guid.NewGuid(), "Hello", Now);
+
+        Assert.Throws<InvalidOperationException>(() => group.React(notice, _omar, "👍", Now));
+        Assert.Throws<ArgumentException>(() => group.React(message, _omar, "👍", Now));
+        Assert.Throws<ArgumentException>(() => _conversation.React(message, _omar, "Hi", Now));
+
+        _conversation.Delete(message, Now);
+        Assert.Throws<InvalidOperationException>(() => _conversation.React(message, _omar, "👍", Now));
+    }
 }

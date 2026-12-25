@@ -27,7 +27,9 @@ public static class DependencyInjection
 
         services.AddSingleton<AuditInterceptor>();
         services.AddDbContext<ApplicationDbContext>((provider, options) => options
-            .UseNpgsql(connectionString)
+            // One query sees everything at the same moment. Several could return a message with the
+            // number of one change and the reactions of another.
+            .UseNpgsql(connectionString, npgsql => npgsql.UseQuerySplittingBehavior(QuerySplittingBehavior.SingleQuery))
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(provider.GetRequiredService<AuditInterceptor>()));
 

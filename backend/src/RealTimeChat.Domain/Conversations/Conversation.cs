@@ -114,11 +114,25 @@ public sealed class Conversation : Entity
         LastChangeNumber = message.ChangeNumber;
     }
 
-    /// <summary>Removes the text of a message for everybody. The same rules apply as for <see cref="Edit"/>.</summary>
+    /// <summary>
+    /// Removes the text of a message for everybody. The same rules apply as for <see cref="Edit"/>,
+    /// but the message needs its reactions, because they are removed too.
+    /// </summary>
     public void Delete(Message message, DateTimeOffset now)
     {
         CheckContains(message);
         message.Delete(LastChangeNumber + 1, now);
+        LastChangeNumber = message.ChangeNumber;
+    }
+
+    /// <summary>
+    /// Sets the reaction of a person to a message, or removes it when the emoji is null. The same
+    /// rules apply as for <see cref="Edit"/>, but the message needs its reactions.
+    /// </summary>
+    public void React(Message message, Guid userId, string? emoji, DateTimeOffset now)
+    {
+        CheckContains(message);
+        message.React(userId, emoji, LastChangeNumber + 1, now);
         LastChangeNumber = message.ChangeNumber;
     }
 

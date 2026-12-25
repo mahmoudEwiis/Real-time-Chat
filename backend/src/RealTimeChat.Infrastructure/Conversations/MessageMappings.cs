@@ -49,6 +49,14 @@ internal static class MessageMappings
                     replied.IsVisible ? replied.SenderName : null,
                     replied.IsVisible ? replied.Body : null))
                 .FirstOrDefault(),
+            message.Reactions
+                .OrderBy(reaction => reaction.ReactedAt)
+                .ThenBy(reaction => reaction.UserId)
+                .Select(reaction => new ReactionResponse(
+                    reaction.UserId,
+                    dbContext.Users.Where(user => user.Id == reaction.UserId).Select(user => user.DisplayName).First(),
+                    reaction.Emoji))
+                .ToList(),
             message.SentAt,
             message.EditedAt,
             message.DeletedAt,

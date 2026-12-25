@@ -21,6 +21,8 @@ import { Message, RepliedMessage } from '../models/chat.models';
 import { ChatLiveService } from '../services/chat-live.service';
 import { NoticeService } from '../services/notice.service';
 import { MessageMenu } from './message-menu';
+import { MessageReactions } from './message-reactions';
+import { ReactionPicker } from './reaction-picker';
 import { MessageQuote } from './message-quote';
 import { MessageStatusIcon } from './message-status-icon';
 import { MessageText } from './message-text';
@@ -65,6 +67,8 @@ const NEWEST_MARGIN = 50;
     Icon,
     MessageMenu,
     MessageQuote,
+    MessageReactions,
+    ReactionPicker,
     MessageStatusIcon,
     MessageText,
     Tooltip,
@@ -103,8 +107,8 @@ const NEWEST_MARGIN = 50;
                 {{ row.notice }}
               </p>
             } @else {
+              @let message = row.message?.deletedAt ? null : row.message;
               <div class="flex items-center gap-1" [class.flex-row-reverse]="row.isOwn">
-                @let message = row.message?.deletedAt ? null : row.message;
                 <div
                   class="relative flex max-w-[min(85%,36rem)] min-w-0 rounded-2xl px-3 py-2"
                   [class]="
@@ -167,7 +171,7 @@ const NEWEST_MARGIN = 50;
                   @if (message) {
                     <button
                       type="button"
-                      class="message-menu-button"
+                      class="message-menu-button message-reveal"
                       aria-haspopup="menu"
                       appTooltipSide="top"
                       [appTooltip]="t('message_menu.label')"
@@ -179,7 +183,29 @@ const NEWEST_MARGIN = 50;
                     </button>
                   }
                 </div>
+                @if (message) {
+                  <button
+                    type="button"
+                    class="message-reveal button-icon size-10 text-ink-muted hover:text-brand"
+                    aria-haspopup="menu"
+                    appTooltipSide="top"
+                    [appTooltip]="t('reactions.react')"
+                    [attr.aria-label]="t('reactions.react')"
+                    [attr.aria-expanded]="picker.openFor() === message.id"
+                    (click)="picker.toggle(message, $event)"
+                  >
+                    <app-icon name="react" />
+                  </button>
+                }
               </div>
+              @if (message && message.reactions.length > 0) {
+                <app-message-reactions
+                  class="z-1 -mt-1.5 px-2"
+                  [class.justify-self-end]="row.isOwn"
+                  [message]="message"
+                  (react)="thread().react($event)"
+                />
+              }
               @if (row.isOwn) {
                 <div class="justify-self-end">
                   <app-error-message class="mt-1 block" [error]="row.error" />
@@ -212,6 +238,11 @@ const NEWEST_MARGIN = 50;
         (edit)="edit.emit($event)"
         (remove)="remove.emit($event)"
         #menu
+      />
+      <app-reaction-picker
+        [messages]="thread().messages()"
+        (react)="thread().react($event)"
+        #picker
       />
       <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
       <div role="status" class="text-center text-sm text-ink-muted">
@@ -248,6 +279,7 @@ export class MessageList implements OnInit {
   private readonly notices = inject(NoticeService);
   private readonly partnerReceipts = inject(PartnerReceiptStore);
   private readonly menu = viewChild.required(MessageMenu);
+  private readonly picker = viewChild.required(ReactionPicker);
   private readonly newestVisible = signal(true);
   protected readonly t = this.i18n.t;
 
@@ -364,6 +396,7 @@ export class MessageList implements OnInit {
 
   protected onScroll(): void {
     this.menu().close();
+    this.picker().close();
     // Positions in a reversed column are negative.
     this.newestVisible.set(Math.abs(this.element.scrollTop) < NEWEST_MARGIN);
   }

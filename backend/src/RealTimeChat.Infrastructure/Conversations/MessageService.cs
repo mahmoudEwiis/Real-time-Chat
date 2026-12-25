@@ -174,6 +174,48 @@ internal sealed class MessageService(
         return response;
     }
 
+    public async Task<Result<MessageResponse>> ReactAsync(
+        Guid userId,
+        Guid conversationId,
+        Guid messageId,
+        string? emoji,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        var conversation = await LockAsync(conversationId, cancellationToken);
+        if (conversation is null)
+        {
+            return ConversationErrors.NotFound;
+        }
+
+        var found = await FindVisibleAsync(userId, conversationId, messageId, cancellationToken);
+        if (!found.IsSuccess)
+        {
+            return found.Error;
+        }
+
+        var message = found.Value;
+        if (message is not { Kind: MessageKind.Text, DeletedAt: null })
+        {
+            return MessageErrors.NotFound;
+        }
+
+        if (message.Reactions.SingleOrDefault(reaction => reaction.UserId == userId)?.Emoji == emoji)
+        {
+            return await GetAsync(messageId, userId);
+        }
+
+        conversation.React(message, userId, emoji, timeProvider.GetUtcNow());
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        var response = await GetAsync(messageId, userId);
+        await TellMembersAsync(response, notifier.ReactionsChangedAsync);
+
+        return response;
+    }
+
     public async Task<Result<CursorPage<MessageResponse>>> ListAsync(
         Guid userId,
         Guid conversationId,
@@ -258,20 +300,32 @@ internal sealed class MessageService(
         Error notOwnText,
         CancellationToken cancellationToken)
     {
+        var found = await FindVisibleAsync(userId, conversationId, messageId, cancellationToken);
+
+        return !found.IsSuccess || found.Value is { Kind: MessageKind.Text } message && message.SenderId == userId
+            ? found
+            : notOwnText;
+    }
+
+    /// <summary>Finds a message that the user can see, with its reactions, even if it was deleted.</summary>
+    private async Task<Result<Message>> FindVisibleAsync(
+        Guid userId,
+        Guid conversationId,
+        Guid messageId,
+        CancellationToken cancellationToken)
+    {
         if (await FindHiddenUpToAsync(userId, conversationId, cancellationToken) is not { } hiddenUpTo)
         {
             return ConversationErrors.NotFound;
         }
 
-        var message = await dbContext.Messages.SingleOrDefaultAsync(
-            item => item.Id == messageId && item.ConversationId == conversationId && item.Number > hiddenUpTo,
-            cancellationToken);
-        if (message is null)
-        {
-            return MessageErrors.NotFound;
-        }
+        var message = await dbContext.Messages
+            .Include(item => item.Reactions)
+            .SingleOrDefaultAsync(
+                item => item.Id == messageId && item.ConversationId == conversationId && item.Number > hiddenUpTo,
+                cancellationToken);
 
-        return message.SenderId == userId && message.Kind is MessageKind.Text ? message : notOwnText;
+        return message is null ? MessageErrors.NotFound : message;
     }
 
     private Task<MessageResponse> GetAsync(Guid messageId, Guid readerId) =>

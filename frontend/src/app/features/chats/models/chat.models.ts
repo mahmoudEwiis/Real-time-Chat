@@ -33,6 +33,16 @@ export interface RepliedMessage {
   readonly body: string | null;
 }
 
+/** The same ones as in the API. */
+export const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const;
+
+export interface Reaction {
+  /** Everybody has up to one reaction to a message. */
+  readonly userId: string;
+  readonly displayName: string;
+  readonly emoji: string;
+}
+
 export interface Message {
   readonly id: string;
   readonly conversationId: string;
@@ -48,12 +58,24 @@ export interface Message {
   readonly affectedUsers: readonly AffectedUser[];
   /** The message that this one answers. */
   readonly replyTo: RepliedMessage | null;
+  /** From the oldest to the newest. */
+  readonly reactions: readonly Reaction[];
   readonly sentAt: string;
   readonly editedAt: string | null;
   /** The message keeps its place, but nothing of what it said. */
   readonly deletedAt: string | null;
   /** Grows with every change, so the version with the highest one is the current one. */
   readonly changeNumber: number;
+}
+
+/** The reaction that the user wants to have. Null removes the current one. */
+export interface ReactionChoice {
+  readonly message: Message;
+  readonly emoji: string | null;
+}
+
+export function reactionOf(message: Message, userId: string | undefined): string | null {
+  return message.reactions.find((reaction) => reaction.userId === userId)?.emoji ?? null;
 }
 
 export interface Presence {

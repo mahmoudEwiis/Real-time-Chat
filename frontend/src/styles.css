@@ -72,6 +72,15 @@
   @apply inline-grid size-12 shrink-0 cursor-pointer place-items-center rounded-xl text-brand hover:bg-canvas;
 }
 
+/* A control on a message. It stays out of the way where a pointer can bring it up. */
+@utility message-reveal {
+  @media (hover: hover) {
+    .message:not(:hover) &:not(:focus-visible, [aria-expanded='true']) {
+      opacity: 0;
+    }
+  }
+}
+
 /*
  * Opens the menu of a message. Where a pointer can bring it up, it covers a corner of the message.
  * On touch screens it is always there, next to the text.
@@ -81,10 +90,6 @@
 
   @media (hover: hover) {
     @apply absolute end-1 top-1 m-0;
-
-    .message:not(:hover) &:not(:focus-visible, [aria-expanded='true']) {
-      opacity: 0;
-    }
   }
 }
 

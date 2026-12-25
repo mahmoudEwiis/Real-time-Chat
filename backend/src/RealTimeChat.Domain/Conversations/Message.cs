@@ -6,6 +6,8 @@ public sealed class Message : Entity
 {
     public const int BodyMaxLength = 4000;
 
+    private readonly List<MessageReaction> _reactions = [];
+
     private Message()
     {
     }
@@ -51,6 +53,8 @@ public sealed class Message : Entity
     /// it to ask for what they missed. 0 if the message never changed.
     /// </summary>
     public long ChangeNumber { get; private set; }
+
+    public IReadOnlyCollection<MessageReaction> Reactions => _reactions.AsReadOnly();
 
     internal static Message Create(
         Guid conversationId,
@@ -116,8 +120,30 @@ public sealed class Message : Entity
 
         Body = string.Empty;
         ReplyToId = null;
+        _reactions.Clear();
         EditedAt = null;
         DeletedAt = now;
+        ChangeNumber = changeNumber;
+    }
+
+    internal void React(Guid userId, string? emoji, long changeNumber, DateTimeOffset now)
+    {
+        CheckCanChange();
+
+        var reaction = _reactions.SingleOrDefault(item => item.UserId == userId);
+        if (emoji is null)
+        {
+            _reactions.RemoveAll(item => item.UserId == userId);
+        }
+        else if (reaction is null)
+        {
+            _reactions.Add(new MessageReaction(Id, userId, emoji, now));
+        }
+        else
+        {
+            reaction.Change(emoji, now);
+        }
+
         ChangeNumber = changeNumber;
     }
 

@@ -63,6 +63,14 @@ export class ChatService {
     return this.http.delete<Message>(['conversations', conversationId, 'messages', id]);
   }
 
+  /** Sets the user's only reaction to a message, or removes it when there is no emoji. */
+  react(conversationId: string, id: string, emoji: string | null): Observable<Message> {
+    const path = ['conversations', conversationId, 'messages', id, 'reaction'] as const;
+    return emoji === null
+      ? this.http.delete<Message>(path)
+      : this.http.put<Message>(path, { emoji });
+  }
+
   /**
    * Reads changes to messages that are already here.
    * @param after the number of the last known change

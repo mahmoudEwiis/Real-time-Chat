@@ -43,7 +43,7 @@ export class ThreadStore {
     this.conversations.applyMessage(message);
   }
 
-  /** Shows that a message was edited or deleted on any device. */
+  /** Shows that a message was edited or deleted, or got a reaction, on any device. */
   receiveChange(message: Message): void {
     void this.threads.get(message.conversationId)?.receiveChange(message);
     this.conversations.applyChange(message);

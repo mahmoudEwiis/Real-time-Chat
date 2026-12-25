@@ -16,6 +16,8 @@ public interface IChatClient
 
     Task MessageDeleted(MessageResponse message);
 
+    Task ReactionsChanged(MessageResponse message);
+
     Task ConversationAdded(ConversationAddedEvent added);
 
     Task ConversationRemoved(ConversationRemovedEvent removed);

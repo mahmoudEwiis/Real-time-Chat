@@ -3,7 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiError } from '../../../core/api/models/api-error';
 import { Backoff } from '../../../core/realtime/utils/backoff';
 import { ChatService } from '../services/chat.service';
-import { Message, RepliedMessage } from '../models/chat.models';
+import { Message, ReactionChoice, RepliedMessage } from '../models/chat.models';
 
 /** A message that the server has not confirmed yet. */
 export interface OutgoingMessage {
@@ -63,6 +63,10 @@ export class Thread {
   readonly draft = signal('');
   /** The message that the draft answers. */
   readonly replyingTo = signal<RepliedMessage | null>(null);
+
+  private readonly reactionFailure = signal<unknown>(null);
+  /** Why the last reaction was not saved. */
+  readonly reactionError = this.reactionFailure.asReadonly();
 
   private readonly currentEdit = signal<MessageEdit | null>(null);
   /** Separate from the draft, which is still there afterwards. */
@@ -205,6 +209,17 @@ export class Thread {
     const deleted = await firstValueFrom(this.chat.deleteMessage(this.conversationId, message.id));
     void this.receiveChange(deleted);
     this.events.changed(deleted);
+  }
+
+  async react({ message, emoji }: ReactionChoice): Promise<void> {
+    this.reactionFailure.set(null);
+    try {
+      const changed = await firstValueFrom(this.chat.react(this.conversationId, message.id, emoji));
+      void this.receiveChange(changed);
+      this.events.changed(changed);
+    } catch (error) {
+      this.reactionFailure.set(error);
+    }
   }
 
   /** Sends the text, as an answer if the user has chosen a message. */

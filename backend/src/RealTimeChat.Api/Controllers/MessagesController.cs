@@ -116,4 +116,40 @@ public sealed class MessagesController(IMessageService messageService) : Control
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error);
     }
+
+    /// <summary>Sets the user's reaction to a message. It replaces the one they had.</summary>
+    [HttpPut("{messageId:guid}/reaction")]
+    [EnableRateLimiting(RateLimitingExtensions.MessagesPolicy)]
+    [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<IActionResult> React(
+        Guid conversationId,
+        Guid messageId,
+        ReactRequest request,
+        CancellationToken cancellationToken) =>
+        SetReactionAsync(conversationId, messageId, request.Emoji, cancellationToken);
+
+    /// <summary>Removes the user's reaction to a message, if they had one.</summary>
+    [HttpDelete("{messageId:guid}/reaction")]
+    [EnableRateLimiting(RateLimitingExtensions.MessagesPolicy)]
+    [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<IActionResult> RemoveReaction(
+        Guid conversationId,
+        Guid messageId,
+        CancellationToken cancellationToken) =>
+        SetReactionAsync(conversationId, messageId, emoji: null, cancellationToken);
+
+    private async Task<IActionResult> SetReactionAsync(
+        Guid conversationId,
+        Guid messageId,
+        string? emoji,
+        CancellationToken cancellationToken)
+    {
+        var result = await messageService.ReactAsync(
+            User.GetUserId(), conversationId, messageId, emoji, cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error);
+    }
 }

@@ -9,7 +9,8 @@ namespace RealTimeChat.Infrastructure.Persistence.Configurations;
 internal sealed class ConversationConfiguration :
     IEntityTypeConfiguration<Conversation>,
     IEntityTypeConfiguration<ConversationMember>,
-    IEntityTypeConfiguration<Message>
+    IEntityTypeConfiguration<Message>,
+    IEntityTypeConfiguration<MessageReaction>
 {
     public const string DirectKeyIndex = "ix_conversations_direct_key";
     public const string ClientIdIndex = "ix_messages_sender_id_client_id";
@@ -75,6 +76,22 @@ internal sealed class ConversationConfiguration :
             .WithMany()
             .HasForeignKey(message => message.SenderId)
             .HasConstraintName("fk_messages_users_sender_id")
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    public void Configure(EntityTypeBuilder<MessageReaction> builder)
+    {
+        builder.ToTable("message_reactions");
+        builder.HasKey(reaction => new { reaction.MessageId, reaction.UserId });
+        builder.Property(reaction => reaction.Emoji).HasMaxLength(MessageReaction.EmojiMaxLength);
+
+        builder.HasOne<Message>()
+            .WithMany(message => message.Reactions)
+            .HasForeignKey(reaction => reaction.MessageId);
+        builder.HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(reaction => reaction.UserId)
+            .HasConstraintName("fk_message_reactions_users_user_id")
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

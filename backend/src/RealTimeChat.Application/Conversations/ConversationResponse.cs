@@ -45,6 +45,7 @@ public sealed record GroupResponse(
 /// <param name="Body">The text, or the name of a group that was created or renamed. Otherwise empty, also when it was deleted.</param>
 /// <param name="AffectedUsers">The other people whom a change of the group was about.</param>
 /// <param name="ReplyTo">The message that this one answers, if there is one.</param>
+/// <param name="Reactions">How people reacted to it, from the oldest reaction to the newest.</param>
 /// <param name="SentAt">When the server received it.</param>
 /// <param name="EditedAt">When the text was last edited, if it was.</param>
 /// <param name="DeletedAt">When the sender deleted it, if they did.</param>
@@ -60,10 +61,16 @@ public sealed record MessageResponse(
     string Body,
     IReadOnlyList<AffectedUserResponse> AffectedUsers,
     RepliedMessageResponse? ReplyTo,
+    IReadOnlyList<ReactionResponse> Reactions,
     DateTimeOffset SentAt,
     DateTimeOffset? EditedAt,
     DateTimeOffset? DeletedAt,
     long ChangeNumber);
+
+/// <param name="UserId">Who reacted. Everybody has up to one reaction.</param>
+/// <param name="DisplayName">Their display name.</param>
+/// <param name="Emoji">The reaction.</param>
+public sealed record ReactionResponse(Guid UserId, string DisplayName, string Emoji);
 
 /// <param name="Id">The user.</param>
 /// <param name="DisplayName">Their display name.</param>

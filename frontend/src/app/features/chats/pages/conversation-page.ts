@@ -115,6 +115,9 @@ import { TypingStore } from '../stores/typing.store';
           (deleted)="list.focusMessage($event.number)"
           #deletion
         />
+        @if (thread().reactionError()) {
+          <app-error-message class="px-3 pb-3" [error]="thread().reactionError()" />
+        }
         @if (thread().error()) {
           <div class="flex flex-wrap items-center gap-3 px-3 pb-3">
             <app-error-message class="flex-1" [error]="thread().error()" />

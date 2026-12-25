@@ -73,6 +73,7 @@ describe('Messages', () => {
       affectedUsers: [],
       replyTo: null,
       sentAt: '2020-01-01T10:00:00Z',
+      reactions: [],
       editedAt: null,
       deletedAt: null,
       changeNumber: 0,
@@ -461,6 +462,69 @@ describe('Messages', () => {
 
       await vi.waitFor(() => expect(labels()).toEqual([]));
       expect(menuButton(1)).toBeNull();
+    });
+  });
+
+  describe('reactions', () => {
+    const reaction = (name: string, emoji: string) => ({
+      userId: `id-${name}`,
+      displayName: name,
+      emoji,
+    });
+    const chips = () =>
+      [...page.querySelectorAll('app-message-reactions button')].map((chip) => [
+        chip.textContent?.replace(/\s+/g, ''),
+        chip.getAttribute('aria-pressed'),
+      ]);
+    const picks = () => [...page.querySelectorAll<HTMLElement>('[role=menuitemradio]')];
+    const openPicker = async () => {
+      page
+        .querySelector<HTMLElement>(`app-message-list [aria-label="${en['reactions.react']}"]`)!
+        .click();
+      await vi.waitFor(() => expect(picks()).toHaveLength(6));
+    };
+
+    it('are chosen next to the message, and removed by choosing them again', async () => {
+      await open([message(1, 'omar')]);
+
+      await openPicker();
+      picks()[1].click();
+      const request = await next(`${MESSAGES}/message-1/reaction`);
+      expect(request.request.method).toBe('PUT');
+      expect(request.request.body).toEqual({ emoji: '❤️' });
+      request.flush(message(1, 'omar', { reactions: [reaction('sara', '❤️')], changeNumber: 1 }));
+      await vi.waitFor(() => expect(chips()).toEqual([['❤️', 'true']]));
+      expect(picks()).toEqual([]);
+
+      await openPicker();
+      expect(picks().map((item) => item.getAttribute('aria-checked'))[1]).toBe('true');
+      picks()[1].click();
+      const removal = await next(`${MESSAGES}/message-1/reaction`);
+      expect(removal.request.method).toBe('DELETE');
+      removal.flush(message(1, 'omar', { changeNumber: 2 }));
+      await vi.waitFor(() => expect(chips()).toEqual([]));
+    });
+
+    it('are counted, and can be joined', async () => {
+      await open([message(1, 'sara')]);
+      const reactions = [reaction('omar', '😂'), reaction('mona', '👍'), reaction('ali', '😂')];
+
+      hub.send('ReactionsChanged', message(1, 'sara', { reactions, changeNumber: 3 }));
+
+      await vi.waitFor(() =>
+        expect(chips()).toEqual([
+          ['😂2', 'false'],
+          ['👍', 'false'],
+        ]),
+      );
+      const chip = page.querySelector<HTMLElement>('app-message-reactions button')!;
+      expect(chip.getAttribute('aria-label')).toBe('😂 2: omar and ali');
+
+      chip.click();
+      const request = await next(`${MESSAGES}/message-1/reaction`);
+      expect(request.request.body).toEqual({ emoji: '😂' });
+      request.flush({ code: 'rate_limited' }, { status: 429, statusText: 'Too Many Requests' });
+      await vi.waitFor(() => expect(page.textContent).toContain(en['errors.rate_limited']));
     });
   });
 

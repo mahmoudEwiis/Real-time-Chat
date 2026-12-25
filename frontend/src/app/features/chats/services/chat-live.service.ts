@@ -47,6 +47,7 @@ export class ChatLiveService {
     });
     hub.on('MessageEdited', (message: Message) => threads.receiveChange(message));
     hub.on('MessageDeleted', (message: Message) => threads.receiveChange(message));
+    hub.on('ReactionsChanged', (message: Message) => threads.receiveChange(message));
     // Both need the current state from the server. The list asks for it once, even when they coincide.
     hub.on('ConversationAdded', () => void conversations.refresh());
     hub.on('ConversationChanged', ({ conversationId }: ConversationEvent) => {

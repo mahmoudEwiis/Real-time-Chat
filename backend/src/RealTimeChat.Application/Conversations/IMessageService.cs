@@ -51,6 +51,14 @@ public interface IMessageService
         Guid messageId,
         CancellationToken cancellationToken);
 
+    /// <summary>Sets the user's reaction to a message, or removes it when the emoji is null.</summary>
+    Task<Result<MessageResponse>> ReactAsync(
+        Guid userId,
+        Guid conversationId,
+        Guid messageId,
+        string? emoji,
+        CancellationToken cancellationToken);
+
     /// <summary>
     /// Reads messages that changed after a device has loaded them, or that are quoted by one of
     /// those. The cursor is the number of the change to continue after.
