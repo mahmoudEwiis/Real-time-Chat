@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using RealTimeChat.Application.Authentication;
+using RealTimeChat.Application.Users;
 using RealTimeChat.Infrastructure.Authentication;
 using RealTimeChat.Infrastructure.Identity;
 using RealTimeChat.Infrastructure.Persistence;
@@ -25,9 +26,21 @@ public static class DependencyInjection
             .AddInterceptors(provider.GetRequiredService<AuditInterceptor>()));
 
         services
-            .AddIdentityCore<ApplicationUser>(options => options.User.RequireUniqueEmail = true)
+            .AddIdentityCore<ApplicationUser>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+
+                // Length protects better than composition rules, which push people to predictable patterns.
+                options.Password.RequiredLength = UserRules.PasswordMinLength;
+                options.Password.RequireDigit = false;
+                options.Password.RequireLowercase = false;
+                options.Password.RequireUppercase = false;
+                options.Password.RequireNonAlphanumeric = false;
+            })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<ApplicationDbContext>();
+
+        services.AddScoped<IAuthService, AuthService>();
 
         services.AddOptions<JwtOptions>()
             .BindConfiguration(JwtOptions.SectionName)

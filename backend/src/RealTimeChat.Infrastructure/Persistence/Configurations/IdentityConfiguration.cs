@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using RealTimeChat.Application.Users;
 using RealTimeChat.Infrastructure.Identity;
 
 namespace RealTimeChat.Infrastructure.Persistence.Configurations;
@@ -15,15 +16,18 @@ internal sealed class IdentityConfiguration :
     IEntityTypeConfiguration<IdentityUserLogin<Guid>>,
     IEntityTypeConfiguration<IdentityUserToken<Guid>>
 {
+    public const string EmailIndex = "ix_users_normalized_email";
+    public const string UserNameIndex = "ix_users_normalized_user_name";
+
     public void Configure(EntityTypeBuilder<ApplicationUser> builder)
     {
         builder.ToTable("users");
-        builder.Property(user => user.DisplayName).HasMaxLength(ApplicationUser.DisplayNameMaxLength);
-        builder.Property(user => user.Bio).HasMaxLength(ApplicationUser.BioMaxLength);
+        builder.Property(user => user.DisplayName).HasMaxLength(UserRules.DisplayNameMaxLength);
+        builder.Property(user => user.Bio).HasMaxLength(UserRules.BioMaxLength);
 
         // Identity only checks email uniqueness in code, which concurrent registrations can bypass.
-        builder.HasIndex(user => user.NormalizedEmail).HasDatabaseName("ix_users_normalized_email").IsUnique();
-        builder.HasIndex(user => user.NormalizedUserName).HasDatabaseName("ix_users_normalized_user_name").IsUnique();
+        builder.HasIndex(user => user.NormalizedEmail).HasDatabaseName(EmailIndex).IsUnique();
+        builder.HasIndex(user => user.NormalizedUserName).HasDatabaseName(UserNameIndex).IsUnique();
     }
 
     public void Configure(EntityTypeBuilder<IdentityRole<Guid>> builder)

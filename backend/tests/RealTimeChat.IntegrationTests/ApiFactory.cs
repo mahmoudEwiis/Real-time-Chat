@@ -7,15 +7,24 @@ using RealTimeChat.IntegrationTests.Support;
 
 namespace RealTimeChat.IntegrationTests;
 
-public sealed class ApiFactory : WebApplicationFactory<Program>
+/// <summary>Hosts the API without a database, for tests that must not depend on one.</summary>
+public class ApiFactory : WebApplicationFactory<Program>
 {
     public const string SigningKey = "integration-tests-only-signing-key-0123456789";
+
+    public ApiFactory()
+    {
+        // Secure cookies are only sent over https.
+        ClientOptions.BaseAddress = new Uri("https://localhost");
+    }
+
+    // Nothing listens here, so accidental database access fails instead of touching a real one.
+    protected virtual string ConnectionString => "Host=127.0.0.1;Port=1;Database=none;Username=none;Timeout=1";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        // Nothing listens here: tests in this project must not depend on a developer database.
-        builder.UseSetting("ConnectionStrings:Database", "Host=127.0.0.1;Port=1;Database=none;Username=none;Timeout=1");
+        builder.UseSetting("ConnectionStrings:Database", ConnectionString);
         builder.UseSetting("Jwt:SigningKey", SigningKey);
         builder.ConfigureTestServices(services =>
         {

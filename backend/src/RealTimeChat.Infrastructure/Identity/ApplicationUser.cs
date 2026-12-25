@@ -5,9 +5,6 @@ namespace RealTimeChat.Infrastructure.Identity;
 
 public sealed class ApplicationUser : IdentityUser<Guid>, IAuditable
 {
-    public const int DisplayNameMaxLength = 50;
-    public const int BioMaxLength = 300;
-
     public ApplicationUser() => Id = Guid.CreateVersion7();
 
     public required string DisplayName { get; set; }
