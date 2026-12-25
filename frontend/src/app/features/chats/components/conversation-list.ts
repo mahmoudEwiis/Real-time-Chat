@@ -5,7 +5,9 @@ import { AuthStore } from '../../../core/auth/auth.store';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { Avatar } from '../../../shared/components/avatar';
 import { shortTime } from '../../../shared/utils/time';
+import { ChatLiveService } from '../services/chat-live.service';
 import { ConversationStore } from '../stores/conversation.store';
+import { PresenceStore } from '../stores/presence.store';
 
 @Component({
   selector: 'app-conversation-list',
@@ -26,11 +28,20 @@ import { ConversationStore } from '../stores/conversation.store';
               ariaCurrentWhenActive="page"
               [routerLink]="['/chats', row.id]"
             >
-              <app-avatar
-                class="size-12 text-lg"
-                [name]="row.partner.displayName"
-                [url]="row.partner.avatarUrl"
-              />
+              <span class="relative">
+                <app-avatar
+                  class="size-12 text-lg"
+                  [name]="row.partner.displayName"
+                  [url]="row.partner.avatarUrl"
+                />
+                @if (row.isOnline) {
+                  <span
+                    class="absolute end-0 bottom-0 size-3.5 rounded-full border-2 border-surface bg-success"
+                    role="img"
+                    [attr.aria-label]="t('presence.online')"
+                  ></span>
+                }
+              </span>
               <span class="min-w-0 flex-1">
                 <span class="flex items-baseline justify-between gap-2">
                   <bdi class="truncate font-medium">{{ row.partner.displayName }}</bdi>
@@ -83,6 +94,8 @@ import { ConversationStore } from '../stores/conversation.store';
 export class ConversationList {
   private readonly i18n = inject(I18nService);
   private readonly user = inject(AuthStore).user;
+  private readonly presence = inject(PresenceStore);
+  private readonly live = inject(ChatLiveService);
   protected readonly store = inject(ConversationStore);
   protected readonly t = this.i18n.t;
 
@@ -90,6 +103,8 @@ export class ConversationList {
     this.store.conversations()?.map((conversation) => ({
       ...conversation,
       isOwn: conversation.lastMessage?.senderId === this.user()?.id,
+      isOnline:
+        !this.live.interrupted() && this.presence.of(conversation.partner.id)?.isOnline === true,
       time: conversation.lastActivityAt,
       shortTime: shortTime(conversation.lastActivityAt, this.i18n.language()),
     })),

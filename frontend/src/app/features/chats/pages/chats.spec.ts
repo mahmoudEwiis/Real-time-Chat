@@ -44,6 +44,7 @@ describe('Chats', () => {
     return {
       id: `with-${name}`,
       partner: person(name),
+      partnerPresence: { isOnline: false, lastSeenAt: null },
       lastActivityAt: at,
       lastMessage: {
         id: `message-${name}`,

@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ChatService } from '../services/chat.service';
 import { Conversation, CursorPage, Message } from '../models/chat.models';
+import { PresenceStore } from './presence.store';
 
 /**
  * The user's conversations, the most recently active first. The shell provides it, so it
@@ -10,6 +11,7 @@ import { Conversation, CursorPage, Message } from '../models/chat.models';
 @Injectable()
 export class ConversationStore {
   private readonly chat = inject(ChatService);
+  private readonly presence = inject(PresenceStore);
   private readonly items = signal<readonly Conversation[] | null>(null);
   private readonly nextCursor = signal<string | null>(null);
   private readonly pending = signal(false);
@@ -60,7 +62,9 @@ export class ConversationStore {
     this.pending.set(true);
     this.failure.set(null);
     try {
+      const requestedAt = this.presence.beforeRequest();
       const page = await firstValueFrom(this.chat.listConversations(cursor));
+      this.presence.learn(page.items, requestedAt);
       const current = this.items() ?? [];
       const updated = keepNewer(page.items, current);
       if (cursor !== undefined) {

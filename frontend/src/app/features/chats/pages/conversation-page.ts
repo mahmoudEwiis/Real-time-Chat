@@ -1,17 +1,22 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { EMPTY, Observable, catchError, tap } from 'rxjs';
 import { ErrorMessage } from '../../../core/api/error-message';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { Avatar } from '../../../shared/components/avatar';
 import { ChatService } from '../services/chat.service';
 import { Composer } from '../components/composer';
 import { MessageList } from '../components/message-list';
+import { PresenceText } from '../components/presence-text';
+import { Conversation } from '../models/chat.models';
+import { ChatLiveService } from '../services/chat-live.service';
+import { PresenceStore } from '../stores/presence.store';
 import { ThreadStore } from '../stores/thread.store';
 
 @Component({
   selector: 'app-conversation-page',
-  imports: [Avatar, Composer, ErrorMessage, MessageList, RouterLink],
+  imports: [Avatar, Composer, ErrorMessage, MessageList, PresenceText, RouterLink],
   template: `
     <section
       data-pane
@@ -27,9 +32,12 @@ import { ThreadStore } from '../stores/thread.store';
         @if (conversation.hasValue()) {
           @let partner = conversation.value().partner;
           <app-avatar class="size-10" [name]="partner.displayName" [url]="partner.avatarUrl" />
-          <h2 class="min-w-0 truncate font-semibold">
-            <bdi>{{ partner.displayName }}</bdi>
-          </h2>
+          <div class="min-w-0">
+            <h2 class="truncate font-semibold">
+              <bdi>{{ partner.displayName }}</bdi>
+            </h2>
+            <app-presence-text class="block truncate" [userId]="partner.id" />
+          </div>
         }
       </header>
 
@@ -63,11 +71,33 @@ export class ConversationPage {
   readonly id = input.required<string>();
 
   private readonly chat = inject(ChatService);
+  private readonly presence = inject(PresenceStore);
   private readonly threads = inject(ThreadStore);
   protected readonly thread = computed(() => this.threads.get(this.id()));
   protected readonly t = inject(I18nService).t;
   protected readonly conversation = rxResource({
     params: () => this.id(),
-    stream: ({ params: id }) => this.chat.getConversation(id),
+    stream: ({ params: id }) => this.load(id),
   });
+
+  constructor() {
+    const destroyed = takeUntilDestroyed<Conversation>();
+
+    // The conversation may be too old to be in the list, which is refreshed at the same time.
+    inject(ChatLiveService).onConnected(() => {
+      this.load(this.id())
+        .pipe(
+          catchError(() => EMPTY),
+          destroyed,
+        )
+        .subscribe();
+    });
+  }
+
+  private load(id: string): Observable<Conversation> {
+    const requestedAt = this.presence.beforeRequest();
+    return this.chat
+      .getConversation(id)
+      .pipe(tap((conversation) => this.presence.learn([conversation], requestedAt)));
+  }
 }

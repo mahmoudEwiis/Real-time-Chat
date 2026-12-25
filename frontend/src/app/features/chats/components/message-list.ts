@@ -4,10 +4,8 @@ import {
   ElementRef,
   OnInit,
   computed,
-  effect,
   inject,
   input,
-  untracked,
 } from '@angular/core';
 import { ErrorMessage } from '../../../core/api/error-message';
 import { AuthStore } from '../../../core/auth/auth.store';
@@ -184,16 +182,7 @@ export class MessageList implements OnInit {
   });
 
   constructor() {
-    const live = inject(ChatLiveService);
-    let seen = live.connections();
-
-    effect(() => {
-      const connections = live.connections();
-      if (connections !== seen) {
-        seen = connections;
-        void untracked(() => this.thread().sync());
-      }
-    });
+    inject(ChatLiveService).onConnected(() => void this.thread().sync());
   }
 
   ngOnInit(): void {

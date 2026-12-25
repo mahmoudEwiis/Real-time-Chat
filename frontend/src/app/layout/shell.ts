@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, untracked } from '@
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ChatLiveService } from '../features/chats/services/chat-live.service';
 import { ConversationStore } from '../features/chats/stores/conversation.store';
+import { PresenceStore } from '../features/chats/stores/presence.store';
 import { ThreadStore } from '../features/chats/stores/thread.store';
 import { loginUrl } from '../core/auth/auth.guards';
 import { AuthStore } from '../core/auth/auth.store';
@@ -53,7 +54,7 @@ import { TranslationKey } from '../core/i18n/translations/en';
       </div>
     </div>
   `,
-  providers: [ConversationStore, ThreadStore, ChatLiveService],
+  providers: [PresenceStore, ConversationStore, ThreadStore, ChatLiveService],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Shell {

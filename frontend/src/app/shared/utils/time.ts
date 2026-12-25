@@ -25,27 +25,28 @@ export function clockTime(isoDate: string, language: Language): string {
   }).format(new Date(isoDate));
 }
 
+/** "Today" and "yesterday" in words, or null for any other day. */
+export function relativeDay(isoDate: string, language: Language, now = new Date()): string | null {
+  const day = new Date(isoDate).toDateString();
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const offset = day === now.toDateString() ? 0 : day === yesterday.toDateString() ? -1 : undefined;
+
+  return offset === undefined
+    ? null
+    : new Intl.RelativeTimeFormat(LOCALES[language], { numeric: 'auto' }).format(offset, 'day');
+}
+
 /** "Today" and "yesterday" in words, any other day as a date. */
 export function dayName(isoDate: string, language: Language, now = new Date()): string {
   const date = new Date(isoDate);
-  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
 
-  for (const [day, offset] of [
-    [now, 0],
-    [yesterday, -1],
-  ] as const) {
-    if (date.toDateString() === day.toDateString()) {
-      return new Intl.RelativeTimeFormat(LOCALES[language], { numeric: 'auto' }).format(
-        offset,
-        'day',
-      );
-    }
-  }
-
-  return new Intl.DateTimeFormat(LOCALES[language], {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
-  }).format(date);
+  return (
+    relativeDay(isoDate, language, now) ??
+    new Intl.DateTimeFormat(LOCALES[language], {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
+    }).format(date)
+  );
 }

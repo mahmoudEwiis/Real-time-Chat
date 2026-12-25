@@ -7,7 +7,7 @@ import { routes } from '../../../app.routes';
 import { apiErrorInterceptor } from '../../../core/api/api-error.interceptor';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { en } from '../../../core/i18n/translations/en';
-import { Conversation, Message, UserProfile } from '../models/chat.models';
+import { Conversation, Message, Presence, UserProfile } from '../models/chat.models';
 import { FakeHub, provideFakeHub } from '../../../../testing/fake-hub';
 
 const MESSAGES = '/api/conversations/with-omar/messages';
@@ -63,10 +63,13 @@ describe('Messages', () => {
     };
   }
 
-  function conversation(lastMessage: Message | null): Conversation {
+  const offline: Presence = { isOnline: false, lastSeenAt: null };
+
+  function conversation(lastMessage: Message | null, partnerPresence = offline): Conversation {
     return {
       id: 'with-omar',
       partner: person('omar'),
+      partnerPresence,
       lastMessage,
       lastActivityAt: '2020-01-01T10:00:00Z',
     };
@@ -98,10 +101,16 @@ describe('Messages', () => {
     [...page.querySelectorAll('button')].find((item) => item.textContent?.trim() === label);
 
   /** Answers the requests that follow a new connection. */
-  async function reconnect(missed: Message[], after = 0, nextCursor: string | null = null) {
+  async function reconnect(
+    missed: Message[],
+    after = 0,
+    nextCursor: string | null = null,
+    presence = offline,
+  ) {
     hub.connect();
+    (await next('/api/conversations/with-omar')).flush(conversation(null, presence));
     (await next('/api/conversations')).flush({
-      items: [conversation(missed.at(-1) ?? null)],
+      items: [conversation(missed.at(-1) ?? null, presence)],
       nextCursor: null,
     });
     (await next(`${MESSAGES}/missed?after=${after}`)).flush({ items: missed, nextCursor });
@@ -271,6 +280,7 @@ describe('Messages', () => {
         {
           id: 'with-mona',
           partner: person('mona'),
+          partnerPresence: offline,
           lastMessage: started,
           lastActivityAt: '2020-01-02T10:00:00Z',
         },
@@ -403,6 +413,50 @@ describe('Messages', () => {
     await logout;
 
     await vi.waitFor(() => expect(sessionStorage).toHaveLength(0));
+  });
+
+  it('shows whether the partner is online', async () => {
+    const status = () => page.querySelector('app-presence-text')?.textContent;
+    const dot = () => page.querySelector('app-conversation-list [aria-label=Online]');
+    const change = (presence: Presence) =>
+      hub.send('PresenceChanged', { userId: 'id-omar', presence });
+    await open([message(1, 'omar')]);
+    expect(status()).toBe('');
+    expect(dot()).toBeNull();
+
+    change({ isOnline: true, lastSeenAt: null });
+    await vi.waitFor(() => expect(status()).toBe(en['presence.online']));
+    expect(dot()).not.toBeNull();
+
+    change({ isOnline: false, lastSeenAt: new Date().toISOString() });
+    await vi.waitFor(() => expect(status()).toMatch(/^Last seen today at \d/));
+    expect(dot()).toBeNull();
+
+    change({ isOnline: false, lastSeenAt: '2020-01-05T12:00:00Z' });
+    await vi.waitFor(() => expect(status()).toBe('Last seen on 1/5/2020'));
+  });
+
+  it('corrects the presence after connecting again', async () => {
+    await open([]);
+
+    await reconnect([], 0, null, { isOnline: true, lastSeenAt: null });
+
+    await vi.waitFor(() =>
+      expect(page.querySelector('app-presence-text')?.textContent).toBe(en['presence.online']),
+    );
+  });
+
+  it('does not claim that somebody is online without a connection', async () => {
+    hub.start.mockRejectedValueOnce(new Error('offline'));
+    await open([message(1, 'omar')]);
+    hub.send('PresenceChanged', {
+      userId: 'id-omar',
+      presence: { isOnline: true, lastSeenAt: null },
+    });
+
+    await vi.waitFor(() => expect(page.textContent).toContain(en['shell.interrupted']));
+    expect(page.querySelector('app-presence-text')?.textContent).toBe('');
+    expect(page.querySelector('app-conversation-list [aria-label=Online]')).toBeNull();
   });
 
   it('only sends when Enter is meant to send', async () => {

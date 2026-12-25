@@ -17,9 +17,22 @@ export interface Message {
   readonly sentAt: string;
 }
 
+export interface Presence {
+  readonly isOnline: boolean;
+  /** Null when they are online, or never were. */
+  readonly lastSeenAt: string | null;
+}
+
+export interface PresenceChange {
+  readonly userId: string;
+  readonly presence: Presence;
+}
+
 export interface Conversation {
   readonly id: string;
   readonly partner: UserProfile;
+  /** As it was when the conversation was loaded. PresenceStore has the current one. */
+  readonly partnerPresence: Presence;
   readonly lastMessage: Message | null;
   readonly lastActivityAt: string;
 }
