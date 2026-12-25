@@ -50,3 +50,15 @@
     outline-offset: 2px;
   }
 }
+
+@utility button-primary {
+  @apply min-h-12 cursor-pointer rounded-lg bg-brand px-5 font-medium text-on-brand hover:bg-brand-hover;
+
+  &:disabled {
+    @apply cursor-progress opacity-70;
+  }
+}
+
+@utility link {
+  @apply font-medium text-brand underline underline-offset-4 hover:text-brand-hover;
+}

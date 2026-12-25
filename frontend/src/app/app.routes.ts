@@ -7,5 +7,15 @@ export const routes: Routes = [
     title: 'app.name' satisfies TranslationKey,
     loadComponent: () => import('./home/home').then((module) => module.Home),
   },
+  {
+    path: 'login',
+    title: 'login.title' satisfies TranslationKey,
+    loadComponent: () => import('./auth/login').then((module) => module.Login),
+  },
+  {
+    path: 'register',
+    title: 'register.title' satisfies TranslationKey,
+    loadComponent: () => import('./auth/register').then((module) => module.Register),
+  },
   { path: '**', redirectTo: '' },
 ];
