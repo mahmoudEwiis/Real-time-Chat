@@ -5,6 +5,7 @@ import { CREATE_HUB, LiveHub } from '../app/core/realtime/hub-connection';
 export class FakeHub implements LiveHub {
   private readonly handlers = new Map<string, (...args: unknown[]) => void>();
   private close: () => void = () => undefined;
+  private accept: () => void = () => undefined;
 
   readonly start = vi.fn(() => Promise.resolve());
   readonly stop = vi.fn(() => {
@@ -24,11 +25,22 @@ export class FakeHub implements LiveHub {
     this.handlers.get(event)?.(...args);
   }
 
+  /** Makes start() wait until connect() is called. */
+  holdConnection(): this {
+    this.start.mockImplementation(() => new Promise<void>((resolve) => (this.accept = resolve)));
+    return this;
+  }
+
+  connect(): void {
+    this.accept();
+  }
+
   disconnect(): void {
     this.close();
   }
 }
 
-export function provideFakeHub(hub = new FakeHub()): FactoryProvider {
+/** By default, a hub that never connects, for tests that are about something else. */
+export function provideFakeHub(hub = new FakeHub().holdConnection()): FactoryProvider {
   return { provide: CREATE_HUB, useFactory: () => () => hub };
 }

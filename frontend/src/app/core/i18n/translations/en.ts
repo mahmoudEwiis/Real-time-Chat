@@ -68,6 +68,7 @@ export const en = {
   'messages.older': 'Show older messages',
   'messages.retry': 'Send again',
   'messages.sending': 'Sending…',
+  'messages.waiting': 'Waiting for a connection…',
   'new_chat.found': 'People found: {count}',
   'new_chat.found_more': 'Showing the first {count}. Keep typing to narrow the search.',
   'new_chat.hint': 'Enter at least {min} characters.',

@@ -7,53 +7,61 @@ export const routes: Routes = [
     path: 'login',
     title: 'login.title' satisfies TranslationKey,
     canActivate: [signedOutGuard],
-    loadComponent: () => import('./auth/login').then((module) => module.Login),
+    loadComponent: () => import('./features/auth/pages/login').then((module) => module.Login),
   },
   {
     path: 'register',
     title: 'register.title' satisfies TranslationKey,
     canActivate: [signedOutGuard],
-    loadComponent: () => import('./auth/register').then((module) => module.Register),
+    loadComponent: () => import('./features/auth/pages/register').then((module) => module.Register),
   },
   {
     path: '',
     canActivate: [signedInGuard],
-    loadComponent: () => import('./shell/shell').then((module) => module.Shell),
+    loadComponent: () => import('./layout/shell').then((module) => module.Shell),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'chats' },
       {
         path: 'chats',
         title: 'chats.title' satisfies TranslationKey,
-        loadComponent: () => import('./chats/chats').then((module) => module.Chats),
+        loadComponent: () => import('./features/chats/pages/chats').then((module) => module.Chats),
         children: [
           {
             path: '',
             pathMatch: 'full',
             loadComponent: () =>
-              import('./chats/no-conversation').then((module) => module.NoConversation),
+              import('./features/chats/pages/no-conversation').then(
+                (module) => module.NoConversation,
+              ),
           },
           {
             path: 'new',
             title: 'new_chat.title' satisfies TranslationKey,
             loadComponent: () =>
-              import('./chats/new-conversation').then((module) => module.NewConversation),
+              import('./features/chats/pages/new-conversation').then(
+                (module) => module.NewConversation,
+              ),
           },
           {
             path: ':id',
             loadComponent: () =>
-              import('./chats/conversation-page').then((module) => module.ConversationPage),
+              import('./features/chats/pages/conversation-page').then(
+                (module) => module.ConversationPage,
+              ),
           },
         ],
       },
       {
         path: 'profile',
         title: 'profile.title' satisfies TranslationKey,
-        loadComponent: () => import('./profile/profile').then((module) => module.Profile),
+        loadComponent: () =>
+          import('./features/profile/pages/profile').then((module) => module.Profile),
       },
       {
         path: 'settings',
         title: 'settings.title' satisfies TranslationKey,
-        loadComponent: () => import('./settings/settings').then((module) => module.Settings),
+        loadComponent: () =>
+          import('./features/settings/pages/settings').then((module) => module.Settings),
       },
     ],
   },

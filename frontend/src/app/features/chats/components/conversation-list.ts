@@ -1,0 +1,97 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+import { ErrorMessage } from '../../../core/api/error-message';
+import { AuthStore } from '../../../core/auth/auth.store';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { Avatar } from '../../../shared/components/avatar';
+import { shortTime } from '../../../shared/utils/time';
+import { ConversationStore } from '../stores/conversation.store';
+
+@Component({
+  selector: 'app-conversation-list',
+  imports: [Avatar, ErrorMessage, RouterLink, RouterLinkActive],
+  template: `
+    <div class="flex items-center justify-between gap-3 p-4">
+      <h1 class="text-xl font-semibold">{{ t('chats.title') }}</h1>
+      <a class="link flex min-h-10 items-center" routerLink="/chats/new">{{ t('chats.new') }}</a>
+    </div>
+
+    @if (rows(); as rows) {
+      <ul>
+        @for (row of rows; track row.id) {
+          <li>
+            <a
+              class="flex items-center gap-3 border-s-3 border-transparent px-4 py-3 hover:bg-canvas aria-[current=page]:border-brand aria-[current=page]:bg-canvas"
+              routerLinkActive
+              ariaCurrentWhenActive="page"
+              [routerLink]="['/chats', row.id]"
+            >
+              <app-avatar
+                class="size-12 text-lg"
+                [name]="row.partner.displayName"
+                [url]="row.partner.avatarUrl"
+              />
+              <span class="min-w-0 flex-1">
+                <span class="flex items-baseline justify-between gap-2">
+                  <bdi class="truncate font-medium">{{ row.partner.displayName }}</bdi>
+                  <time class="shrink-0 text-xs text-ink-muted" [attr.datetime]="row.time">{{
+                    row.shortTime
+                  }}</time>
+                </span>
+                @if (row.lastMessage; as message) {
+                  <span class="flex gap-1 text-sm text-ink-muted">
+                    @if (row.isOwn) {
+                      <span class="shrink-0">{{ t('chats.you') }}</span>
+                    }
+                    <bdi class="truncate">{{ message.body }}</bdi>
+                  </span>
+                }
+              </span>
+            </a>
+          </li>
+        } @empty {
+          <li class="px-4 py-2 text-ink-muted">{{ t('chats.empty_hint') }}</li>
+        }
+      </ul>
+    }
+
+    <p role="status" class="px-4 text-sm text-ink-muted">
+      @if (store.loading() && !rows()) {
+        {{ t('chats.loading') }}
+      }
+    </p>
+    <div class="px-4 pb-4">
+      <app-error-message [error]="store.error()" />
+      @if (store.error()) {
+        <button type="button" class="button-secondary mt-3" (click)="store.refresh()">
+          {{ t('chats.retry') }}
+        </button>
+      } @else if (store.hasMore()) {
+        <button
+          type="button"
+          class="button-secondary mt-3 w-full"
+          [disabled]="store.loading()"
+          (click)="store.loadMore()"
+        >
+          {{ t('chats.more') }}
+        </button>
+      }
+    </div>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ConversationList {
+  private readonly i18n = inject(I18nService);
+  private readonly user = inject(AuthStore).user;
+  protected readonly store = inject(ConversationStore);
+  protected readonly t = this.i18n.t;
+
+  protected readonly rows = computed(() =>
+    this.store.conversations()?.map((conversation) => ({
+      ...conversation,
+      isOwn: conversation.lastMessage?.senderId === this.user()?.id,
+      time: conversation.lastActivityAt,
+      shortTime: shortTime(conversation.lastActivityAt, this.i18n.language()),
+    })),
+  );
+}

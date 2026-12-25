@@ -68,6 +68,7 @@ export const ar: Translations = {
   'messages.older': 'عرض رسائل أقدم',
   'messages.retry': 'إعادة الإرسال',
   'messages.sending': 'جارٍ الإرسال…',
+  'messages.waiting': 'في انتظار الاتصال…',
   'new_chat.found': 'عدد النتائج: {count}',
   'new_chat.found_more': 'تظهر أول {count} نتيجة. أكمل الكتابة لتضييق البحث.',
   'new_chat.hint': 'الحد الأدنى للبحث هو {min} أحرف.',

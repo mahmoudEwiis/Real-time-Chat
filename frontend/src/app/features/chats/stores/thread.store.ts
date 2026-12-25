@@ -1,0 +1,64 @@
+import { DestroyRef, Injectable, inject } from '@angular/core';
+import { AuthStore } from '../../../core/auth/auth.store';
+import { ChatService } from '../services/chat.service';
+import { Message } from '../models/chat.models';
+import { ConversationStore } from './conversation.store';
+import { OutboxStorageService } from '../services/outbox-storage.service';
+import { Thread } from './thread';
+
+/**
+ * Keeps the opened conversations, so their messages, drafts and unsent messages are still
+ * there when the user comes back. Provided by the shell, like ConversationStore.
+ */
+@Injectable()
+export class ThreadStore {
+  private readonly chat = inject(ChatService);
+  private readonly conversations = inject(ConversationStore);
+  private readonly outbox = inject(OutboxStorageService);
+  private readonly userId = inject(AuthStore).user()?.id ?? '';
+  private readonly threads = new Map<string, Thread>();
+
+  constructor() {
+    for (const message of this.outbox.load(this.userId)) {
+      this.get(message.conversationId).restore(message);
+    }
+
+    // The shell closes when the user signs out. Then nothing they wrote may stay behind.
+    inject(DestroyRef).onDestroy(() => {
+      this.threads.forEach((thread) => thread.close());
+      this.outbox.clear();
+    });
+  }
+
+  /** Shows a message that was sent on any device. */
+  receive(message: Message): void {
+    void this.threads.get(message.conversationId)?.receive(message);
+    this.conversations.applyMessage(message);
+  }
+
+  /** Sends waiting messages now, because the server can probably be reached again. */
+  resumeSending(): void {
+    this.threads.forEach((thread) => thread.resumeSending());
+  }
+
+  get(conversationId: string): Thread {
+    let thread = this.threads.get(conversationId);
+    if (thread === undefined) {
+      thread = new Thread(conversationId, this.chat, {
+        sent: (message) => this.conversations.applyMessage(message),
+        unsentChanged: () => this.saveUnsent(),
+      });
+      this.threads.set(conversationId, thread);
+    }
+    return thread;
+  }
+
+  private saveUnsent(): void {
+    const messages = [...this.threads].flatMap(([conversationId, thread]) =>
+      thread
+        .outgoing()
+        .map(({ clientId, body, createdAt }) => ({ conversationId, clientId, body, createdAt })),
+    );
+    this.outbox.save(this.userId, messages);
+  }
+}

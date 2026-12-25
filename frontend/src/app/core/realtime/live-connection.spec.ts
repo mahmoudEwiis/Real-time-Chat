@@ -26,6 +26,7 @@ describe('LiveConnection', () => {
     await vi.advanceTimersByTimeAsync(1_000);
 
     expect(hub.start).toHaveBeenCalledTimes(2);
+    expect(connection.connections()).toBe(2);
     expect(connection.interrupted()).toBe(false);
   });
 
