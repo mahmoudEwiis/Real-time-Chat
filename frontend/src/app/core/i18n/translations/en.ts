@@ -18,6 +18,7 @@ export const en = {
   'chats.new': 'New chat',
   'chats.retry': 'Try again',
   'chats.title': 'Chats',
+  'chats.typing': 'typing…',
   'chats.you': 'You:',
   'composer.label': 'Message',
   'composer.send': 'Send',

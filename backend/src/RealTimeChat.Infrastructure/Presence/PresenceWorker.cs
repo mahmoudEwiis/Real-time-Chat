@@ -19,33 +19,48 @@ internal sealed partial class PresenceWorker(
     TimeProvider timeProvider,
     ILogger<PresenceWorker> logger) : BackgroundService
 {
-    public override async Task StopAsync(CancellationToken cancellationToken)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await base.StopAsync(cancellationToken);
-
-        // Everybody goes offline together with the server.
-        var userIds = tracker.GetOnlineUsers();
-        if (userIds.Count > 0)
+        try
         {
-            await using var scope = scopeFactory.CreateAsyncScope();
-            var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            await SaveLastSeenAsync(dbContext, userIds, timeProvider.GetUtcNow(), cancellationToken);
+            await foreach (var change in tracker.Changes.ReadAllAsync(stoppingToken))
+            {
+                try
+                {
+                    await HandleAsync(change, stoppingToken);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    // The next change must still be handled, for example after the database was restarted.
+                    LogFailure(exception, change.UserId);
+                }
+            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // The server waits for this method before it disposes the services that are used here.
+            await SaveOnlineUsersAsync();
         }
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    /// <summary>Everybody goes offline together with the server.</summary>
+    private async Task SaveOnlineUsersAsync()
     {
-        await foreach (var change in tracker.Changes.ReadAllAsync(stoppingToken))
+        var userIds = tracker.GetOnlineUsers();
+        if (userIds.Count == 0)
         {
-            try
-            {
-                await HandleAsync(change, stoppingToken);
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                // The next change must still be handled, for example after the database was restarted.
-                LogFailure(exception, change.UserId);
-            }
+            return;
+        }
+
+        try
+        {
+            await using var scope = scopeFactory.CreateAsyncScope();
+            var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await SaveLastSeenAsync(dbContext, userIds, timeProvider.GetUtcNow(), CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            LogShutdownFailure(exception, userIds.Count);
         }
     }
 
@@ -80,4 +95,7 @@ internal sealed partial class PresenceWorker(
 
     [LoggerMessage(LogLevel.Error, "Could not handle the presence change of user {UserId}")]
     private partial void LogFailure(Exception exception, Guid userId);
+
+    [LoggerMessage(LogLevel.Error, "Could not store when {Count} online users were last seen")]
+    private partial void LogShutdownFailure(Exception exception, int count);
 }

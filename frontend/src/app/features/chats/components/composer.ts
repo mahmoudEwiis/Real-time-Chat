@@ -8,6 +8,7 @@ import {
   output,
 } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { ChatLiveService } from '../services/chat-live.service';
 import { Thread } from '../stores/thread';
 
 const MAX_LENGTH = 4000;
@@ -32,7 +33,7 @@ const MAX_LENGTH = 4000;
           [placeholder]="t('composer.label')"
           [value]="thread().draft()"
           #field
-          (input)="thread().draft.set(field.value)"
+          (input)="onInput(field.value)"
           (keydown.enter)="onEnter($event, field)"
         ></textarea>
         <button type="submit" class="button-primary">{{ t('composer.send') }}</button>
@@ -50,11 +51,19 @@ export class Composer {
   readonly thread = input.required<Thread>();
   readonly sent = output();
 
+  private readonly live = inject(ChatLiveService);
   private readonly window = inject(DOCUMENT).defaultView;
   protected readonly t = inject(I18nService).t;
   protected readonly maxLength = MAX_LENGTH;
   protected readonly body = computed(() => this.thread().draft().trim());
   protected readonly tooLong = computed(() => this.body().length > MAX_LENGTH);
+
+  protected onInput(text: string): void {
+    this.thread().draft.set(text);
+    if (this.body() !== '') {
+      this.live.typing(this.thread().conversationId);
+    }
+  }
 
   /** Shift and Enter starts a new line. Touch keyboards have no such keys, so there Enter does. */
   protected onEnter(event: Event, field: HTMLTextAreaElement): void {
@@ -75,6 +84,7 @@ export class Composer {
     }
 
     this.thread().send(this.body());
+    this.live.stoppedTyping();
     this.thread().draft.set('');
     // The binding misses this when the text was typed after the last rendering.
     field.value = '';

@@ -12,13 +12,21 @@ public interface IChatClient
     Task MessageSent(MessageResponse message);
 
     Task PresenceChanged(PresenceChangedEvent change);
+
+    Task Typing(TypingEvent typing);
 }
 
-/// <summary>The live connection of a device. Changes are made through the API, and announced here.</summary>
+/// <summary>
+/// The live connection of a device. Changes are made through the API, and announced here. Only what
+/// is not worth storing is sent over the connection itself.
+/// </summary>
 [Authorize]
-public sealed class ChatHub(IPresenceTracker presence) : Hub<IChatClient>
+public sealed class ChatHub(IPresenceTracker presence, ITypingService typing, TimeProvider timeProvider) : Hub<IChatClient>
 {
     public const string Path = "/hubs/chat";
+
+    private static readonly TimeSpan MinTypingInterval = TimeSpan.FromSeconds(1);
+    private static readonly object LastTypingKey = new();
 
     public override Task OnConnectedAsync()
     {
@@ -30,5 +38,20 @@ public sealed class ChatHub(IPresenceTracker presence) : Hub<IChatClient>
     {
         presence.Disconnect(Context.User!.GetUserId());
         return base.OnDisconnectedAsync(exception);
+    }
+
+    /// <summary>Clients call this every few seconds while their user is typing.</summary>
+    public async Task Typing(Guid conversationId)
+    {
+        // Every call reaches other people's devices, so a client cannot flood them.
+        var now = timeProvider.GetTimestamp();
+        if (Context.Items.TryGetValue(LastTypingKey, out var last)
+            && timeProvider.GetElapsedTime((long)last!, now) < MinTypingInterval)
+        {
+            return;
+        }
+
+        Context.Items[LastTypingKey] = now;
+        await typing.AnnounceAsync(Context.User!.GetUserId(), conversationId, Context.ConnectionAborted);
     }
 }

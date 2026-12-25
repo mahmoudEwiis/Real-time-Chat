@@ -59,7 +59,7 @@ export class Thread {
   readonly waiting = this.offline.asReadonly();
 
   constructor(
-    private readonly conversationId: string,
+    readonly conversationId: string,
     private readonly chat: ChatService,
     private readonly events: ThreadEvents,
   ) {}

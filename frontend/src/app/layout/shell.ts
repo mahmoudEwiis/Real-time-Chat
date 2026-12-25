@@ -4,6 +4,7 @@ import { ChatLiveService } from '../features/chats/services/chat-live.service';
 import { ConversationStore } from '../features/chats/stores/conversation.store';
 import { PresenceStore } from '../features/chats/stores/presence.store';
 import { ThreadStore } from '../features/chats/stores/thread.store';
+import { TypingStore } from '../features/chats/stores/typing.store';
 import { loginUrl } from '../core/auth/auth.guards';
 import { AuthStore } from '../core/auth/auth.store';
 import { I18nService } from '../core/i18n/i18n.service';
@@ -54,7 +55,7 @@ import { TranslationKey } from '../core/i18n/translations/en';
       </div>
     </div>
   `,
-  providers: [PresenceStore, ConversationStore, ThreadStore, ChatLiveService],
+  providers: [PresenceStore, TypingStore, ConversationStore, ThreadStore, ChatLiveService],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Shell {

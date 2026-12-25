@@ -13,6 +13,8 @@ export class FakeHub implements LiveHub {
     return Promise.resolve();
   });
 
+  readonly invoke = vi.fn<LiveHub['invoke']>(() => Promise.resolve());
+
   on(event: string, handler: (...args: never[]) => unknown): void {
     this.handlers.set(event, handler as (...args: unknown[]) => void);
   }

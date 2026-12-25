@@ -28,6 +28,11 @@ export interface PresenceChange {
   readonly presence: Presence;
 }
 
+export interface Typing {
+  readonly conversationId: string;
+  readonly userId: string;
+}
+
 export interface Conversation {
   readonly id: string;
   readonly partner: UserProfile;

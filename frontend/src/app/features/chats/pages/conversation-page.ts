@@ -13,6 +13,7 @@ import { Conversation } from '../models/chat.models';
 import { ChatLiveService } from '../services/chat-live.service';
 import { PresenceStore } from '../stores/presence.store';
 import { ThreadStore } from '../stores/thread.store';
+import { TypingStore } from '../stores/typing.store';
 
 @Component({
   selector: 'app-conversation-page',
@@ -36,7 +37,11 @@ import { ThreadStore } from '../stores/thread.store';
             <h2 class="truncate font-semibold">
               <bdi>{{ partner.displayName }}</bdi>
             </h2>
-            <app-presence-text class="block truncate" [userId]="partner.id" />
+            @if (typing.isTyping(id(), partner.id)) {
+              <p class="truncate text-sm text-brand">{{ t('chats.typing') }}</p>
+            } @else {
+              <app-presence-text class="block truncate" [userId]="partner.id" />
+            }
           </div>
         }
       </header>
@@ -73,6 +78,7 @@ export class ConversationPage {
   private readonly chat = inject(ChatService);
   private readonly presence = inject(PresenceStore);
   private readonly threads = inject(ThreadStore);
+  protected readonly typing = inject(TypingStore);
   protected readonly thread = computed(() => this.threads.get(this.id()));
   protected readonly t = inject(I18nService).t;
   protected readonly conversation = rxResource({

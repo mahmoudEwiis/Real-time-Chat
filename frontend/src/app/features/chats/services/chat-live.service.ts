@@ -1,15 +1,21 @@
 import { DOCUMENT, DestroyRef, Injectable, effect, inject, untracked } from '@angular/core';
-import { CREATE_HUB } from '../../../core/realtime/hub-connection';
+import { CREATE_HUB, LiveHub } from '../../../core/realtime/hub-connection';
 import { LiveConnection } from '../../../core/realtime/live-connection';
-import { Message, PresenceChange } from '../models/chat.models';
+import { Message, PresenceChange, Typing } from '../models/chat.models';
 import { ConversationStore } from '../stores/conversation.store';
 import { PresenceStore } from '../stores/presence.store';
 import { ThreadStore } from '../stores/thread.store';
+import { TypingStore } from '../stores/typing.store';
 
-/** Receives what happens in the user's conversations. Runs for as long as the shell is open. */
+/** How often to repeat that the user is still typing. */
+const TYPING_INTERVAL = 3_000;
+
+/** Exchanges what happens in the user's conversations. Runs for as long as the shell is open. */
 @Injectable()
 export class ChatLiveService {
+  private readonly hub: LiveHub;
   private readonly connection: LiveConnection;
+  private lastTyping: { conversationId: string; at: number } | null = null;
 
   readonly interrupted;
   private readonly connections;
@@ -18,13 +24,19 @@ export class ChatLiveService {
     const threads = inject(ThreadStore);
     const conversations = inject(ConversationStore);
     const presence = inject(PresenceStore);
+    const typing = inject(TypingStore);
     const window = inject(DOCUMENT).defaultView;
-    const hub = inject(CREATE_HUB)();
+    const hub = (this.hub = inject(CREATE_HUB)());
 
-    hub.on('MessageSent', (message: Message) => threads.receive(message));
+    hub.on('MessageSent', (message: Message) => {
+      typing.stop(message.conversationId, message.senderId);
+      threads.receive(message);
+    });
     hub.on('PresenceChanged', (change: PresenceChange) =>
       presence.change(change.userId, change.presence),
     );
+
+    hub.on('Typing', ({ conversationId, userId }: Typing) => typing.start(conversationId, userId));
 
     this.connection = new LiveConnection(hub);
     this.interrupted = this.connection.interrupted;
@@ -46,6 +58,25 @@ export class ChatLiveService {
     });
 
     void this.connection.run();
+  }
+
+  /** Call this for every change of the text. The others are only told every few seconds. */
+  typing(conversationId: string): void {
+    const now = Date.now();
+    const last = this.lastTyping;
+    if (last?.conversationId === conversationId && now - last.at < TYPING_INTERVAL) {
+      return;
+    }
+
+    this.lastTyping = { conversationId, at: now };
+    this.hub.invoke('Typing', conversationId).catch(() => {
+      // There is no connection. This is not worth repeating later.
+    });
+  }
+
+  /** Call this when the message was sent, so the next one is announced at once. */
+  stoppedTyping(): void {
+    this.lastTyping = null;
   }
 
   /**

@@ -19,6 +19,7 @@ export const ar: Translations = {
   'chats.new': 'محادثة جديدة',
   'chats.retry': 'إعادة المحاولة',
   'chats.title': 'المحادثات',
+  'chats.typing': 'يكتب الآن…',
   'chats.you': 'أنت:',
   'composer.label': 'الرسالة',
   'composer.send': 'إرسال',

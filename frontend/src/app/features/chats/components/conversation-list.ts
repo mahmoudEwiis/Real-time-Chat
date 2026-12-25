@@ -8,6 +8,7 @@ import { shortTime } from '../../../shared/utils/time';
 import { ChatLiveService } from '../services/chat-live.service';
 import { ConversationStore } from '../stores/conversation.store';
 import { PresenceStore } from '../stores/presence.store';
+import { TypingStore } from '../stores/typing.store';
 
 @Component({
   selector: 'app-conversation-list',
@@ -49,7 +50,9 @@ import { PresenceStore } from '../stores/presence.store';
                     row.shortTime
                   }}</time>
                 </span>
-                @if (row.lastMessage; as message) {
+                @if (row.isTyping) {
+                  <span class="block truncate text-sm text-brand">{{ t('chats.typing') }}</span>
+                } @else if (row.lastMessage; as message) {
                   <span class="flex gap-1 text-sm text-ink-muted">
                     @if (row.isOwn) {
                       <span class="shrink-0">{{ t('chats.you') }}</span>
@@ -95,6 +98,7 @@ export class ConversationList {
   private readonly i18n = inject(I18nService);
   private readonly user = inject(AuthStore).user;
   private readonly presence = inject(PresenceStore);
+  private readonly typing = inject(TypingStore);
   private readonly live = inject(ChatLiveService);
   protected readonly store = inject(ConversationStore);
   protected readonly t = this.i18n.t;
@@ -103,6 +107,7 @@ export class ConversationList {
     this.store.conversations()?.map((conversation) => ({
       ...conversation,
       isOwn: conversation.lastMessage?.senderId === this.user()?.id,
+      isTyping: this.typing.isTyping(conversation.id, conversation.partner.id),
       isOnline:
         !this.live.interrupted() && this.presence.of(conversation.partner.id)?.isOnline === true,
       time: conversation.lastActivityAt,

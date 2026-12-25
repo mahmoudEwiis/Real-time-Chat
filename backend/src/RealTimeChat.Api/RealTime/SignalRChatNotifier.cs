@@ -12,6 +12,9 @@ internal sealed class SignalRChatNotifier(IHubContext<ChatHub, IChatClient> hub)
     public Task PresenceChangedAsync(IReadOnlyCollection<Guid> userIds, PresenceChangedEvent change) =>
         To(userIds).PresenceChanged(change);
 
+    public Task TypingAsync(IReadOnlyCollection<Guid> userIds, TypingEvent typing) =>
+        To(userIds).Typing(typing);
+
     private IChatClient To(IReadOnlyCollection<Guid> userIds) =>
         hub.Clients.Users([.. userIds.Select(id => id.ToString())]);
 }

@@ -12,7 +12,9 @@ import { firstValueFrom } from 'rxjs';
 import { AuthStore } from '../auth/auth.store';
 
 /** The parts of a connection that the application uses. */
-export type LiveHub = Pick<HubConnection, 'on' | 'onclose' | 'start' | 'stop'>;
+export interface LiveHub extends Pick<HubConnection, 'on' | 'onclose' | 'start' | 'stop'> {
+  invoke(method: string, ...args: unknown[]): Promise<unknown>;
+}
 
 export const CREATE_HUB = new InjectionToken<() => LiveHub>('CREATE_HUB', {
   providedIn: 'root',

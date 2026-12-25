@@ -4,7 +4,7 @@ namespace RealTimeChat.Application.Conversations;
 
 /// <summary>
 /// Tells connected devices what happened. Devices that are offline miss it, so everything
-/// that is sent here can also be read from the API.
+/// that matters later can also be read from the API.
 /// </summary>
 public interface IChatNotifier
 {
@@ -12,4 +12,6 @@ public interface IChatNotifier
     Task MessageSentAsync(IReadOnlyCollection<Guid> memberIds, MessageResponse message);
 
     Task PresenceChangedAsync(IReadOnlyCollection<Guid> userIds, PresenceChangedEvent change);
+
+    Task TypingAsync(IReadOnlyCollection<Guid> userIds, TypingEvent typing);
 }

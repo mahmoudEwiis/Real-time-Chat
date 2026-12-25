@@ -15,6 +15,7 @@ internal sealed class LiveConnection : IAsyncDisposable
     private readonly HubConnection _connection;
     private readonly Channel<MessageResponse> _messages = Channel.CreateUnbounded<MessageResponse>();
     private readonly Channel<PresenceChangedEvent> _presence = Channel.CreateUnbounded<PresenceChangedEvent>();
+    private readonly Channel<TypingEvent> _typing = Channel.CreateUnbounded<TypingEvent>();
     private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private LiveConnection(HubConnection connection)
@@ -22,6 +23,7 @@ internal sealed class LiveConnection : IAsyncDisposable
         _connection = connection;
         connection.On<MessageResponse>("MessageSent", message => _messages.Writer.TryWrite(message));
         connection.On<PresenceChangedEvent>("PresenceChanged", change => _presence.Writer.TryWrite(change));
+        connection.On<TypingEvent>("Typing", typing => _typing.Writer.TryWrite(typing));
         connection.Closed += _ =>
         {
             _closed.TrySetResult();
@@ -53,6 +55,21 @@ internal sealed class LiveConnection : IAsyncDisposable
 
     public Task<PresenceChangedEvent> NextPresenceAsync() =>
         _presence.Reader.ReadAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(Timeout);
+
+    /// <summary>Everything received so far. Events are delivered in order.</summary>
+    public IReadOnlyList<TypingEvent> ReadTyping()
+    {
+        List<TypingEvent> events = [];
+        while (_typing.Reader.TryRead(out var typing))
+        {
+            events.Add(typing);
+        }
+
+        return events;
+    }
+
+    public Task SendTypingAsync(Guid conversationId) =>
+        _connection.InvokeAsync("Typing", conversationId, TestContext.Current.CancellationToken);
 
     public Task WaitUntilClosedAsync() => _closed.Task.WaitAsync(Timeout);
 

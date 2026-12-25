@@ -459,6 +459,33 @@ describe('Messages', () => {
     expect(page.querySelector('app-conversation-list [aria-label=Online]')).toBeNull();
   });
 
+  it('shows that the partner is typing until the message arrives', async () => {
+    const shown = () => page.textContent?.split(en['chats.typing']).length;
+    await open([message(1, 'omar')]);
+
+    hub.send('Typing', { conversationId: 'with-omar', userId: 'id-omar' });
+    // Once in the header and once in the list.
+    await vi.waitFor(() => expect(shown()).toBe(3));
+
+    hub.send('MessageSent', message(2, 'omar'));
+    await vi.waitFor(() => expect(shown()).toBe(1));
+  });
+
+  it('announces typing, but not with every key', async () => {
+    await open([message(1, 'omar')]);
+
+    type('   ');
+    expect(hub.invoke).not.toHaveBeenCalled();
+    type('H');
+    type('He');
+    expect(hub.invoke.mock.calls).toEqual([['Typing', 'with-omar']]);
+
+    press();
+    type('N');
+    expect(hub.invoke).toHaveBeenCalledTimes(2);
+    server.match((request) => request.method === 'PUT');
+  });
+
   it('only sends when Enter is meant to send', async () => {
     await open([]);
 
