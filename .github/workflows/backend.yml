@@ -1,0 +1,66 @@
+name: Backend
+
+on:
+  push:
+    branches: [main]
+    paths: [backend/**, .editorconfig, .github/workflows/backend.yml]
+  pull_request:
+    paths: [backend/**, .editorconfig, .github/workflows/backend.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: backend/global.json
+      - run: dotnet restore
+      - run: dotnet format --verify-no-changes --no-restore
+      - run: dotnet build --no-restore --configuration Release
+      - run: dotnet test --no-build --configuration Release
+
+  migrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ConnectionStrings__Database: Host=localhost;Database=realtimechat;Username=postgres;Password=ci-only
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: realtimechat
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: backend/global.json
+      - run: dotnet tool restore
+      - run: dotnet build src/RealTimeChat.Api
+      - name: Check that the model matches the migrations
+        run: >-
+          dotnet ef migrations has-pending-model-changes --no-build
+          --project src/RealTimeChat.Infrastructure --startup-project src/RealTimeChat.Api
+      - name: Apply the migrations to an empty database
+        run: >-
+          dotnet ef database update --no-build
+          --project src/RealTimeChat.Infrastructure --startup-project src/RealTimeChat.Api
