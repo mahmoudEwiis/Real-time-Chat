@@ -23,6 +23,13 @@ export class ThreadStore {
       this.get(message.conversationId).restore(message);
     }
 
+    // Somebody who is added again may not see what was here before.
+    this.conversations.removals.subscribe((id) => {
+      this.threads.get(id)?.close();
+      this.threads.delete(id);
+      this.saveUnsent();
+    });
+
     // The shell closes when the user signs out. Then nothing they wrote may stay behind.
     inject(DestroyRef).onDestroy(() => {
       this.threads.forEach((thread) => thread.close());

@@ -49,6 +49,11 @@ export interface PresenceChange {
   readonly presence: Presence;
 }
 
+/** Something changed that the server has to be asked for. */
+export interface ConversationEvent {
+  readonly conversationId: string;
+}
+
 export interface Typing {
   readonly conversationId: string;
   readonly userId: string;
@@ -74,6 +79,15 @@ export interface Group {
   /** What the user may do. */
   readonly role: MemberRole;
 }
+
+export interface GroupMember {
+  readonly user: UserProfile;
+  readonly role: MemberRole;
+  readonly joinedAt: string;
+}
+
+/** The same limit as in the API. */
+export const GROUP_MAX_MEMBERS = 100;
 
 /** Either a group, or a direct conversation with a partner. */
 export interface Conversation {

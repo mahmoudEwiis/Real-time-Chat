@@ -61,16 +61,31 @@ import { TypingStore } from '../stores/typing.store';
               </p>
             } @else if (current.group; as group) {
               <p class="truncate text-sm text-ink-muted">
-                {{ t('groups.members', { count: group.memberCount }) }}
+                @if (!removed()) {
+                  {{ t('groups.members', { count: group.memberCount }) }}
+                }
               </p>
             } @else if (current.partner; as partner) {
               <app-presence-text class="block truncate" [userId]="partner.id" />
             }
           </div>
+          @if (current.group && !removed()) {
+            <a
+              class="button-icon ms-auto -me-2"
+              [routerLink]="['/chats', id(), 'details']"
+              [appTooltip]="t('group.details')"
+              [attr.aria-label]="t('group.details')"
+              ><app-icon name="info"
+            /></a>
+          }
         }
       </header>
 
-      @if (conversation.hasValue()) {
+      @if (removed()) {
+        <p role="status" class="p-6 text-center text-ink-muted">
+          {{ t('group.no_longer_member') }}
+        </p>
+      } @else if (conversation.hasValue()) {
         <app-message-list
           class="min-h-0 flex-1"
           [thread]="thread()"
@@ -106,7 +121,12 @@ export class ConversationPage {
   private readonly threads = inject(ThreadStore);
   private readonly list = viewChild(MessageList);
   protected readonly typing = inject(TypingStore);
-  protected readonly thread = computed(() => this.threads.get(this.id()));
+  protected readonly removed = computed(() => this.conversations.isRemoved(this.id()));
+  protected readonly thread = computed(() => {
+    // Somebody who is added again starts with a new thread.
+    this.removed();
+    return this.threads.get(this.id());
+  });
   protected readonly t = inject(I18nService).t;
   protected readonly conversation = rxResource({
     params: () => this.id(),
@@ -119,7 +139,7 @@ export class ConversationPage {
       return null;
     }
     const loaded = this.conversation.value();
-    return this.conversations.conversations()?.find((item) => item.id === loaded.id) ?? loaded;
+    return this.conversations.find(loaded.id) ?? loaded;
   });
   protected readonly title = computed(() => {
     const current = this.current();

@@ -1,8 +1,15 @@
 import { DOCUMENT, DestroyRef, Injectable, effect, inject, untracked } from '@angular/core';
+import { Subject } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { CREATE_HUB, LiveHub } from '../../../core/realtime/hub-connection';
 import { LiveConnection } from '../../../core/realtime/live-connection';
-import { Message, PresenceChange, ReceiptChange, Typing } from '../models/chat.models';
+import {
+  ConversationEvent,
+  Message,
+  PresenceChange,
+  ReceiptChange,
+  Typing,
+} from '../models/chat.models';
 import { ConversationStore } from '../stores/conversation.store';
 import { PartnerReceiptStore } from '../stores/partner-receipt.store';
 import { PresenceStore } from '../stores/presence.store';
@@ -19,6 +26,8 @@ export class ChatLiveService {
   private readonly connection: LiveConnection;
   private lastTyping: { conversationId: string; at: number } | null = null;
 
+  /** The ids of groups whose name or members have just changed. */
+  readonly groupChanges = new Subject<string>();
   readonly interrupted;
   private readonly connections;
 
@@ -38,7 +47,13 @@ export class ChatLiveService {
     });
     // Both need the current state from the server. The list asks for it once, even when they coincide.
     hub.on('ConversationAdded', () => void conversations.refresh());
-    hub.on('ConversationChanged', () => void conversations.refresh());
+    hub.on('ConversationChanged', ({ conversationId }: ConversationEvent) => {
+      void conversations.refresh();
+      this.groupChanges.next(conversationId);
+    });
+    hub.on('ConversationRemoved', ({ conversationId }: ConversationEvent) =>
+      conversations.remove(conversationId),
+    );
     hub.on('ReceiptChanged', (change: ReceiptChange) => {
       if (change.userId === userId) {
         conversations.applyReceipt(change.conversationId, change.receipt);

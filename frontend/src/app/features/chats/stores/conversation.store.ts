@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { Subject, firstValueFrom } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { ChatService } from '../services/chat.service';
 import { Conversation, CursorPage, Message, Receipt } from '../models/chat.models';
@@ -20,7 +20,12 @@ export class ConversationStore {
   private readonly nextCursor = signal<string | null>(null);
   private readonly pending = signal(false);
   private readonly failure = signal<unknown>(null);
+  /** Conversations that the user cannot read any more. */
+  private readonly removed = signal<ReadonlySet<string>>(new Set());
   private outdated = false;
+
+  /** The ids of conversations when the user loses them, however that is noticed. */
+  readonly removals = new Subject<string>();
 
   /** Null until the list has been loaded for the first time. */
   readonly conversations = this.items.asReadonly();
@@ -28,6 +33,21 @@ export class ConversationStore {
   readonly error = this.failure.asReadonly();
   readonly hasMore = computed(() => this.nextCursor() !== null);
   readonly hasUnread = computed(() => this.items()?.some((item) => item.unreadCount > 0) ?? false);
+
+  find(id: string): Conversation | undefined {
+    return this.items()?.find((item) => item.id === id);
+  }
+
+  /** Whether the user was a member of a group, and is not any more. */
+  isRemoved(id: string): boolean {
+    return this.removed().has(id);
+  }
+
+  remove(id: string): void {
+    this.removed.update((removed) => new Set(removed).add(id));
+    this.items.update((items) => items?.filter((item) => item.id !== id) ?? null);
+    this.removals.next(id);
+  }
 
   /** Loads the newest conversations. The current ones stay visible. */
   refresh(): Promise<void> {
@@ -41,13 +61,14 @@ export class ConversationStore {
     }
   }
 
-  /** Shows a conversation that the user has just started. */
+  /** Shows a conversation that the user has just started or changed. */
   add(conversation: Conversation): void {
     const current = this.items();
-    if (current === null) {
+    if (current === null || this.pending()) {
       // An answer that is on its way may not contain it yet.
       void this.refresh();
-    } else {
+    }
+    if (current !== null) {
       this.items.set(merge(current, keepNewer([conversation], current)));
     }
   }
@@ -111,11 +132,24 @@ export class ConversationStore {
     this.failure.set(null);
     try {
       const requestedAt = this.presence.beforeRequest();
+      const known = this.items() ?? [];
+      const removed = this.removed();
       const page = await firstValueFrom(this.chat.listConversations(cursor));
       this.presence.learn(page.items, requestedAt);
       this.partnerReceipts.learn(page.items);
+      if (cursor === undefined) {
+        // The user can have lost some of them while there was no connection.
+        known.filter((item) => isMissing(item, page)).forEach((item) => this.remove(item.id));
+      }
+
+      // Whatever was removed before the request, and is there, was added again.
+      const readable = page.items.filter(({ id }) => removed.has(id) || !this.isRemoved(id));
+      this.removed.update(
+        (ids) => new Set([...ids].filter((id) => !readable.some((item) => item.id === id))),
+      );
+
       const current = this.items() ?? [];
-      const updated = keepNewer(page.items, current);
+      const updated = keepNewer(readable, current);
       if (cursor !== undefined) {
         this.items.set(merge(current, updated));
         this.nextCursor.set(page.nextCursor);
@@ -147,6 +181,21 @@ function reaches(page: CursorPage<Conversation>, current: readonly Conversation[
     oldest !== undefined &&
     newestKnown !== undefined &&
     Date.parse(oldest.lastActivityAt) <= Date.parse(newestKnown.lastActivityAt)
+  );
+}
+
+/**
+ * Whether a first page would contain this group if the user were still a member. Direct
+ * conversations never end.
+ */
+function isMissing(conversation: Conversation, page: CursorPage<Conversation>): boolean {
+  const oldest = page.items.at(-1);
+  return (
+    conversation.group !== null &&
+    !page.items.some((item) => item.id === conversation.id) &&
+    (page.nextCursor === null ||
+      (oldest !== undefined &&
+        Date.parse(conversation.lastActivityAt) > Date.parse(oldest.lastActivityAt)))
   );
 }
 

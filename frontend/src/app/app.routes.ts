@@ -49,6 +49,18 @@ export const routes: Routes = [
               import('./features/chats/pages/new-group').then((module) => module.NewGroup),
           },
           {
+            path: ':id/details',
+            title: 'group.details' satisfies TranslationKey,
+            loadComponent: () =>
+              import('./features/chats/pages/group-details').then((module) => module.GroupDetails),
+          },
+          {
+            path: ':id/add-members',
+            title: 'group.add' satisfies TranslationKey,
+            loadComponent: () =>
+              import('./features/chats/pages/add-members').then((module) => module.AddMembers),
+          },
+          {
             path: ':id',
             loadComponent: () =>
               import('./features/chats/pages/conversation-page').then(

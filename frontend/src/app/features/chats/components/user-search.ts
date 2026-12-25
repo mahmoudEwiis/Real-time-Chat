@@ -75,7 +75,8 @@ const TYPING_PAUSE = 300;
                 <input
                   type="checkbox"
                   class="size-5 shrink-0"
-                  [checked]="selected.has(user.id)"
+                  [checked]="selected.has(user.id) || existing().has(user.id)"
+                  [disabled]="existing().has(user.id)"
                   (change)="choose.emit(user)"
                 />
                 <ng-container [ngTemplateOutlet]="person" [ngTemplateOutletContext]="{ user }" />
@@ -101,6 +102,9 @@ const TYPING_PAUSE = 300;
         <bdi dir="ltr" class="max-w-full truncate text-sm text-ink-muted"
           >&#64;{{ user.userName }}</bdi
         >
+        @if (existing().has(user.id)) {
+          <span class="text-sm text-ink-muted">{{ t('group.already_member') }}</span>
+        }
       </span>
     </ng-template>
   `,
@@ -110,6 +114,8 @@ const TYPING_PAUSE = 300;
 export class UserSearch {
   /** The ids of the selected people. Without it, choosing somebody is an action and not a selection. */
   readonly selected = input<ReadonlySet<string> | null>(null);
+  /** The ids of people who cannot be selected, because they are members already. */
+  readonly existing = input<ReadonlySet<string>>(new Set());
   /** What is wrong with the selection. */
   readonly error = input<string | null>(null);
   /** Somebody was clicked, which can also mean that they are not selected any more. */
