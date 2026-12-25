@@ -20,6 +20,9 @@
   --color-brand-hover: light-dark(#115e59, #5eead4);
   --color-on-brand: light-dark(#ffffff, #042f2e);
 
+  /* The user's own messages. */
+  --color-bubble: light-dark(#d3f0ec, #0f423e);
+
   --color-danger: light-dark(#b42318, #fda29b);
   --color-success: light-dark(#087443, #6ce9a6);
 }

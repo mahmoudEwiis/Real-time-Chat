@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, untracked } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ConversationStore } from '../chats/conversation.store';
+import { ThreadStore } from '../chats/thread.store';
 import { loginUrl } from '../core/auth/auth.guards';
 import { AuthStore } from '../core/auth/auth.store';
 import { I18nService } from '../core/i18n/i18n.service';
@@ -44,7 +45,7 @@ import { TranslationKey } from '../core/i18n/translations/en';
       </main>
     </div>
   `,
-  providers: [ConversationStore],
+  providers: [ConversationStore, ThreadStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Shell {

@@ -4,7 +4,7 @@ import { ErrorMessage } from '../core/api/error-message';
 import { AuthStore } from '../core/auth/auth.store';
 import { I18nService } from '../core/i18n/i18n.service';
 import { Avatar } from '../shared/avatar/avatar';
-import { shortTime } from '../shared/time/short-time';
+import { shortTime } from '../shared/time/time';
 import { ConversationStore } from './conversation.store';
 
 @Component({

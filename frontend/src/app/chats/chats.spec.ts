@@ -24,7 +24,11 @@ describe('Chats', () => {
     server = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => server.verify());
+  afterEach(() => {
+    // Messages have their own tests.
+    server.match((request) => request.url.endsWith('/messages'));
+    server.verify();
+  });
 
   const next = (url: string) =>
     vi.waitFor(() => server.expectOne((request) => request.urlWithParams === url));

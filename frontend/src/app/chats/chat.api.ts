@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Conversation, CursorPage, UserProfile } from './chat.models';
+import { Conversation, CursorPage, Message, UserProfile } from './chat.models';
 
 @Injectable({ providedIn: 'root' })
 export class ChatApi {
@@ -20,6 +20,20 @@ export class ChatApi {
   /** Starts the conversation with a user, or returns the one that exists. */
   openDirect(userId: string): Observable<Conversation> {
     return this.http.put<Conversation>(`/api/conversations/direct/${userId}`, null);
+  }
+
+  /** Reads backwards: the newest message comes first. */
+  listMessages(conversationId: string, cursor?: string): Observable<CursorPage<Message>> {
+    return this.http.get<CursorPage<Message>>(`/api/conversations/${conversationId}/messages`, {
+      params: cursor === undefined ? {} : { cursor },
+    });
+  }
+
+  /** Repeating the request with the same client id does not send the message again. */
+  sendMessage(conversationId: string, clientId: string, body: string): Observable<Message> {
+    return this.http.put<Message>(`/api/conversations/${conversationId}/messages/${clientId}`, {
+      body,
+    });
   }
 
   searchUsers(query: string): Observable<CursorPage<UserProfile>> {

@@ -1,20 +1,23 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ErrorMessage } from '../core/api/error-message';
 import { I18nService } from '../core/i18n/i18n.service';
 import { Avatar } from '../shared/avatar/avatar';
 import { ChatApi } from './chat.api';
+import { Composer } from './composer';
+import { MessageList } from './message-list';
+import { ThreadStore } from './thread.store';
 
 @Component({
   selector: 'app-conversation-page',
-  imports: [Avatar, ErrorMessage, RouterLink],
+  imports: [Avatar, Composer, ErrorMessage, MessageList, RouterLink],
   template: `
     <section
       data-pane
       data-focus
       tabindex="-1"
-      class="outline-none"
+      class="flex h-full flex-col outline-none"
       [attr.aria-label]="t('conversation.label')"
     >
       <header class="flex min-h-16 items-center gap-3 border-b border-line bg-surface px-4">
@@ -29,9 +32,28 @@ import { ChatApi } from './chat.api';
           </h2>
         }
       </header>
-      <div class="p-4">
-        <app-error-message [error]="conversation.error()" />
-      </div>
+
+      @if (conversation.hasValue()) {
+        <app-message-list
+          class="min-h-0 flex-1"
+          [thread]="thread()"
+          [partnerName]="conversation.value().partner.displayName"
+          #list
+        />
+        @if (thread().error()) {
+          <div class="flex flex-wrap items-center gap-3 px-3 pb-3">
+            <app-error-message class="flex-1" [error]="thread().error()" />
+            <button type="button" class="button-secondary" (click)="thread().retryLoad()">
+              {{ t('chats.retry') }}
+            </button>
+          </div>
+        }
+        @if (thread().messages()) {
+          <app-composer [thread]="thread()" (sent)="list.scrollToNewest()" />
+        }
+      } @else {
+        <app-error-message class="block p-4" [error]="conversation.error()" />
+      }
     </section>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,6 +63,8 @@ export class ConversationPage {
   readonly id = input.required<string>();
 
   private readonly api = inject(ChatApi);
+  private readonly threads = inject(ThreadStore);
+  protected readonly thread = computed(() => this.threads.get(this.id()));
   protected readonly t = inject(I18nService).t;
   protected readonly conversation = rxResource({
     params: () => this.id(),

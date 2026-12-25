@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ChatApi } from './chat.api';
-import { Conversation } from './chat.models';
+import { Conversation, Message } from './chat.models';
 
 /**
  * The user's conversations, the most recently active first. The shell provides it, so it
@@ -30,6 +30,22 @@ export class ConversationStore {
     const cursor = this.nextCursor();
     if (cursor !== null) {
       await this.load(cursor);
+    }
+  }
+
+  /** Shows a new message in the list, and moves its conversation to the top. */
+  applyMessage(message: Message): void {
+    const current = this.items();
+    const conversation = current?.find((item) => item.id === message.conversationId);
+    if (conversation === undefined) {
+      // The first message of a conversation makes it appear.
+      void this.refresh();
+      return;
+    }
+
+    if (message.number > (conversation.lastMessage?.number ?? 0)) {
+      const updated = { ...conversation, lastMessage: message, lastActivityAt: message.sentAt };
+      this.items.set(merge(current ?? [], [updated]));
     }
   }
 
