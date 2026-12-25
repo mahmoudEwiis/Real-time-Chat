@@ -23,6 +23,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
         base.OnModelCreating(builder);
 
         builder.HasPostgresExtension("pg_trgm");
+        builder.HasDbFunction(typeof(SearchText).GetMethod(nameof(SearchText.Normalize))!)
+            .HasName(SearchText.FunctionName);
         builder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
     }
 }

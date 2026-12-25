@@ -26,6 +26,7 @@ public class NullCharacterTests(DatabaseApiFactory factory)
 
     [Theory]
     [InlineData("/api/users?query=ab%00c", "query")]
+    [InlineData("/api/messages?query=ab%00c", "query")]
     [InlineData("/api/users?query=ab&cursor=a%00b", "cursor")]
     public async Task Null_character_in_a_query_is_rejected(string url, string field)
     {

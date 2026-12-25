@@ -14,6 +14,10 @@ internal sealed class ConversationConfiguration :
     IEntityTypeConfiguration<Attachment>
 {
     public const string DirectKeyIndex = "ix_conversations_direct_key";
+
+    /// <summary>The text of a message in the form that is searched. The database keeps it up to date.</summary>
+    public const string SearchTextProperty = "SearchText";
+
     public const string ClientIdIndex = "ix_messages_sender_id_client_id";
 
     private const int RoleMaxLength = 20;
@@ -57,6 +61,10 @@ internal sealed class ConversationConfiguration :
         builder.Property(message => message.Id).ValueGeneratedNever();
         builder.Property(message => message.Kind).HasConversion<string>().HasMaxLength(KindMaxLength);
         builder.Property(message => message.Body).HasMaxLength(Message.BodyMaxLength);
+
+        builder.Property<string>(SearchTextProperty)
+            .HasComputedColumnSql($"{SearchText.FunctionName}(body)", stored: true);
+        builder.HasIndex(SearchTextProperty).HasMethod("gin").HasOperators("gin_trgm_ops");
 
         // Also serves reading the history of a conversation page by page.
         builder.HasIndex(message => new { message.ConversationId, message.Number }).IsUnique();

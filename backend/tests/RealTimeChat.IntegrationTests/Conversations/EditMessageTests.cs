@@ -106,9 +106,15 @@ public class EditMessageTests(DatabaseApiFactory factory)
     {
         using var sara = await SignedInClient.CreateAsync(factory);
         using var omar = await SignedInClient.CreateAsync(factory);
-        var sent = await SendAsync(sara, (await OpenAsync(sara, omar)).Id, "Hello");
+        var conversation = await OpenAsync(sara, omar);
+        var sent = new List<MessageResponse>();
+        for (var number = 1; number <= 8; number++)
+        {
+            sent.Add(await SendAsync(sara, conversation.Id, $"Text {number}"));
+        }
 
-        var edited = await Task.WhenAll(Enumerable.Range(1, 8).Select(index => EditAsync(sara, sent, $"Text {index}")));
+        // Different messages, because an answer can already contain a later change of the same one.
+        var edited = await Task.WhenAll(sent.Select(message => EditAsync(sara, message, "Edited")));
 
         Assert.Equal(Enumerable.Range(1, 8).Select(number => (long)number), edited.Select(item => item.ChangeNumber).Order());
     }

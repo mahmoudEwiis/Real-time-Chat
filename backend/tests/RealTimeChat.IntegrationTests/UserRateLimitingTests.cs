@@ -13,6 +13,7 @@ public class UserRateLimitingTests(DatabaseApiFactory factory)
     [Theory]
     [InlineData("RequestsPerMinute", "GET", "/api/users/me")]
     [InlineData("SearchesPerMinute", "GET", "/api/users?query=mona")]
+    [InlineData("SearchesPerMinute", "GET", "/api/messages?query=mona")]
     [InlineData("MessagesPerMinute", "PUT", "/api/conversations/{0}/messages/{0}")]
     [InlineData("ConversationChangesPerMinute", "PUT", "/api/conversations/direct/{0}")]
     [InlineData("ConversationChangesPerMinute", "POST", "/api/groups")]
