@@ -5,4 +5,8 @@
     <Project Path="src/RealTimeChat.Domain/RealTimeChat.Domain.csproj" />
     <Project Path="src/RealTimeChat.Infrastructure/RealTimeChat.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RealTimeChat.IntegrationTests/RealTimeChat.IntegrationTests.csproj" />
+    <Project Path="tests/RealTimeChat.UnitTests/RealTimeChat.UnitTests.csproj" />
+  </Folder>
 </Solution>
