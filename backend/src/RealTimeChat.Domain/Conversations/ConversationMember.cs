@@ -17,6 +17,12 @@ public sealed class ConversationMember
 
     public MemberRole Role { get; private set; }
 
+    /// <summary>Whether they may change the group itself.</summary>
+    public bool CanManageGroup => Role is MemberRole.Admin or MemberRole.Owner;
+
+    /// <summary>Whether they may decide who is an admin.</summary>
+    public bool CanChangeRoles => Role is MemberRole.Owner;
+
     public DateTimeOffset JoinedAt { get; private set; }
 
     /// <summary>Every message up to this number has reached one of the user's devices.</summary>
@@ -24,6 +30,17 @@ public sealed class ConversationMember
 
     /// <summary>Every message up to this number has been read. Never higher than what was delivered.</summary>
     public long ReadNumber { get; private set; }
+
+    /// <summary>A group always has one owner, so that role can neither be given nor taken here.</summary>
+    public void ChangeRole(MemberRole role)
+    {
+        if (Role is MemberRole.Owner || role is MemberRole.Owner)
+        {
+            throw new InvalidOperationException("The owner of a group cannot be changed like other roles.");
+        }
+
+        Role = role;
+    }
 
     /// <summary>
     /// Moves both numbers forward, but never back and never past the newest message.

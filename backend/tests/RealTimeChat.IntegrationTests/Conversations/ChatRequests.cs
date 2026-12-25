@@ -35,6 +35,17 @@ internal static class ChatRequests
         return (await client.Http.GetFromJsonAsync<CursorPage<ConversationResponse>>(url, Token))!;
     }
 
+    public static async Task<ConversationResponse> CreateGroupAsync(
+        SignedInClient client,
+        string name,
+        params SignedInClient[] others)
+    {
+        var ids = await Task.WhenAll(others.Select(GetIdAsync));
+        using var response = await client.Http.PostAsJsonAsync("/api/groups", new CreateGroupRequest(name, ids), Token);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<ConversationResponse>(Token))!;
+    }
+
     public static Task<HttpResponseMessage> TrySendAsync(
         SignedInClient client,
         Guid conversationId,

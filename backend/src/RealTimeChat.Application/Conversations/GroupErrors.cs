@@ -6,4 +6,13 @@ public static class GroupErrors
 {
     public static readonly Error NeedsMembers =
         Error.Validation("groups.needs_members", "Choose at least one other person.");
+
+    public static readonly Error NotAllowed =
+        Error.Forbidden("groups.not_allowed", "Your role in this group does not allow this.");
+
+    public static readonly Error MemberNotFound =
+        Error.NotFound("groups.member_not_found", "This person is not a member of the group.");
+
+    public static readonly Error OwnerRole =
+        Error.Conflict("groups.owner_role", "The role of the owner cannot be changed.");
 }

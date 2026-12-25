@@ -1,5 +1,8 @@
+using System.Text.Json.Serialization;
+using RealTimeChat.Application.Common;
 using RealTimeChat.Application.Presence;
 using RealTimeChat.Application.Users;
+using RealTimeChat.Domain.Conversations;
 
 namespace RealTimeChat.Application.Conversations;
 
@@ -26,7 +29,11 @@ public sealed record ConversationResponse(
 
 /// <param name="Name">The name.</param>
 /// <param name="MemberCount">How many people are in it, including the user.</param>
-public sealed record GroupResponse(string Name, int MemberCount);
+/// <param name="Role">What the user may do: "member", "admin" or "owner".</param>
+public sealed record GroupResponse(
+    string Name,
+    int MemberCount,
+    [property: JsonConverter(typeof(CamelCaseEnumConverter<MemberRole>))] MemberRole Role);
 
 /// <param name="Id">The message.</param>
 /// <param name="ConversationId">The conversation it belongs to.</param>

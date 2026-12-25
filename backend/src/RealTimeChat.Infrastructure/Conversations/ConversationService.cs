@@ -111,7 +111,15 @@ internal sealed class ConversationService(
     private IQueryable<ConversationResponse> Project(IQueryable<Conversation> conversations, Guid userId) =>
         conversations.Select(conversation => new ConversationResponse(
             conversation.Id,
-            conversation.Name == null ? null : new GroupResponse(conversation.Name, conversation.Members.Count),
+            conversation.Name == null
+                ? null
+                : new GroupResponse(
+                    conversation.Name,
+                    conversation.Members.Count,
+                    conversation.Members
+                        .Where(member => member.UserId == userId)
+                        .Select(member => member.Role)
+                        .First()),
             dbContext.Users
                 .Where(user => conversation.Name == null
                     && user.Id != userId

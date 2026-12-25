@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using RealTimeChat.Application.Conversations;
+using RealTimeChat.Domain.Conversations;
 using RealTimeChat.IntegrationTests.Auth;
 using RealTimeChat.IntegrationTests.RealTime;
 using RealTimeChat.IntegrationTests.Support;
@@ -25,18 +26,17 @@ public class CreateGroupTests(DatabaseApiFactory factory)
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var group = (await response.Content.ReadFromJsonAsync<ConversationResponse>(Token))!;
-        Assert.Equal(new GroupResponse("Friends", 3), group.Group);
+        Assert.Equal(new GroupResponse("Friends", 3, MemberRole.Owner), group.Group);
         Assert.Null(group.Partner);
         Assert.Null(group.PartnerPresence);
         Assert.Null(group.PartnerReceipt);
         Assert.Equal(
             group, await sara.Http.GetFromJsonAsync<ConversationResponse>(response.Headers.Location, Token));
 
-        foreach (var member in new[] { sara, omar, mona })
-        {
-            // Unlike an empty direct conversation, a new group is not a secret.
-            Assert.Equal(group, Assert.Single((await ListAsync(member)).Items));
-        }
+        // Unlike an empty direct conversation, a new group is not a secret.
+        Assert.Equal(group, Assert.Single((await ListAsync(sara)).Items));
+        var forOmar = Assert.Single((await ListAsync(omar)).Items);
+        Assert.Equal(new GroupResponse("Friends", 3, MemberRole.Member), forOmar.Group);
 
         await SendAsync(omar, group.Id, "Hello");
         var forMona = Assert.Single((await ListAsync(mona)).Items);

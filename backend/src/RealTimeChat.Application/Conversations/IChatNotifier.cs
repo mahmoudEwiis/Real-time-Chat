@@ -13,6 +13,8 @@ public interface IChatNotifier
 
     Task ConversationAddedAsync(IReadOnlyCollection<Guid> userIds, ConversationAddedEvent added);
 
+    Task ConversationChangedAsync(IReadOnlyCollection<Guid> memberIds, ConversationChangedEvent change);
+
     /// <summary>Goes to every device of the members, so the user's other ones know what was read.</summary>
     Task ReceiptChangedAsync(IReadOnlyCollection<Guid> memberIds, ReceiptChangedEvent change);
 

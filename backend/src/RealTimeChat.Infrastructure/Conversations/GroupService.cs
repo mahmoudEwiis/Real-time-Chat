@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using RealTimeChat.Application.Conversations;
 using RealTimeChat.Application.Users;
 using RealTimeChat.Domain.Common;
 using RealTimeChat.Domain.Conversations;
+using RealTimeChat.Infrastructure.Identity;
 using RealTimeChat.Infrastructure.Persistence;
 
 namespace RealTimeChat.Infrastructure.Conversations;
@@ -37,5 +39,127 @@ internal sealed class GroupService(
         await notifier.ConversationAddedAsync([userId, .. otherIds], new ConversationAddedEvent(group.Id));
 
         return await conversations.GetAsync(userId, group.Id, CancellationToken.None);
+    }
+    public async Task<Result<IReadOnlyList<GroupMemberResponse>>> ListMembersAsync(
+        Guid userId,
+        Guid groupId,
+        CancellationToken cancellationToken)
+    {
+        var members = await dbContext.Conversations
+            .Where(group => group.Id == groupId
+                && group.Name != null
+                && group.Members.Any(member => member.UserId == userId))
+            .SelectMany(group => group.Members)
+            .Select(member => new GroupMemberResponse(
+                dbContext.Users.Where(user => user.Id == member.UserId).Select(UserMappings.ToProfile).First(),
+                member.Role,
+                member.JoinedAt))
+            .ToListAsync(cancellationToken);
+        if (members.Count == 0)
+        {
+            return ConversationErrors.NotFound;
+        }
+
+        return members
+            .OrderByDescending(member => member.Role)
+            .ThenBy(member => member.JoinedAt)
+            .ThenBy(member => member.User.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    public async Task<Result<ConversationResponse>> UpdateAsync(
+        Guid userId,
+        Guid groupId,
+        UpdateGroupRequest request,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var group = await LockAsync(groupId, cancellationToken);
+        if (FindMember(group, userId) is not { } user)
+        {
+            return ConversationErrors.NotFound;
+        }
+
+        if (!user.CanManageGroup)
+        {
+            return GroupErrors.NotAllowed;
+        }
+
+        group!.Rename(request.Name.Trim());
+        await SaveAsync(group, transaction, cancellationToken);
+
+        return await conversations.GetAsync(userId, groupId, CancellationToken.None);
+    }
+
+    public async Task<Result> ChangeRoleAsync(
+        Guid userId,
+        Guid groupId,
+        Guid memberId,
+        ChangeRoleRequest request,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var group = await LockAsync(groupId, cancellationToken);
+        if (FindMember(group, userId) is not { } user)
+        {
+            return ConversationErrors.NotFound;
+        }
+
+        if (!user.CanChangeRoles)
+        {
+            return GroupErrors.NotAllowed;
+        }
+
+        if (FindMember(group, memberId) is not { } member)
+        {
+            return GroupErrors.MemberNotFound;
+        }
+
+        if (member.Role is MemberRole.Owner)
+        {
+            return GroupErrors.OwnerRole;
+        }
+
+        member.ChangeRole(request.Role!.Value);
+        await SaveAsync(group!, transaction, cancellationToken);
+
+        return Result.Success();
+    }
+
+    private static ConversationMember? FindMember(Conversation? group, Guid userId) =>
+        group?.Members.SingleOrDefault(member => member.UserId == userId);
+
+    /// <summary>
+    /// Loads a group and makes other changes to it wait, so nobody acts with a role that they are
+    /// losing at this moment. Returns null for a direct conversation.
+    /// </summary>
+    private async Task<Conversation?> LockAsync(Guid groupId, CancellationToken cancellationToken)
+    {
+        var group = await dbContext.Conversations
+            .FromSql($"SELECT * FROM conversations WHERE id = {groupId} FOR UPDATE")
+            .Where(conversation => conversation.Name != null)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (group is not null)
+        {
+            // A separate query, because the first one would see the members from before it had to wait.
+            await dbContext.Entry(group).Collection(item => item.Members).LoadAsync(cancellationToken);
+        }
+
+        return group;
+    }
+
+    private async Task SaveAsync(
+        Conversation group,
+        IDbContextTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        var changed = await dbContext.SaveChangesAsync(cancellationToken) > 0;
+        await transaction.CommitAsync(cancellationToken);
+
+        if (changed)
+        {
+            await notifier.ConversationChangedAsync(
+                [.. group.Members.Select(member => member.UserId)], new ConversationChangedEvent(group.Id));
+        }
     }
 }

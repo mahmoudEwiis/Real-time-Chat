@@ -100,6 +100,17 @@ public sealed class Conversation : Entity
         return message;
     }
 
+    /// <summary>The caller checks the length of the name, and that the user may do this.</summary>
+    public void Rename(string name)
+    {
+        if (Name is null)
+        {
+            throw new InvalidOperationException("A direct conversation has no name.");
+        }
+
+        Name = name;
+    }
+
     private void Add(Guid userId, MemberRole role, DateTimeOffset now) =>
         _members.Add(new ConversationMember(Id, userId, role, now));
 }

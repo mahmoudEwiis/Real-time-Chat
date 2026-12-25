@@ -21,6 +21,27 @@ public class ConversationMemberTests
         Assert.Equal((expectedDelivered, expectedRead), (_member.DeliveredNumber, _member.ReadNumber));
     }
 
+    [Theory]
+    [InlineData(MemberRole.Member, false)]
+    [InlineData(MemberRole.Admin, true)]
+    public void Admins_manage_the_group_but_not_the_roles(MemberRole role, bool canManage)
+    {
+        _member.ChangeRole(role);
+
+        Assert.Equal((canManage, false), (_member.CanManageGroup, _member.CanChangeRoles));
+    }
+
+    [Fact]
+    public void Owner_manages_everything_and_keeps_the_role()
+    {
+        var owner = Conversation.StartGroup("Friends", Guid.NewGuid(), [Guid.NewGuid()], DateTimeOffset.UnixEpoch)
+            .Members.First();
+
+        Assert.True(owner.CanManageGroup && owner.CanChangeRoles);
+        Assert.Throws<InvalidOperationException>(() => owner.ChangeRole(MemberRole.Member));
+        Assert.Throws<InvalidOperationException>(() => _member.ChangeRole(MemberRole.Owner));
+    }
+
     [Fact]
     public void Receipt_never_moves_back()
     {
