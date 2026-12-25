@@ -154,7 +154,7 @@ internal sealed class ConversationService(
                         .Where(member => member.UserId == userId)
                         .Select(member => member.HiddenUpToNumber)
                         .First())
-                .Select(MessageMappings.ToResponse(dbContext))
+                .Select(MessageMappings.ToResponse(dbContext, userId))
                 .FirstOrDefault(),
             conversation.LastActivityAt));
 }

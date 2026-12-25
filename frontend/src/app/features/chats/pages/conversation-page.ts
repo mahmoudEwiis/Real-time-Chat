@@ -22,7 +22,7 @@ import { ChatService } from '../services/chat.service';
 import { Composer } from '../components/composer';
 import { MessageList } from '../components/message-list';
 import { PresenceText } from '../components/presence-text';
-import { Conversation, titleOf } from '../models/chat.models';
+import { Conversation, Message, titleOf } from '../models/chat.models';
 import { ChatLiveService } from '../services/chat-live.service';
 import { ReceiptService } from '../services/receipt.service';
 import { ConversationStore } from '../stores/conversation.store';
@@ -94,6 +94,7 @@ import { TypingStore } from '../stores/typing.store';
           class="min-h-0 flex-1"
           [thread]="thread()"
           [isGroup]="conversation.value().group !== null"
+          (reply)="replyTo($event)"
           #list
         />
         @if (thread().error()) {
@@ -124,6 +125,7 @@ export class ConversationPage {
   private readonly presence = inject(PresenceStore);
   private readonly threads = inject(ThreadStore);
   private readonly list = viewChild(MessageList);
+  private readonly composer = viewChild(Composer);
   protected readonly typing = inject(TypingStore);
   protected readonly removed = computed(() => this.conversations.isRemoved(this.id()));
   protected readonly thread = computed(() => {
@@ -183,6 +185,11 @@ export class ConversationPage {
         untracked(() => receipts.markRead(conversation, messages));
       }
     });
+  }
+
+  protected replyTo({ id, number, senderId, senderName, body }: Message): void {
+    this.thread().replyingTo.set({ id, number, senderId, senderName, body });
+    this.composer()?.focus();
   }
 
   private load(id: string): Observable<Conversation> {

@@ -7,7 +7,9 @@ namespace RealTimeChat.Infrastructure.Conversations;
 
 internal static class MessageMappings
 {
-    public static Expression<Func<Message, MessageResponse>> ToResponse(ApplicationDbContext dbContext) =>
+    /// <param name="dbContext">The database that the messages come from.</param>
+    /// <param name="readerId">Who will see the response. Replies must not reveal messages that are hidden from them.</param>
+    public static Expression<Func<Message, MessageResponse>> ToResponse(ApplicationDbContext dbContext, Guid readerId) =>
         message => new MessageResponse(
             message.Id,
             message.ConversationId,
@@ -23,5 +25,29 @@ internal static class MessageMappings
                 .ThenBy(user => user.Id)
                 .Select(user => new AffectedUserResponse(user.Id, user.DisplayName))
                 .ToList(),
+            dbContext.Messages
+                .Where(replied => replied.Id == message.ReplyToId)
+                .Select(replied => new
+                {
+                    replied.Id,
+                    replied.Number,
+                    replied.SenderId,
+                    SenderName = dbContext.Users
+                        .Where(user => user.Id == replied.SenderId)
+                        .Select(user => user.DisplayName)
+                        .First(),
+                    Body = replied.Body.Substring(0, RepliedMessageResponse.BodyMaxLength),
+                    IsVisible = dbContext.Set<ConversationMember>().Any(member =>
+                        member.ConversationId == replied.ConversationId
+                        && member.UserId == readerId
+                        && member.HiddenUpToNumber < replied.Number),
+                })
+                .Select(replied => new RepliedMessageResponse(
+                    replied.Id,
+                    replied.Number,
+                    replied.IsVisible ? replied.SenderId : null,
+                    replied.IsVisible ? replied.SenderName : null,
+                    replied.IsVisible ? replied.Body : null))
+                .FirstOrDefault(),
             message.SentAt);
 }

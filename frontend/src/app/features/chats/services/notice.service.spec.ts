@@ -23,6 +23,7 @@ describe('NoticeService', () => {
       senderId: actor,
       senderName: actor,
       affectedUsers: affected.map((name) => ({ id: name, displayName: name })),
+      replyTo: null,
     } as unknown as Message;
     return notices.describe(message)?.replace(/[\u2068\u2069]/g, '');
   }
@@ -54,6 +55,7 @@ describe('NoticeService', () => {
       senderId: 'x',
       senderName: 'عمر',
       affectedUsers: [],
+      replyTo: null,
     } as unknown as Message;
 
     expect(notices.describe(message)).toBe('\u2068عمر\u2069 left.');

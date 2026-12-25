@@ -62,9 +62,13 @@ export class ThreadStore {
 
   private saveUnsent(): void {
     const messages = [...this.threads].flatMap(([conversationId, thread]) =>
-      thread
-        .outgoing()
-        .map(({ clientId, body, createdAt }) => ({ conversationId, clientId, body, createdAt })),
+      thread.outgoing().map(({ clientId, body, replyTo, createdAt }) => ({
+        conversationId,
+        clientId,
+        body,
+        replyTo,
+        createdAt,
+      })),
     );
     this.outbox.save(this.userId, messages);
   }

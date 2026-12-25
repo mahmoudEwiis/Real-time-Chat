@@ -22,6 +22,17 @@ export interface AffectedUser {
   readonly displayName: string;
 }
 
+/** Enough of a message to recognize it. */
+export interface RepliedMessage {
+  readonly id: string;
+  readonly number: number;
+  /** Null, like the next ones, when the user joined later and cannot see the message. */
+  readonly senderId: string | null;
+  readonly senderName: string | null;
+  /** The beginning of the text. */
+  readonly body: string | null;
+}
+
 export interface Message {
   readonly id: string;
   readonly conversationId: string;
@@ -35,6 +46,8 @@ export interface Message {
   /** The text, or the name of a group that was created or renamed. */
   readonly body: string;
   readonly affectedUsers: readonly AffectedUser[];
+  /** The message that this one answers. */
+  readonly replyTo: RepliedMessage | null;
   readonly sentAt: string;
 }
 

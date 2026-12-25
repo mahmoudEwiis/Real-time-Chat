@@ -32,6 +32,9 @@ public sealed class Message : Entity
     /// <summary>The other people whom a change of the group was about.</summary>
     public IReadOnlyList<Guid> AffectedUserIds { get; private set; } = [];
 
+    /// <summary>The message that this one answers. It is a text in the same conversation.</summary>
+    public Guid? ReplyToId { get; private set; }
+
     public DateTimeOffset SentAt { get; private set; }
 
     internal static Message Create(
@@ -40,10 +43,15 @@ public sealed class Message : Entity
         Guid senderId,
         Guid clientId,
         string body,
+        Message? replyTo,
         DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(body);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(body.Length, BodyMaxLength, nameof(body));
+        if (replyTo is not null && (replyTo.ConversationId != conversationId || replyTo.Kind is not MessageKind.Text))
+        {
+            throw new ArgumentException("Only texts in the same conversation can be answered.", nameof(replyTo));
+        }
 
         return new Message
         {
@@ -52,6 +60,7 @@ public sealed class Message : Entity
             SenderId = senderId,
             ClientId = clientId,
             Body = body,
+            ReplyToId = replyTo?.Id,
             SentAt = now,
         };
     }

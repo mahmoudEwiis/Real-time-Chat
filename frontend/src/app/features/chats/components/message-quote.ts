@@ -1,0 +1,32 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { AuthStore } from '../../../core/auth/auth.store';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { RepliedMessage } from '../models/chat.models';
+
+/** The beginning of a message that somebody answers. */
+@Component({
+  selector: 'app-message-quote',
+  template: `
+    @if (message().body; as body) {
+      <span class="block truncate font-semibold text-brand">
+        @if (isOwn()) {
+          {{ t('replies.you') }}
+        } @else {
+          <bdi>{{ message().senderName }}</bdi>
+        }
+      </span>
+      <span dir="auto" class="line-clamp-2 wrap-anywhere">{{ body }}</span>
+    } @else {
+      <span class="italic">{{ t('replies.hidden') }}</span>
+    }
+  `,
+  host: { class: 'block border-s-3 border-brand ps-2 text-start text-sm text-ink-muted' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class MessageQuote {
+  readonly message = input.required<RepliedMessage>();
+
+  private readonly user = inject(AuthStore).user;
+  protected readonly t = inject(I18nService).t;
+  protected readonly isOwn = computed(() => this.message().senderId === this.user()?.id);
+}

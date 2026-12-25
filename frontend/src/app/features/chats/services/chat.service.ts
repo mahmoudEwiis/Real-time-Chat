@@ -38,10 +38,15 @@ export class ChatService {
   }
 
   /** Repeating the request with the same client id does not send the message again. */
-  sendMessage(conversationId: string, clientId: string, body: string): Observable<Message> {
+  sendMessage(
+    conversationId: string,
+    clientId: string,
+    body: string,
+    replyToId: string | null,
+  ): Observable<Message> {
     return this.http.put<Message>(
       ['conversations', conversationId, 'messages', clientId],
-      { body },
+      { body, replyToId },
       // Later messages wait for this one, so do not wait forever on a dead connection.
       { timeout: SEND_TIMEOUT },
     );

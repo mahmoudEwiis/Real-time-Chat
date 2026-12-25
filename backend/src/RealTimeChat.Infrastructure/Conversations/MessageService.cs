@@ -31,8 +31,8 @@ internal sealed class MessageService(
             .SingleOrDefaultAsync(cancellationToken);
 
         // A separate query, because the first one would not notice that the sender was removed while it waited.
-        if (conversation is null || !await dbContext.Set<ConversationMember>().AnyAsync(
-            member => member.ConversationId == conversationId && member.UserId == senderId, cancellationToken))
+        if (conversation is null
+            || await FindHiddenUpToAsync(senderId, conversationId, cancellationToken) is not { } hiddenUpTo)
         {
             return ConversationErrors.NotFound;
         }
@@ -40,16 +40,32 @@ internal sealed class MessageService(
         var body = request.Body.Trim();
         var existing = await dbContext.Messages
             .Where(message => message.SenderId == senderId && message.ClientId == clientId)
-            .Select(MessageMappings.ToResponse(dbContext))
+            .Select(MessageMappings.ToResponse(dbContext, senderId))
             .SingleOrDefaultAsync(cancellationToken);
         if (existing is not null)
         {
             return existing.ConversationId == conversationId && existing.Body == body
+                && existing.ReplyTo?.Id == request.ReplyToId
                 ? existing
                 : MessageErrors.ClientIdReused;
         }
 
-        var sent = conversation.Post(senderId, clientId, body, timeProvider.GetUtcNow());
+        Message? replyTo = null;
+        if (request.ReplyToId is { } replyToId)
+        {
+            replyTo = await dbContext.Messages.SingleOrDefaultAsync(
+                message => message.Id == replyToId
+                    && message.ConversationId == conversationId
+                    && message.Kind == MessageKind.Text
+                    && message.Number > hiddenUpTo,
+                cancellationToken);
+            if (replyTo is null)
+            {
+                return MessageErrors.ReplyNotFound;
+            }
+        }
+
+        var sent = conversation.Post(senderId, clientId, body, timeProvider.GetUtcNow(), replyTo);
         dbContext.Messages.Add(sent);
         try
         {
@@ -70,14 +86,18 @@ internal sealed class MessageService(
         // The message is sent now, so tell the others even when the sender disconnects at this moment.
         var response = await dbContext.Messages
             .Where(message => message.Id == sent.Id)
-            .Select(MessageMappings.ToResponse(dbContext))
+            .Select(MessageMappings.ToResponse(dbContext, senderId))
             .SingleAsync(CancellationToken.None);
-        var memberIds = await dbContext.Conversations
-            .Where(item => item.Id == conversationId)
-            .SelectMany(item => item.Members)
-            .Select(member => member.UserId)
+        var members = await dbContext.Set<ConversationMember>()
+            .Where(member => member.ConversationId == conversationId)
+            .Select(member => new { member.UserId, member.HiddenUpToNumber })
             .ToListAsync(CancellationToken.None);
-        await notifier.MessageSentAsync(memberIds, response);
+        foreach (var group in members.GroupBy(member => member.HiddenUpToNumber < (replyTo?.Number ?? long.MaxValue)))
+        {
+            // People who joined later must not see an older message through a reply to it.
+            var visible = group.Key ? response : response with { ReplyTo = response.ReplyTo?.WithoutContent() };
+            await notifier.MessageSentAsync([.. group.Select(member => member.UserId)], visible);
+        }
 
         return response;
     }
@@ -101,7 +121,7 @@ internal sealed class MessageService(
         }
 
         return await ToPageAsync(
-            messages.OrderByDescending(message => message.Number), request.Limit, cancellationToken);
+            userId, messages.OrderByDescending(message => message.Number), request.Limit, cancellationToken);
     }
 
     public async Task<Result<CursorPage<MessageResponse>>> ListMissedAsync(
@@ -116,6 +136,7 @@ internal sealed class MessageService(
         }
 
         return await ToPageAsync(
+            userId,
             dbContext.Messages
                 .Where(message => message.ConversationId == conversationId
                     && message.Number > hiddenUpTo
@@ -126,6 +147,7 @@ internal sealed class MessageService(
     }
 
     private async Task<CursorPage<MessageResponse>> ToPageAsync(
+        Guid readerId,
         IQueryable<Message> messages,
         int limit,
         CancellationToken cancellationToken)
@@ -133,7 +155,7 @@ internal sealed class MessageService(
         // One extra row tells whether there is another page.
         var items = await messages
             .Take(limit + 1)
-            .Select(MessageMappings.ToResponse(dbContext))
+            .Select(MessageMappings.ToResponse(dbContext, readerId))
             .ToListAsync(cancellationToken);
 
         if (items.Count <= limit)

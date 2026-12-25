@@ -91,9 +91,9 @@ public sealed class Conversation : Entity
     /// Creates the next message. The caller checks that the sender is a member, and makes sure that
     /// simultaneous messages are saved one after the other, because each one needs its own number.
     /// </summary>
-    public Message Post(Guid senderId, Guid clientId, string body, DateTimeOffset now)
+    public Message Post(Guid senderId, Guid clientId, string body, DateTimeOffset now, Message? replyTo = null)
     {
-        var message = Message.Create(Id, LastMessageNumber + 1, senderId, clientId, body, now);
+        var message = Message.Create(Id, LastMessageNumber + 1, senderId, clientId, body, replyTo, now);
         LastMessageNumber = message.Number;
         LastActivityAt = now;
 

@@ -56,6 +56,7 @@ describe('Groups', () => {
       clientId: `client-${number}`,
       body: `Message ${number}`,
       affectedUsers: [],
+      replyTo: null,
       sentAt: '2020-01-01T10:00:00Z',
       ...values,
     };
@@ -273,6 +274,7 @@ describe('Groups', () => {
       kind: 'membersAdded',
       body: '',
       affectedUsers: [{ id: 'id-sara', displayName: 'sara' }],
+      replyTo: null,
     });
     (await next('/api/conversations')).flush({ items: [group(added)], nextCursor: null });
     await vi.waitFor(() => expect(text('app-conversation-list li')).toContain('omar added you.'));

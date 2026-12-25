@@ -319,7 +319,7 @@ internal sealed class GroupService(
         // It is saved now, so tell the others even when the user disconnects at this moment.
         var response = await dbContext.Messages
             .Where(item => item.Id == message.Id)
-            .Select(MessageMappings.ToResponse(dbContext))
+            .Select(MessageMappings.ToResponse(dbContext, userId))
             .SingleAsync(CancellationToken.None);
         var memberIds = group.Members.Select(member => member.UserId).ToList();
         if (kind is MessageKind.MembersAdded)

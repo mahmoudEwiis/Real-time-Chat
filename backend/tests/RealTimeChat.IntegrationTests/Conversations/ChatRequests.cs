@@ -60,19 +60,21 @@ internal static class ChatRequests
         SignedInClient client,
         Guid conversationId,
         string body,
-        Guid? clientId = null) =>
+        Guid? clientId = null,
+        Guid? replyToId = null) =>
         client.Http.PutAsJsonAsync(
             $"/api/conversations/{conversationId}/messages/{clientId ?? Guid.NewGuid()}",
-            new SendMessageRequest(body),
+            new SendMessageRequest(body, replyToId),
             Token);
 
     public static async Task<MessageResponse> SendAsync(
         SignedInClient client,
         Guid conversationId,
         string body,
-        Guid? clientId = null)
+        Guid? clientId = null,
+        Guid? replyToId = null)
     {
-        using var response = await TrySendAsync(client, conversationId, body, clientId);
+        using var response = await TrySendAsync(client, conversationId, body, clientId, replyToId);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<MessageResponse>(Token))!;
     }

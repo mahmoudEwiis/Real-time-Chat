@@ -44,6 +44,8 @@ export const en = {
   'errors.groups.owner_role': 'The role of the owner cannot be changed.',
   'errors.messages.client_id_reused':
     'This message could not be sent. Remove it and write it again.',
+  'errors.messages.reply_not_found':
+    'The message you are replying to is not available. Remove this reply and write it again.',
   'errors.network': 'Could not reach the server. Check your connection and try again.',
   'errors.not_found': 'This is no longer available.',
   'errors.rate_limited': 'Too many requests. Wait a moment and try again.',
@@ -155,6 +157,12 @@ export const en = {
   'register.submit': 'Create account',
   'register.submitting': 'Creating account…',
   'register.title': 'Create an account',
+  'replies.cancel': 'Cancel reply',
+  'replies.hidden': 'Message not available',
+  'replies.label': 'Reply to:',
+  'replies.reply': 'Reply',
+  'replies.reply_to': 'Reply to {name}',
+  'replies.you': 'You',
   'settings.account': 'Account',
   'settings.appearance': 'Language and appearance',
   'settings.sign_out': 'Sign out',

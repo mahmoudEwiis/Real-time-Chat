@@ -63,6 +63,10 @@ internal sealed class ConversationConfiguration :
             .IsUnique();
 
         builder.HasOne<Conversation>().WithMany().HasForeignKey(message => message.ConversationId);
+        builder.HasOne<Message>()
+            .WithMany()
+            .HasForeignKey(message => message.ReplyToId)
+            .OnDelete(DeleteBehavior.NoAction);
         builder.HasOne<ApplicationUser>()
             .WithMany()
             .HasForeignKey(message => message.SenderId)

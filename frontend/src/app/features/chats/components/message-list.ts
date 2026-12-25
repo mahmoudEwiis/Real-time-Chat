@@ -6,16 +6,20 @@ import {
   computed,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 import { ErrorMessage } from '../../../core/api/error-message';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { EmptyState } from '../../../shared/components/empty-state';
+import { Icon } from '../../../shared/components/icon';
+import { Tooltip } from '../../../shared/directives/tooltip';
 import { clockTime, dayName } from '../../../shared/utils/time';
-import { Message } from '../models/chat.models';
+import { Message, RepliedMessage } from '../models/chat.models';
 import { ChatLiveService } from '../services/chat-live.service';
 import { NoticeService } from '../services/notice.service';
+import { MessageQuote } from './message-quote';
 import { MessageStatusIcon } from './message-status-icon';
 import { MessageText } from './message-text';
 import { MessageStatus, PartnerReceiptStore } from '../stores/partner-receipt.store';
@@ -39,6 +43,9 @@ interface Row {
   /** Set on the user's own messages after they were sent. */
   readonly status: MessageStatus | null;
   readonly error: unknown;
+  readonly replyTo: RepliedMessage | null;
+  /** Set when the text has been sent, so that it can be answered. */
+  readonly message: Message | null;
 }
 
 /** A little scrolling does not hide the newest message. */
@@ -50,7 +57,7 @@ const NEWEST_MARGIN = 50;
  */
 @Component({
   selector: 'app-message-list',
-  imports: [EmptyState, ErrorMessage, MessageStatusIcon, MessageText],
+  imports: [EmptyState, ErrorMessage, Icon, MessageQuote, MessageStatusIcon, MessageText, Tooltip],
   template: `
     <div class="p-4" [class.my-auto]="empty()">
       @if (thread().hasOlder()) {
@@ -68,7 +75,11 @@ const NEWEST_MARGIN = 50;
 
       <ol class="grid gap-1">
         @for (row of rows(); track row.key) {
-          <li class="grid">
+          <li
+            class="message grid rounded-2xl outline-none focus:bg-bubble/60"
+            [attr.tabindex]="row.message ? -1 : null"
+            [attr.data-number]="row.message?.number"
+          >
             @if (row.day) {
               <h3
                 class="my-3 justify-self-center text-xs font-medium text-ink-muted first-letter:uppercase"
@@ -81,37 +92,68 @@ const NEWEST_MARGIN = 50;
                 {{ row.notice }}
               </p>
             } @else {
-              <div
-                class="max-w-[min(85%,36rem)] rounded-2xl px-3 py-2"
-                [class]="
-                  row.isOwn
-                    ? 'justify-self-end rounded-ee-sm bg-bubble'
-                    : 'justify-self-start rounded-es-sm border border-line bg-surface'
-                "
-              >
-                <span
+              <div class="flex items-center gap-1" [class.flex-row-reverse]="row.isOwn">
+                <div
+                  class="max-w-[min(85%,36rem)] min-w-0 rounded-2xl px-3 py-2"
                   [class]="
-                    row.showSender ? 'block truncate text-sm font-semibold text-brand' : 'sr-only'
+                    row.isOwn
+                      ? 'rounded-ee-sm bg-bubble'
+                      : 'rounded-es-sm border border-line bg-surface'
                   "
                 >
-                  @if (row.isOwn) {
-                    {{ t('chats.you') }}
-                  } @else {
-                    <bdi>{{ row.sender }}</bdi><span class="sr-only">:</span>
-                  }
-                </span>
-                <app-message-text [text]="row.body" />
-                @if (row.sending) {
-                  <p class="text-end text-xs text-ink-muted">
-                    {{ t(thread().waiting() ? 'messages.waiting' : 'messages.sending') }}
-                  </p>
-                } @else if (!row.error) {
-                  <p class="flex items-center justify-end gap-1 text-xs text-ink-muted">
-                    <time [attr.datetime]="row.at">{{ row.time }}</time>
-                    @if (row.status) {
-                      <app-message-status-icon [status]="row.status" />
+                  <span
+                    [class]="
+                      row.showSender ? 'block truncate text-sm font-semibold text-brand' : 'sr-only'
+                    "
+                  >
+                    @if (row.isOwn) {
+                      {{ t('chats.you') }}
+                    } @else {
+                      <bdi>{{ row.sender }}</bdi><span class="sr-only">:</span>
                     }
-                  </p>
+                  </span>
+                  @if (row.replyTo; as original) {
+                    @if (loadedNumbers().has(original.number)) {
+                      <button
+                        type="button"
+                        class="my-1 block w-full cursor-pointer rounded-sm hover:underline"
+                        (click)="show(original.number)"
+                      >
+                        <span class="sr-only">{{ t('replies.label') }}</span>
+                        <app-message-quote [message]="original" />
+                      </button>
+                    } @else {
+                      <span class="sr-only">{{ t('replies.label') }}</span>
+                      <app-message-quote class="my-1" [message]="original" />
+                    }
+                  }
+                  <app-message-text [text]="row.body" />
+                  @if (row.sending) {
+                    <p class="text-end text-xs text-ink-muted">
+                      {{ t(thread().waiting() ? 'messages.waiting' : 'messages.sending') }}
+                    </p>
+                  } @else if (!row.error) {
+                    <p class="flex items-center justify-end gap-1 text-xs text-ink-muted">
+                      <time [attr.datetime]="row.at">{{ row.time }}</time>
+                      @if (row.status) {
+                        <app-message-status-icon [status]="row.status" />
+                      }
+                    </p>
+                  }
+                </div>
+                @if (row.message; as message) {
+                  <button
+                    type="button"
+                    class="message-action button-icon size-10 text-ink-muted hover:text-brand"
+                    appTooltipSide="top"
+                    [appTooltip]="t('replies.reply')"
+                    [attr.aria-label]="
+                      t('replies.reply_to', { name: row.isOwn ? t('replies.you') : row.sender })
+                    "
+                    (click)="reply.emit(message)"
+                  >
+                    <app-icon name="reply" />
+                  </button>
                 }
               </div>
               @if (row.isOwn) {
@@ -162,6 +204,8 @@ const NEWEST_MARGIN = 50;
 export class MessageList implements OnInit {
   readonly thread = input.required<Thread>();
   readonly isGroup = input.required<boolean>();
+  /** The user wants to answer this message. */
+  readonly reply = output<Message>();
 
   private readonly i18n = inject(I18nService);
   private readonly user = inject(AuthStore).user;
@@ -181,10 +225,10 @@ export class MessageList implements OnInit {
     let previousSender: string | undefined;
 
     const toRow = (
-      message: { clientId: string; body: string },
+      message: { clientId: string; body: string; replyTo: RepliedMessage | null },
       senderId: string | undefined,
       at: string,
-      state: Pick<Row, 'notice' | 'sender' | 'sending' | 'error' | 'status'>,
+      state: Pick<Row, 'notice' | 'sender' | 'sending' | 'error' | 'status' | 'message'>,
     ): Row => {
       const day = new Date(at).toDateString();
       const isNewDay = day !== previousDay;
@@ -197,6 +241,7 @@ export class MessageList implements OnInit {
         key: `${senderId}/${message.clientId}`,
         clientId: message.clientId,
         body: message.body,
+        replyTo: message.replyTo,
         isOwn: senderId === userId,
         showSender: this.isGroup() && isNewSender && senderId !== userId,
         at,
@@ -213,6 +258,7 @@ export class MessageList implements OnInit {
           sender: message.senderName,
           sending: false,
           error: null,
+          message: message.kind === 'text' ? message : null,
           status: message.senderId === userId ? this.statusOf(message) : null,
         }),
       ),
@@ -224,11 +270,22 @@ export class MessageList implements OnInit {
             sender: '',
             sending: message.error === null,
             error: message.error,
+            message: null,
             status: null,
           }),
         ),
     ];
   });
+
+  /** Messages that a reply can lead to. */
+  protected readonly loadedNumbers = computed(
+    () =>
+      new Set(
+        this.thread()
+          .messages()
+          ?.map((message) => message.number),
+      ),
+  );
 
   protected readonly empty = computed(
     () => this.thread().messages() !== null && this.rows().length === 0,
@@ -260,6 +317,13 @@ export class MessageList implements OnInit {
   protected onScroll(): void {
     // Positions in a reversed column are negative.
     this.newestVisible.set(Math.abs(this.element.scrollTop) < NEWEST_MARGIN);
+  }
+
+  /** Moves to a message. The focus highlights it, and lets screen readers continue there. */
+  protected show(number: number): void {
+    const message = this.element.querySelector<HTMLElement>(`[data-number="${number}"]`);
+    message?.focus({ preventScroll: true });
+    message?.scrollIntoView({ block: 'center' });
   }
 
   scrollToNewest(): void {

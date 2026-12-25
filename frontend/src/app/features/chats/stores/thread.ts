@@ -3,13 +3,14 @@ import { firstValueFrom } from 'rxjs';
 import { ApiError } from '../../../core/api/api-error';
 import { Backoff } from '../../../core/realtime/backoff';
 import { ChatService } from '../services/chat.service';
-import { Message } from '../models/chat.models';
+import { Message, RepliedMessage } from '../models/chat.models';
 
 /** A message that the server has not confirmed yet. */
 export interface OutgoingMessage {
   /** Stays the same for every attempt, so the server stores the message only once. */
   readonly clientId: string;
   readonly body: string;
+  readonly replyTo: RepliedMessage | null;
   readonly createdAt: string;
   /** Null while the message is waiting or being sent. */
   readonly error: unknown;
@@ -44,6 +45,8 @@ export class Thread {
 
   /** What the user is typing. It survives switching to another conversation. */
   readonly draft = signal('');
+  /** The message that the draft answers. */
+  readonly replyingTo = signal<RepliedMessage | null>(null);
 
   /** From the oldest to the newest, without gaps. Null until the first page has been loaded. */
   readonly messages = this.items.asReadonly();
@@ -118,11 +121,19 @@ export class Thread {
     this.latestReceived.set(message);
   }
 
+  /** Sends the text, as an answer if the user has chosen a message. */
   send(body: string): void {
     this.setUnsent([
       ...this.unsent(),
-      { clientId: crypto.randomUUID(), body, createdAt: new Date().toISOString(), error: null },
+      {
+        clientId: crypto.randomUUID(),
+        body,
+        replyTo: this.replyingTo(),
+        createdAt: new Date().toISOString(),
+        error: null,
+      },
     ]);
+    this.replyingTo.set(null);
     void this.sendWaiting();
   }
 
@@ -163,10 +174,10 @@ export class Thread {
     this.sending = true;
     let message: OutgoingMessage | undefined;
     while (!this.closed && (message = this.outgoing().find((item) => item.error === null))) {
-      const { clientId, body } = message;
+      const { clientId, body, replyTo } = message;
       try {
         const sent = await firstValueFrom(
-          this.chat.sendMessage(this.conversationId, clientId, body),
+          this.chat.sendMessage(this.conversationId, clientId, body, replyTo?.id ?? null),
         );
         this.backoff.reset();
         this.offline.set(false);

@@ -68,6 +68,7 @@ describe('Group details', () => {
         clientId: 'client',
         body: name,
         affectedUsers: [],
+        replyTo: null,
         sentAt: '2020-01-01T10:00:00Z',
       },
       lastActivityAt: '2020-01-01T10:00:00Z',

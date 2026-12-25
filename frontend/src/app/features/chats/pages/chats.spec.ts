@@ -61,6 +61,7 @@ describe('Chats', () => {
         clientId: 'client',
         body,
         affectedUsers: [],
+        replyTo: null,
         sentAt: at,
       },
     };

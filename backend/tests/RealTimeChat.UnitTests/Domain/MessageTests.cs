@@ -73,4 +73,18 @@ public class MessageTests
         Assert.Throws<ArgumentOutOfRangeException>(
             () => _conversation.Post(_sara, Guid.NewGuid(), longest + "a", Now));
     }
+
+    [Fact]
+    public void Only_texts_in_the_same_conversation_can_be_answered()
+    {
+        var question = _conversation.Post(_sara, Guid.NewGuid(), "Where?", Now);
+        var elsewhere = Conversation.StartGroup("Friends", _sara, [_omar], Now);
+        var notice = elsewhere.Announce(MessageKind.GroupCreated, _sara, [], Now);
+
+        var answer = _conversation.Post(_omar, Guid.NewGuid(), "Here", Now, question);
+
+        Assert.Equal(question.Id, answer.ReplyToId);
+        Assert.Throws<ArgumentException>(() => elsewhere.Post(_omar, Guid.NewGuid(), "Here", Now, question));
+        Assert.Throws<ArgumentException>(() => elsewhere.Post(_omar, Guid.NewGuid(), "Nice", Now, notice));
+    }
 }

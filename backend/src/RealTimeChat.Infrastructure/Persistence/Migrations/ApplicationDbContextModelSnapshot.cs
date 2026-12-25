@@ -355,6 +355,10 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("number");
 
+                    b.Property<Guid?>("ReplyToId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reply_to_id");
+
                     b.Property<Guid>("SenderId")
                         .HasColumnType("uuid")
                         .HasColumnName("sender_id");
@@ -365,6 +369,9 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_messages");
+
+                    b.HasIndex("ReplyToId")
+                        .HasDatabaseName("ix_messages_reply_to_id");
 
                     b.HasIndex("ConversationId", "Number")
                         .IsUnique()
@@ -590,6 +597,12 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_messages_conversations_conversation_id");
+
+                    b.HasOne("RealTimeChat.Domain.Conversations.Message", null)
+                        .WithMany()
+                        .HasForeignKey("ReplyToId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_messages_messages_reply_to_id");
 
                     b.HasOne("RealTimeChat.Infrastructure.Identity.ApplicationUser", null)
                         .WithMany()

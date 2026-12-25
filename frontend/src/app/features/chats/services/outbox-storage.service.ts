@@ -1,9 +1,12 @@
 import { Injectable } from '@angular/core';
 
+import { RepliedMessage } from '../models/chat.models';
+
 export interface StoredMessage {
   readonly conversationId: string;
   readonly clientId: string;
   readonly body: string;
+  readonly replyTo: RepliedMessage | null;
   readonly createdAt: string;
 }
 

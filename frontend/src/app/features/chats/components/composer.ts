@@ -2,15 +2,18 @@ import {
   ChangeDetectionStrategy,
   Component,
   DOCUMENT,
+  ElementRef,
   computed,
   inject,
   input,
   output,
+  viewChild,
 } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { Icon } from '../../../shared/components/icon';
 import { Tooltip } from '../../../shared/directives/tooltip';
 import { ChatLiveService } from '../services/chat-live.service';
+import { MessageQuote } from './message-quote';
 import { Thread } from '../stores/thread';
 
 const MAX_LENGTH = 4000;
@@ -18,12 +21,28 @@ const MAX_LENGTH = 4000;
 /** Where messages are written. */
 @Component({
   selector: 'app-composer',
-  imports: [Icon, Tooltip],
+  imports: [Icon, MessageQuote, Tooltip],
   template: `
     <form
       class="border-t border-line bg-surface p-3"
       (submit)="$event.preventDefault(); send(field); field.focus()"
     >
+      @if (thread().replyingTo(); as message) {
+        <div class="mb-2 flex items-center gap-2">
+          <span class="sr-only">{{ t('replies.label') }}</span>
+          <app-message-quote class="min-w-0 flex-1" [message]="message" />
+          <button
+            type="button"
+            class="button-icon"
+            appTooltipSide="top"
+            [appTooltip]="t('replies.cancel')"
+            [attr.aria-label]="t('replies.cancel')"
+            (click)="cancelReply()"
+          >
+            <app-icon name="close" />
+          </button>
+        </div>
+      }
       <div class="flex items-end gap-2">
         <label class="sr-only" for="message">{{ t('composer.label') }}</label>
         <textarea
@@ -38,6 +57,7 @@ const MAX_LENGTH = 4000;
           #field
           (input)="onInput(field.value)"
           (keydown.enter)="onEnter($event, field)"
+          (keydown.escape)="cancelReply()"
         ></textarea>
         <button
           type="submit"
@@ -62,12 +82,22 @@ export class Composer {
   readonly thread = input.required<Thread>();
   readonly sent = output();
 
+  private readonly field = viewChild.required<ElementRef<HTMLTextAreaElement>>('field');
   private readonly live = inject(ChatLiveService);
   private readonly window = inject(DOCUMENT).defaultView;
   protected readonly t = inject(I18nService).t;
   protected readonly maxLength = MAX_LENGTH;
   protected readonly body = computed(() => this.thread().draft().trim());
   protected readonly tooLong = computed(() => this.body().length > MAX_LENGTH);
+
+  focus(): void {
+    this.field().nativeElement.focus();
+  }
+
+  protected cancelReply(): void {
+    this.thread().replyingTo.set(null);
+    this.focus();
+  }
 
   protected onInput(text: string): void {
     this.thread().draft.set(text);

@@ -72,6 +72,15 @@
   @apply inline-grid size-12 shrink-0 cursor-pointer place-items-center rounded-xl text-brand hover:bg-canvas;
 }
 
+/* An action on a message. It stays out of the way where a pointer can bring it up. */
+@utility message-action {
+  @media (hover: hover) {
+    .message:not(:hover) &:not(:focus-visible) {
+      opacity: 0;
+    }
+  }
+}
+
 /* Radio buttons that look like one control. The radio itself covers its label. */
 @utility segments {
   @apply inline-flex rounded-xl border border-line bg-surface p-1;

@@ -69,6 +69,7 @@ describe('Messages', () => {
       clientId: `client-${number}`,
       body: `Message ${number}`,
       affectedUsers: [],
+      replyTo: null,
       sentAt: '2020-01-01T10:00:00Z',
       ...values,
     };
@@ -184,6 +185,54 @@ describe('Messages', () => {
     expect(link.rel).toContain('noopener');
   });
 
+  it('answers a message and leads back to it', async () => {
+    await open([message(2, 'sara'), message(1, 'omar', { body: 'Where?' })]);
+    const reply = page.querySelector<HTMLButtonElement>('[aria-label="Reply to omar"]')!;
+    const quotes = () =>
+      [...page.querySelectorAll('app-message-quote')].map((item) =>
+        item.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+
+    reply.click();
+    await vi.waitFor(() => expect(quotes()).toEqual(['omarWhere?']));
+    expect(document.activeElement).toBe(field());
+    field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await vi.waitFor(() => expect(quotes()).toEqual([]));
+
+    reply.click();
+    type('Here');
+    press();
+    const request = await nextSend();
+    expect(request.request.body).toEqual({ body: 'Here', replyToId: 'message-1' });
+    expect(page.querySelector('app-composer app-message-quote')).toBeNull();
+    await vi.waitFor(() => expect(quotes()).toEqual(['omarWhere?']));
+    const original = { id: 'message-1', number: 1, senderId: 'id-omar', senderName: 'omar' };
+    request.flush(
+      message(3, 'sara', {
+        clientId: request.request.url.split('/').at(-1),
+        body: 'Here',
+        replyTo: { ...original, body: 'Where?' },
+      }),
+    );
+    await vi.waitFor(() => expect(list()).not.toContain('Sending'));
+
+    HTMLElement.prototype.scrollIntoView ??= () => undefined;
+    page.querySelector<HTMLButtonElement>('button:has(app-message-quote)')!.click();
+    expect(document.activeElement?.textContent).toContain('Where?');
+
+    type('Next');
+    press();
+    expect((await nextSend()).request.body).toEqual({ body: 'Next', replyToId: null });
+  });
+
+  it('does not lead to a message that is not here', async () => {
+    const original = { id: 'old', number: 1, senderId: null, senderName: null, body: null };
+    await open([message(9, 'omar', { replyTo: original })]);
+
+    await vi.waitFor(() => expect(list()).toContain(en['replies.hidden']));
+    expect(page.querySelector('button:has(app-message-quote)')).toBeNull();
+  });
+
   it('adds older messages above', async () => {
     await open([message(3, 'omar'), message(2, 'omar')], '2');
 
@@ -204,7 +253,7 @@ describe('Messages', () => {
     expect(field().value).toBe('');
 
     const request = await nextSend();
-    expect(request.request.body).toEqual({ body: 'أهلا\nيا عمر' });
+    expect(request.request.body).toEqual({ body: 'أهلا\nيا عمر', replyToId: null });
     const clientId = request.request.url.split('/').at(-1);
     request.flush(message(2, 'sara', { clientId, body: 'أهلا\nيا عمر' }));
 
@@ -223,10 +272,10 @@ describe('Messages', () => {
     press();
 
     const first = await nextSend();
-    expect(first.request.body).toEqual({ body: 'one' });
+    expect(first.request.body).toEqual({ body: 'one', replyToId: null });
     first.flush(message(1, 'sara', { clientId: first.request.url.split('/').at(-1), body: 'one' }));
     const second = await nextSend();
-    expect(second.request.body).toEqual({ body: 'two' });
+    expect(second.request.body).toEqual({ body: 'two', replyToId: null });
     second.flush(
       message(2, 'sara', { clientId: second.request.url.split('/').at(-1), body: 'two' }),
     );
@@ -401,7 +450,7 @@ describe('Messages', () => {
     await reconnect([], 1);
     for (const [index, body] of ['one', 'two'].entries()) {
       const request = await nextSend();
-      expect(request.request.body).toEqual({ body });
+      expect(request.request.body).toEqual({ body, replyToId: null });
       if (index === 0) {
         expect(request.request.url).toBe(lost.request.url);
       }
@@ -420,6 +469,7 @@ describe('Messages', () => {
       conversationId: 'with-omar',
       clientId: '00000000-0000-4000-8000-000000000001',
       body: 'Before',
+      replyTo: null,
       createdAt: '2020-01-01T10:00:00Z',
     };
     sessionStorage.setItem(

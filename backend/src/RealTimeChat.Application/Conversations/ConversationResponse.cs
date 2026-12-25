@@ -44,6 +44,7 @@ public sealed record GroupResponse(
 /// <param name="ClientId">The id chosen by the sender's device.</param>
 /// <param name="Body">The text, or the name of a group that was created or renamed. Otherwise empty.</param>
 /// <param name="AffectedUsers">The other people whom a change of the group was about.</param>
+/// <param name="ReplyTo">The message that this one answers, if there is one.</param>
 /// <param name="SentAt">When the server received it.</param>
 public sealed record MessageResponse(
     Guid Id,
@@ -55,8 +56,25 @@ public sealed record MessageResponse(
     Guid ClientId,
     string Body,
     IReadOnlyList<AffectedUserResponse> AffectedUsers,
+    RepliedMessageResponse? ReplyTo,
     DateTimeOffset SentAt);
 
 /// <param name="Id">The user.</param>
 /// <param name="DisplayName">Their display name.</param>
 public sealed record AffectedUserResponse(Guid Id, string DisplayName);
+
+/// <summary>
+/// Enough of a message to recognize it. Only the id and the number are set for people who joined
+/// the group later and cannot see what was written before.
+/// </summary>
+/// <param name="Id">The message.</param>
+/// <param name="Number">Its position in the conversation.</param>
+/// <param name="SenderId">The user who sent it.</param>
+/// <param name="SenderName">Their display name.</param>
+/// <param name="Body">The beginning of the text.</param>
+public sealed record RepliedMessageResponse(Guid Id, long Number, Guid? SenderId, string? SenderName, string? Body)
+{
+    public const int BodyMaxLength = 200;
+
+    public RepliedMessageResponse WithoutContent() => new(Id, Number, SenderId: null, SenderName: null, Body: null);
+}
