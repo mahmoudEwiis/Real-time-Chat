@@ -1,0 +1,46 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+
+/** Lines on a square of 24 units. */
+const ICONS = {
+  back: 'M20 12H4M10 6l-6 6 6 6',
+  chats: 'M20 12a8 8 0 0 1-11.6 7.1L4 20l.9-4.4A8 8 0 1 1 20 12z',
+  'new-chat':
+    'M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6M18.4 3.6a2 2 0 0 1 2.8 2.8L12.5 15 9 16l1-3.5z',
+  profile: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4.5 20a7.5 7.5 0 0 1 15 0',
+  send: 'M21 12 4 4l3 8-3 8zM7 12h14',
+  settings:
+    'M4 7h9M17 7h3M17 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM4 17h3M11 17h9M11 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0z',
+} as const;
+
+export type IconName = keyof typeof ICONS;
+
+/** These point in the reading direction. */
+const DIRECTIONAL: readonly IconName[] = ['back', 'send'];
+
+/** Decorative: the control around it needs a name of its own. */
+@Component({
+  selector: 'app-icon',
+  template: `
+    <svg
+      viewBox="0 0 24 24"
+      class="size-6"
+      [class.rtl:-scale-x-100]="directional()"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path [attr.d]="path()" />
+    </svg>
+  `,
+  host: { class: 'block shrink-0' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Icon {
+  readonly name = input.required<IconName>();
+
+  protected readonly path = computed(() => ICONS[this.name()]);
+  protected readonly directional = computed(() => DIRECTIONAL.includes(this.name()));
+}

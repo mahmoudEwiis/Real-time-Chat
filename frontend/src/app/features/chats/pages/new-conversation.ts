@@ -5,6 +5,8 @@ import { firstValueFrom, switchMap, timer } from 'rxjs';
 import { ErrorMessage } from '../../../core/api/error-message';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { Avatar } from '../../../shared/components/avatar';
+import { Icon } from '../../../shared/components/icon';
+import { Tooltip } from '../../../shared/directives/tooltip';
 import { ChatService } from '../services/chat.service';
 import { UserProfile } from '../models/chat.models';
 
@@ -14,12 +16,16 @@ const TYPING_PAUSE = 300;
 /** Finds the person to talk to. */
 @Component({
   selector: 'app-new-conversation',
-  imports: [Avatar, ErrorMessage, RouterLink],
+  imports: [Avatar, ErrorMessage, Icon, RouterLink, Tooltip],
   template: `
     <section data-pane class="mx-auto max-w-xl p-4 sm:p-6" aria-labelledby="new-conversation">
-      <a class="link inline-flex min-h-10 items-center md:hidden" routerLink="/chats">{{
-        t('chats.back')
-      }}</a>
+      <a
+        class="button-icon -ms-2 md:hidden"
+        routerLink="/chats"
+        [appTooltip]="t('chats.back')"
+        [attr.aria-label]="t('chats.back')"
+        ><app-icon name="back"
+      /></a>
       <h2 id="new-conversation" class="mb-4 text-xl font-semibold">{{ t('new_chat.title') }}</h2>
 
       <search>

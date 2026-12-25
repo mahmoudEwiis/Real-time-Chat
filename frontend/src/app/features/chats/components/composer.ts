@@ -8,6 +8,8 @@ import {
   output,
 } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { Icon } from '../../../shared/components/icon';
+import { Tooltip } from '../../../shared/directives/tooltip';
 import { ChatLiveService } from '../services/chat-live.service';
 import { Thread } from '../stores/thread';
 
@@ -16,6 +18,7 @@ const MAX_LENGTH = 4000;
 /** Where messages are written. */
 @Component({
   selector: 'app-composer',
+  imports: [Icon, Tooltip],
   template: `
     <form
       class="border-t border-line bg-surface p-3"
@@ -36,7 +39,15 @@ const MAX_LENGTH = 4000;
           (input)="onInput(field.value)"
           (keydown.enter)="onEnter($event, field)"
         ></textarea>
-        <button type="submit" class="button-primary">{{ t('composer.send') }}</button>
+        <button
+          type="submit"
+          class="button-primary grid w-12 shrink-0 place-items-center px-0"
+          appTooltipSide="top"
+          [appTooltip]="t('composer.send')"
+          [attr.aria-label]="t('composer.send')"
+        >
+          <app-icon name="send" />
+        </button>
       </div>
       <p id="message-problem" role="status" class="text-sm text-danger">
         @if (tooLong()) {

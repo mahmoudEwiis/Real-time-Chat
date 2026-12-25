@@ -4,6 +4,8 @@ import { ErrorMessage } from '../../../core/api/error-message';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { Avatar } from '../../../shared/components/avatar';
+import { Icon } from '../../../shared/components/icon';
+import { Tooltip } from '../../../shared/directives/tooltip';
 import { shortTime } from '../../../shared/utils/time';
 import { ChatLiveService } from '../services/chat-live.service';
 import { ConversationStore } from '../stores/conversation.store';
@@ -14,11 +16,17 @@ import { MessageStatusIcon } from './message-status-icon';
 
 @Component({
   selector: 'app-conversation-list',
-  imports: [Avatar, ErrorMessage, MessageStatusIcon, RouterLink, RouterLinkActive],
+  imports: [Avatar, ErrorMessage, Icon, MessageStatusIcon, RouterLink, RouterLinkActive, Tooltip],
   template: `
     <div class="flex items-center justify-between gap-3 p-4">
       <h1 class="text-xl font-semibold">{{ t('chats.title') }}</h1>
-      <a class="link flex min-h-10 items-center" routerLink="/chats/new">{{ t('chats.new') }}</a>
+      <a
+        class="button-icon -my-2 -me-2"
+        routerLink="/chats/new"
+        [appTooltip]="t('chats.new')"
+        [attr.aria-label]="t('chats.new')"
+        ><app-icon name="new-chat"
+      /></a>
     </div>
 
     @if (rows(); as rows) {

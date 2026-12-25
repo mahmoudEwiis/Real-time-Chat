@@ -62,6 +62,16 @@
   }
 }
 
+/* A control that only shows an icon. */
+@utility button-icon {
+  @apply inline-grid size-12 shrink-0 cursor-pointer place-items-center rounded-xl text-brand hover:bg-canvas;
+}
+
+/* See the Tooltip directive, which sets the position. */
+@utility tooltip {
+  @apply fixed inset-auto m-0 w-max max-w-60 rounded-md bg-ink px-2.5 py-1.5 text-sm text-canvas;
+}
+
 @utility link {
   @apply font-medium text-brand underline underline-offset-4 hover:text-brand-hover;
 }

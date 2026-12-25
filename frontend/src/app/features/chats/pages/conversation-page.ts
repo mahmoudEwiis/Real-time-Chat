@@ -15,6 +15,8 @@ import { ErrorMessage } from '../../../core/api/error-message';
 import { WindowFocusService } from '../../../core/browser/window-focus.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { Avatar } from '../../../shared/components/avatar';
+import { Icon } from '../../../shared/components/icon';
+import { Tooltip } from '../../../shared/directives/tooltip';
 import { ChatService } from '../services/chat.service';
 import { Composer } from '../components/composer';
 import { MessageList } from '../components/message-list';
@@ -29,7 +31,7 @@ import { TypingStore } from '../stores/typing.store';
 
 @Component({
   selector: 'app-conversation-page',
-  imports: [Avatar, Composer, ErrorMessage, MessageList, PresenceText, RouterLink],
+  imports: [Avatar, Composer, ErrorMessage, Icon, MessageList, PresenceText, RouterLink, Tooltip],
   template: `
     <section
       data-pane
@@ -39,9 +41,13 @@ import { TypingStore } from '../stores/typing.store';
       [attr.aria-label]="t('conversation.label')"
     >
       <header class="flex min-h-16 items-center gap-3 border-b border-line bg-surface px-4">
-        <a class="link flex min-h-10 items-center md:hidden" routerLink="/chats">{{
-          t('chats.back')
-        }}</a>
+        <a
+          class="button-icon -ms-2 md:hidden"
+          routerLink="/chats"
+          [appTooltip]="t('chats.back')"
+          [attr.aria-label]="t('chats.back')"
+          ><app-icon name="back"
+        /></a>
         @if (conversation.hasValue()) {
           @let partner = conversation.value().partner;
           <app-avatar class="size-10" [name]="partner.displayName" [url]="partner.avatarUrl" />

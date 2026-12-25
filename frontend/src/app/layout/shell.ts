@@ -11,13 +11,15 @@ import { loginUrl } from '../core/auth/auth.guards';
 import { AuthStore } from '../core/auth/auth.store';
 import { I18nService } from '../core/i18n/i18n.service';
 import { TranslationKey } from '../core/i18n/translations/en';
+import { Icon, IconName } from '../shared/components/icon';
+import { Tooltip } from '../shared/directives/tooltip';
 
 /** The frame around every page of a signed-in user. */
 @Component({
   selector: 'app-shell',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Icon, RouterLink, RouterLinkActive, RouterOutlet, Tooltip],
   template: `
-    <div class="flex h-dvh flex-col md:flex-row">
+    <div class="group/shell flex h-dvh flex-col md:flex-row">
       <button
         type="button"
         class="button-primary sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-10"
@@ -25,27 +27,37 @@ import { TranslationKey } from '../core/i18n/translations/en';
       >
         {{ t('shell.skip') }}
       </button>
+      <!-- Small screens show it at the bottom, and give an open conversation the whole screen. -->
       <header
-        class="flex items-center justify-between gap-4 border-b border-line bg-surface px-4 md:w-56 md:flex-col md:items-stretch md:justify-start md:border-e md:border-b-0 md:p-4"
+        class="order-last border-t border-line bg-surface max-md:group-has-data-pane/shell:hidden md:order-none md:flex md:w-18 md:shrink-0 md:flex-col md:border-e md:border-t-0 md:py-3"
       >
-        <p class="font-semibold text-brand max-sm:sr-only md:px-3 md:py-2">{{ t('app.name') }}</p>
-        <nav [attr.aria-label]="t('shell.navigation')">
-          <ul class="flex md:flex-col md:gap-1">
+        <p class="sr-only">{{ t('app.name') }}</p>
+        <nav class="md:flex-1" [attr.aria-label]="t('shell.navigation')">
+          <ul
+            class="flex justify-around md:h-full md:flex-col md:items-center md:justify-start md:gap-2"
+          >
             @for (link of links; track link.path) {
-              <li>
+              <!-- On large screens, everything except the chats is at the bottom. -->
+              <li class="md:nth-2:mt-auto">
                 <a
-                  class="flex min-h-12 items-center border-b-2 border-transparent px-3 hover:text-brand aria-[current=page]:border-brand aria-[current=page]:font-semibold aria-[current=page]:text-brand md:border-s-3 md:border-b-0"
+                  class="flex min-h-14 min-w-20 flex-col items-center justify-center gap-0.5 border-t-2 border-transparent text-xs text-ink-muted hover:text-brand aria-[current=page]:border-brand aria-[current=page]:font-semibold aria-[current=page]:text-brand md:size-12 md:min-h-0 md:min-w-0 md:rounded-xl md:border-t-0 md:hover:bg-canvas md:aria-[current=page]:bg-bubble"
                   routerLinkActive
                   ariaCurrentWhenActive="page"
+                  appTooltipSide="end"
+                  [appTooltip]="t(link.label)"
                   [routerLink]="link.path"
-                  >{{ t(link.label) }}
-                  @if (link.path === '/chats' && conversations.hasUnread()) {
-                    <span
-                      class="ms-2 size-2 rounded-full bg-brand"
-                      role="img"
-                      [attr.aria-label]="t('shell.unread')"
-                    ></span>
-                  }
+                >
+                  <span class="relative">
+                    <app-icon [name]="link.icon" />
+                    @if (link.path === '/chats' && conversations.hasUnread()) {
+                      <span
+                        class="absolute -end-0.5 -top-0.5 size-2.5 rounded-full border-2 border-surface bg-brand"
+                        role="img"
+                        [attr.aria-label]="t('shell.unread')"
+                      ></span>
+                    }
+                  </span>
+                  <span class="md:sr-only">{{ t(link.label) }}</span>
                 </a>
               </li>
             }
@@ -79,10 +91,10 @@ export class Shell {
   protected readonly live = inject(ChatLiveService);
   protected readonly conversations = inject(ConversationStore);
   protected readonly t = inject(I18nService).t;
-  protected readonly links: readonly { path: string; label: TranslationKey }[] = [
-    { path: '/chats', label: 'chats.title' },
-    { path: '/profile', label: 'profile.title' },
-    { path: '/settings', label: 'settings.title' },
+  protected readonly links: readonly { path: string; label: TranslationKey; icon: IconName }[] = [
+    { path: '/chats', label: 'chats.title', icon: 'chats' },
+    { path: '/profile', label: 'profile.title', icon: 'profile' },
+    { path: '/settings', label: 'settings.title', icon: 'settings' },
   ];
 
   constructor() {
