@@ -23,4 +23,16 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
             ? StatusCode(StatusCodes.Status201Created, result.Value)
             : this.ToProblem(result.Error);
     }
+
+    [AllowAnonymous]
+    [HttpPost("login")]
+    [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> Login(LoginRequest request, CancellationToken cancellationToken)
+    {
+        var result = await authService.LoginAsync(request, cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error);
+    }
 }

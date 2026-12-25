@@ -9,8 +9,13 @@ using RealTimeChat.Infrastructure.Persistence.Configurations;
 
 namespace RealTimeChat.Infrastructure.Authentication;
 
-internal sealed class AuthService(UserManager<ApplicationUser> userManager) : IAuthService
+internal sealed class AuthService(
+    UserManager<ApplicationUser> userManager,
+    IPasswordHasher<ApplicationUser> passwordHasher,
+    IAccessTokenIssuer accessTokenIssuer) : IAuthService
 {
+    private static string? _unknownUserHash;
+
     public async Task<Result<UserResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
     {
         var user = new ApplicationUser
@@ -32,6 +37,46 @@ internal sealed class AuthService(UserManager<ApplicationUser> userManager) : IA
         }
 
         return result.Succeeded ? user.ToResponse() : ToError(result);
+    }
+
+    public async Task<Result<LoginResponse>> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
+    {
+        // User names cannot contain "@", so the two kinds of login never overlap.
+        var user = request.Login.Contains('@', StringComparison.Ordinal)
+            ? await userManager.FindByEmailAsync(request.Login.Trim())
+            : await userManager.FindByNameAsync(request.Login.Trim());
+
+        if (user is null)
+        {
+            SimulatePasswordCheck(request.Password);
+            return AuthErrors.InvalidCredentials;
+        }
+
+        if (await userManager.IsLockedOutAsync(user))
+        {
+            return AuthErrors.LockedOut;
+        }
+
+        if (!await userManager.CheckPasswordAsync(user, request.Password))
+        {
+            await userManager.AccessFailedAsync(user);
+            return AuthErrors.InvalidCredentials;
+        }
+
+        await userManager.ResetAccessFailedCountAsync(user);
+
+        var roles = await userManager.GetRolesAsync(user);
+        var token = accessTokenIssuer.Issue(user.Id, user.UserName!, roles);
+
+        return new LoginResponse(token.Value, token.ExpiresAt, user.ToResponse());
+    }
+
+    // Takes as long as a real check, so response times do not reveal which accounts exist.
+    private void SimulatePasswordCheck(string password)
+    {
+        var nobody = new ApplicationUser { DisplayName = string.Empty };
+        _unknownUserHash ??= passwordHasher.HashPassword(nobody, Guid.NewGuid().ToString());
+        passwordHasher.VerifyHashedPassword(nobody, _unknownUserHash, password);
     }
 
     private static Error? GetDuplicateError(DbUpdateException exception) =>
