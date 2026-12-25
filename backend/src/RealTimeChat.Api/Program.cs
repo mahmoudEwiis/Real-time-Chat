@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using RealTimeChat.Api.Errors;
 using RealTimeChat.Api.RateLimiting;
+using RealTimeChat.Api.RealTime;
 using RealTimeChat.Api.Validation;
 using RealTimeChat.Application;
 using RealTimeChat.Infrastructure;
@@ -23,6 +24,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 builder.Services.AddApiRateLimiting();
+builder.Services.AddRealTime();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
@@ -40,6 +42,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapControllers();
+app.MapRealTime();
 
 // Live: the process responds. Ready: its dependencies respond too.
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();

@@ -1,0 +1,11 @@
+namespace RealTimeChat.Application.Conversations;
+
+/// <summary>
+/// Tells connected devices what happened. Devices that are offline miss it, so everything
+/// that is sent here can also be read from the API.
+/// </summary>
+public interface IChatNotifier
+{
+    /// <summary>Goes to every device of the members, including the sender's other ones.</summary>
+    Task MessageSentAsync(IReadOnlyCollection<Guid> memberIds, MessageResponse message);
+}

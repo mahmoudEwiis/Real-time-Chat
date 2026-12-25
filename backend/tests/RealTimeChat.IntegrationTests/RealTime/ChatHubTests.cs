@@ -1,0 +1,104 @@
+using System.Net;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using RealTimeChat.Infrastructure.Authentication;
+using RealTimeChat.IntegrationTests.Auth;
+using static RealTimeChat.IntegrationTests.Conversations.ChatRequests;
+
+namespace RealTimeChat.IntegrationTests.RealTime;
+
+public class ChatHubTests(DatabaseApiFactory factory)
+{
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Message_reaches_every_device_of_both_people()
+    {
+        using var sara = await SignedInClient.CreateAsync(factory);
+        using var omar = await SignedInClient.CreateAsync(factory);
+        var conversation = await OpenAsync(sara, omar);
+        await using var saraPhone = await LiveConnection.OpenAsync(factory, sara);
+        await using var omarPhone = await LiveConnection.OpenAsync(factory, omar);
+        await using var omarLaptop = await LiveConnection.OpenAsync(factory, omar);
+
+        var sent = await SendAsync(sara, conversation.Id, "أهلا 👋");
+
+        Assert.Equal(sent, await saraPhone.NextMessageAsync());
+        Assert.Equal(sent, await omarPhone.NextMessageAsync());
+        Assert.Equal(sent, await omarLaptop.NextMessageAsync());
+    }
+
+    [Fact]
+    public async Task Other_people_receive_nothing()
+    {
+        using var sara = await SignedInClient.CreateAsync(factory);
+        using var omar = await SignedInClient.CreateAsync(factory);
+        using var mona = await SignedInClient.CreateAsync(factory);
+        await using var live = await LiveConnection.OpenAsync(factory, mona);
+        await SendAsync(sara, (await OpenAsync(sara, omar)).Id, "For Omar");
+
+        // Events arrive in order, so this one would come second if the other had been delivered.
+        var forMona = await SendAsync(sara, (await OpenAsync(sara, mona)).Id, "For Mona");
+
+        Assert.Equal(forMona, await live.NextMessageAsync());
+    }
+
+    [Fact]
+    public async Task Repeated_request_is_announced_once()
+    {
+        using var sara = await SignedInClient.CreateAsync(factory);
+        using var omar = await SignedInClient.CreateAsync(factory);
+        var conversation = await OpenAsync(sara, omar);
+        await using var live = await LiveConnection.OpenAsync(factory, omar);
+        var clientId = Guid.NewGuid();
+
+        var first = await SendAsync(sara, conversation.Id, "Hello", clientId);
+        await SendAsync(sara, conversation.Id, "Hello", clientId);
+        var second = await SendAsync(sara, conversation.Id, "Next");
+
+        Assert.Equal(first, await live.NextMessageAsync());
+        Assert.Equal(second, await live.NextMessageAsync());
+    }
+
+    [Theory]
+    [InlineData("/hubs/chat/negotiate?negotiateVersion=1")]
+    [InlineData("/hubs/chat/negotiate?negotiateVersion=1&access_token=forged")]
+    public async Task Connection_needs_a_valid_token(string url)
+    {
+        using var client = factory.CreateClient();
+
+        using var response = await client.PostAsync(url, content: null, Token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Token_in_the_address_only_works_for_the_connection()
+    {
+        using var sara = await SignedInClient.CreateAsync(factory);
+        using var anonymous = factory.CreateClient();
+
+        using var response = await anonymous.GetAsync(
+            $"/api/users/me?access_token={sara.Http.DefaultRequestHeaders.Authorization!.Parameter}", Token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Connection_closes_when_the_token_expires()
+    {
+        var options = factory.Services.GetRequiredService<IOptions<JwtOptions>>();
+        var expiresSoon = new OffsetTimeProvider(
+            TimeSpan.FromSeconds(3) - TimeSpan.FromMinutes(options.Value.AccessTokenMinutes));
+        var token = new JwtAccessTokenIssuer(options, expiresSoon).Issue(Guid.NewGuid(), Guid.NewGuid(), "mona", []);
+
+        await using var live = await LiveConnection.OpenAsync(factory, token.Value);
+
+        await live.WaitUntilClosedAsync();
+    }
+
+    private sealed class OffsetTimeProvider(TimeSpan offset) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + offset;
+    }
+}

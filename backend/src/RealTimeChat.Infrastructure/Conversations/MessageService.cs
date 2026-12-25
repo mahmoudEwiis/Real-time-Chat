@@ -9,7 +9,10 @@ using RealTimeChat.Infrastructure.Persistence.Configurations;
 
 namespace RealTimeChat.Infrastructure.Conversations;
 
-internal sealed class MessageService(ApplicationDbContext dbContext, TimeProvider timeProvider) : IMessageService
+internal sealed class MessageService(
+    ApplicationDbContext dbContext,
+    TimeProvider timeProvider,
+    IChatNotifier notifier) : IMessageService
 {
     public async Task<Result<MessageResponse>> SendAsync(
         Guid senderId,
@@ -61,10 +64,19 @@ internal sealed class MessageService(ApplicationDbContext dbContext, TimeProvide
 
         await transaction.CommitAsync(cancellationToken);
 
-        return await dbContext.Messages
+        // The message is sent now, so tell the others even when the sender disconnects at this moment.
+        var response = await dbContext.Messages
             .Where(message => message.Id == sent.Id)
             .Select(MessageMappings.ToResponse)
-            .SingleAsync(cancellationToken);
+            .SingleAsync(CancellationToken.None);
+        var memberIds = await dbContext.Conversations
+            .Where(item => item.Id == conversationId)
+            .SelectMany(item => item.Members)
+            .Select(member => member.UserId)
+            .ToListAsync(CancellationToken.None);
+        await notifier.MessageSentAsync(memberIds, response);
+
+        return response;
     }
 
     public async Task<Result<CursorPage<MessageResponse>>> ListAsync(
