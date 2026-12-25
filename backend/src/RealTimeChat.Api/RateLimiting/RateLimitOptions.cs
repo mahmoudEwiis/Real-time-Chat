@@ -30,7 +30,11 @@ public sealed class RateLimitOptions
     [Range(1, int.MaxValue)]
     public int ConversationChangesPerMinute { get; init; } = 30;
 
-    /// <summary>Uploads per minute from one user. Decoding an image takes a lot of memory.</summary>
+    /// <summary>Files uploaded for messages per minute from one user.</summary>
+    [Range(1, int.MaxValue)]
+    public int AttachmentsPerMinute { get; init; } = 30;
+
+    /// <summary>Profile pictures uploaded per minute from one user. Decoding an image takes a lot of memory.</summary>
     [Range(1, int.MaxValue)]
     public int UploadsPerMinute { get; init; } = 10;
 }

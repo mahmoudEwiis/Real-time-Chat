@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 using RealTimeChat.Application.Common;
 using RealTimeChat.Application.Conversations;
@@ -10,10 +11,12 @@ using RealTimeChat.Infrastructure.Persistence.Configurations;
 
 namespace RealTimeChat.Infrastructure.Conversations;
 
-internal sealed class MessageService(
+internal sealed partial class MessageService(
     ApplicationDbContext dbContext,
     TimeProvider timeProvider,
-    IChatNotifier notifier) : IMessageService
+    IChatNotifier notifier,
+    AttachmentCleaner attachmentCleaner,
+    ILogger<MessageService> logger) : IMessageService
 {
     public async Task<Result<MessageResponse>> SendAsync(
         Guid senderId,
@@ -36,6 +39,7 @@ internal sealed class MessageService(
         }
 
         var body = request.Body.Trim();
+        var attachmentIds = request.AttachmentIds ?? [];
         var existing = await dbContext.Messages
             .Where(message => message.SenderId == senderId && message.ClientId == clientId)
             .Select(MessageMappings.ToResponse(dbContext, senderId))
@@ -44,7 +48,9 @@ internal sealed class MessageService(
         {
             // The sender can have deleted it on another device before this one got the answer.
             var isSame = existing.DeletedAt is not null
-                || (existing.Body == body && existing.ReplyTo?.Id == request.ReplyToId);
+                || (existing.Body == body
+                    && existing.ReplyTo?.Id == request.ReplyToId
+                    && existing.Attachments.Select(attachment => attachment.Id).SequenceEqual(attachmentIds));
             return existing.ConversationId == conversationId && isSame
                 ? existing
                 : MessageErrors.ClientIdReused;
@@ -66,7 +72,17 @@ internal sealed class MessageService(
             }
         }
 
-        var sent = conversation.Post(senderId, clientId, body, timeProvider.GetUtcNow(), replyTo);
+        IReadOnlyList<Attachment> attachments = [];
+        if (attachmentIds.Count > 0)
+        {
+            attachments = await LockUnsentAttachmentsAsync(senderId, attachmentIds, cancellationToken);
+            if (attachments.Count < attachmentIds.Count)
+            {
+                return AttachmentErrors.NotFound;
+            }
+        }
+
+        var sent = conversation.Post(senderId, clientId, body, timeProvider.GetUtcNow(), replyTo, attachments);
         dbContext.Messages.Add(sent);
         try
         {
@@ -164,12 +180,15 @@ internal sealed class MessageService(
             return await GetAsync(messageId, userId);
         }
 
+        await dbContext.Entry(found.Value).Collection(message => message.Attachments).LoadAsync(cancellationToken);
+        Guid[] attachmentIds = [.. found.Value.Attachments.Select(attachment => attachment.Id)];
         conversation.Delete(found.Value, timeProvider.GetUtcNow());
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         var response = await GetAsync(messageId, userId);
         await TellMembersAsync(response, notifier.MessageDeletedAsync);
+        await DeleteFilesAsync(attachmentIds);
 
         return response;
     }
@@ -291,6 +310,49 @@ internal sealed class MessageService(
         dbContext.Conversations
             .FromSql($"SELECT * FROM conversations WHERE id = {conversationId} FOR UPDATE")
             .SingleOrDefaultAsync(cancellationToken);
+
+    /// <summary>
+    /// Finds uploads that the user has not sent yet, in the given order, and makes sure that nobody
+    /// sends or deletes them at the same moment.
+    /// </summary>
+    private async Task<IReadOnlyList<Attachment>> LockUnsentAttachmentsAsync(
+        Guid userId,
+        IReadOnlyList<Guid> ids,
+        CancellationToken cancellationToken)
+    {
+        var attachments = await dbContext.Attachments
+            .FromSql(
+                $"""
+                SELECT * FROM attachments
+                WHERE id = ANY({ids.ToArray()}) AND uploader_id = {userId} AND message_id IS NULL
+                ORDER BY id
+                FOR UPDATE
+                """)
+            .ToListAsync(cancellationToken);
+
+        return [.. ids.Join(attachments, id => id, attachment => attachment.Id, (_, attachment) => attachment)];
+    }
+
+    private async Task DeleteFilesAsync(Guid[] attachmentIds)
+    {
+        if (attachmentIds.Length == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await attachmentCleaner.DeleteAsync(attachmentIds, CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            // The message is deleted already, and nobody else can open the files. The worker tries again.
+            LogCleanupFailure(exception, attachmentIds.Length);
+        }
+    }
+
+    [LoggerMessage(LogLevel.Error, "Could not delete the {Count} attachments of a deleted message")]
+    private partial void LogCleanupFailure(Exception exception, int count);
 
     /// <summary>Finds a text that the user has written, even if it was deleted.</summary>
     private async Task<Result<Message>> FindOwnTextAsync(

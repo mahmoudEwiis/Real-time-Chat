@@ -17,6 +17,7 @@ public class UserRateLimitingTests(DatabaseApiFactory factory)
     [InlineData("ConversationChangesPerMinute", "PUT", "/api/conversations/direct/{0}")]
     [InlineData("ConversationChangesPerMinute", "POST", "/api/groups")]
     [InlineData("ConversationChangesPerMinute", "POST", "/api/groups/{0}/members")]
+    [InlineData("AttachmentsPerMinute", "POST", "/api/attachments")]
     [InlineData("UploadsPerMinute", "PUT", "/api/users/me/avatar")]
     public async Task Each_user_has_their_own_limit(string limit, string method, string path)
     {
@@ -40,7 +41,7 @@ public class UserRateLimitingTests(DatabaseApiFactory factory)
             if (method != "GET")
             {
                 // The upload is only found with a form, like the one a browser sends.
-                request.Content = limit == "UploadsPerMinute"
+                request.Content = limit is "UploadsPerMinute" or "AttachmentsPerMinute"
                     ? new MultipartFormDataContent { { new ByteArrayContent([1]), "file", "photo.png" } }
                     : JsonContent.Create(new { });
             }

@@ -178,4 +178,34 @@ public class MessageTests
         _conversation.Delete(message, Now);
         Assert.Throws<InvalidOperationException>(() => _conversation.React(message, _omar, "👍", Now));
     }
+
+    [Fact]
+    public void Attachments_are_sent_once_and_by_their_uploader()
+    {
+        var photo = Attachment.CreateImage(_sara, "a.webp", 10, 4, 3, Now);
+        var file = Attachment.CreateFile(_sara, "b.pdf", 20, Now);
+
+        var message = _conversation.Post(_sara, Guid.NewGuid(), "", Now, attachments: [file, photo]);
+
+        Assert.Equal([(file.Id, 0), (photo.Id, 1)], message.Attachments.Select(item => (item.Id, item.Position)));
+        Assert.All(message.Attachments, item => Assert.Equal(message.Id, item.MessageId));
+        Assert.Throws<InvalidOperationException>(
+            () => _conversation.Post(_sara, Guid.NewGuid(), "Again", Now, attachments: [file]));
+        Assert.Throws<InvalidOperationException>(() => _conversation.Post(
+            _omar, Guid.NewGuid(), "Mine", Now, attachments: [Attachment.CreateFile(_sara, "c.pdf", 1, Now)]));
+
+        _conversation.Delete(message, Now);
+        Assert.Empty(message.Attachments);
+    }
+
+    [Fact]
+    public void Message_has_a_limited_number_of_attachments()
+    {
+        var files = Enumerable.Range(0, Message.MaxAttachments + 1)
+            .Select(_ => Attachment.CreateFile(_sara, "a.pdf", 1, Now))
+            .ToList();
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => _conversation.Post(_sara, Guid.NewGuid(), "Many", Now, attachments: files));
+    }
 }

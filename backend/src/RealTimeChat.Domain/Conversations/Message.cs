@@ -5,7 +5,9 @@ namespace RealTimeChat.Domain.Conversations;
 public sealed class Message : Entity
 {
     public const int BodyMaxLength = 4000;
+    public const int MaxAttachments = 10;
 
+    private readonly List<Attachment> _attachments = [];
     private readonly List<MessageReaction> _reactions = [];
 
     private Message()
@@ -28,7 +30,8 @@ public sealed class Message : Entity
     /// <summary>Chosen by the sender's device, so that sending again after a lost response creates no duplicate.</summary>
     public Guid ClientId { get; private set; }
 
-    /// <summary>The text, or the name of a group that was created or renamed. Empty for a deleted text and other notices.</summary>
+    /// <summary>The text, or the name of a group that was created or renamed. Empty for a deleted text and other notices.
+    /// Attachments can be sent without a text.</summary>
     public string Body { get; private set; } = null!;
 
     /// <summary>The other people whom a change of the group was about.</summary>
@@ -54,6 +57,8 @@ public sealed class Message : Entity
     /// </summary>
     public long ChangeNumber { get; private set; }
 
+    public IReadOnlyCollection<Attachment> Attachments => _attachments.AsReadOnly();
+
     public IReadOnlyCollection<MessageReaction> Reactions => _reactions.AsReadOnly();
 
     internal static Message Create(
@@ -63,16 +68,22 @@ public sealed class Message : Entity
         Guid clientId,
         string body,
         Message? replyTo,
+        IReadOnlyCollection<Attachment> attachments,
         DateTimeOffset now)
     {
-        CheckBody(body);
+        if (body.Length > 0 || attachments.Count == 0)
+        {
+            CheckBody(body);
+        }
+
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(attachments.Count, MaxAttachments, nameof(attachments));
         if (replyTo is not null
             && (replyTo.ConversationId != conversationId || replyTo is not { Kind: MessageKind.Text, DeletedAt: null }))
         {
             throw new ArgumentException("Only texts in the same conversation can be answered.", nameof(replyTo));
         }
 
-        return new Message
+        var message = new Message
         {
             ConversationId = conversationId,
             Number = number,
@@ -82,6 +93,13 @@ public sealed class Message : Entity
             ReplyToId = replyTo?.Id,
             SentAt = now,
         };
+        foreach (var attachment in attachments)
+        {
+            attachment.Send(message, message._attachments.Count);
+            message._attachments.Add(attachment);
+        }
+
+        return message;
     }
 
     internal static Message CreateNotice(
@@ -120,6 +138,7 @@ public sealed class Message : Entity
 
         Body = string.Empty;
         ReplyToId = null;
+        _attachments.Clear();
         _reactions.Clear();
         EditedAt = null;
         DeletedAt = now;

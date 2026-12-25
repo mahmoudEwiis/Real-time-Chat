@@ -57,6 +57,9 @@ public static class DependencyInjection
         services.AddScoped<IConversationService, ConversationService>();
         services.AddScoped<IGroupService, GroupService>();
         services.AddScoped<IMessageService, MessageService>();
+        services.AddScoped<IAttachmentService, AttachmentService>();
+        services.AddScoped<AttachmentCleaner>();
+        services.AddHostedService<AttachmentCleanupWorker>();
         services.AddScoped<IReceiptService, ReceiptService>();
         services.AddScoped<ITypingService, TypingService>();
 

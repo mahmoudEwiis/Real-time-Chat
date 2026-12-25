@@ -49,7 +49,7 @@ public class DeleteMessageTests(DatabaseApiFactory factory)
         await DeleteAsync(sara, secret);
 
         var reply = (await ReadAsync(sara, conversation.Id, "")).Items[0].ReplyTo;
-        Assert.Equal(new RepliedMessageResponse(secret.Id, secret.Number, null, null, null), reply);
+        Assert.Equal(new RepliedMessageResponse(secret.Id, secret.Number, null, null, null, null), reply);
         using var late = await TrySendAsync(omar, conversation.Id, "Why?", replyToId: secret.Id);
         await ProblemAssert.HasCodeAsync(late, HttpStatusCode.NotFound, "messages.reply_not_found");
     }

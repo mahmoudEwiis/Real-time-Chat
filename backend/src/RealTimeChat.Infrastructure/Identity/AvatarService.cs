@@ -2,19 +2,24 @@ using Microsoft.EntityFrameworkCore;
 using RealTimeChat.Application.Storage;
 using RealTimeChat.Application.Users;
 using RealTimeChat.Domain.Common;
+using RealTimeChat.Infrastructure.Imaging;
 using RealTimeChat.Infrastructure.Persistence;
 
 namespace RealTimeChat.Infrastructure.Identity;
 
 internal sealed class AvatarService(ApplicationDbContext dbContext, IFileStorage storage) : IAvatarService
 {
+    private const int Size = 512;
+
     public async Task<Result<UserResponse>> SetAsync(Guid userId, Stream image, CancellationToken cancellationToken)
     {
-        await using var avatar = AvatarImage.Create(image);
-        if (avatar is null)
+        using var original = UploadedImage.Decode(image);
+        if (original is null)
         {
             return UserErrors.InvalidAvatar;
         }
+
+        await using var avatar = original.Draw(Size, Size);
 
         var avatarId = Guid.NewGuid();
         await storage.SaveAsync(GetKey(avatarId), avatar, cancellationToken);

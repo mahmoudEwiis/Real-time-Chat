@@ -32,7 +32,7 @@ internal static class NameRules
                 continue;
             }
 
-            if (_blanks.Contains(rune.Value) || IsForbidden(Rune.GetUnicodeCategory(rune)))
+            if (IsHidden(rune))
             {
                 return false;
             }
@@ -42,6 +42,10 @@ internal static class NameRules
 
         return isVisible;
     }
+
+    /// <summary>Whether a character is invisible, although it changes the text or takes up space.</summary>
+    internal static bool IsHidden(Rune rune) =>
+        _blanks.Contains(rune.Value) || IsForbidden(Rune.GetUnicodeCategory(rune));
 
     private static bool IsForbidden(UnicodeCategory category) => category
         is UnicodeCategory.Control

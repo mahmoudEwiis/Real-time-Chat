@@ -15,6 +15,7 @@ internal static class RateLimitingExtensions
     public const string MessagesPolicy = "messages";
     public const string SearchPolicy = "search";
     public const string ConversationChangesPolicy = "conversation-changes";
+    public const string AttachmentsPolicy = "attachments";
     public const string UploadsPolicy = "uploads";
 
     public static IServiceCollection AddApiRateLimiting(this IServiceCollection services)
@@ -39,6 +40,7 @@ internal static class RateLimitingExtensions
             limiter.AddPolicy(SearchPolicy, context => PerUser(context, options => options.SearchesPerMinute));
             limiter.AddPolicy(
                 ConversationChangesPolicy, context => PerUser(context, options => options.ConversationChangesPerMinute));
+            limiter.AddPolicy(AttachmentsPolicy, context => PerUser(context, options => options.AttachmentsPerMinute));
             limiter.AddPolicy(UploadsPolicy, context => PerUser(context, options => options.UploadsPerMinute));
         });
     }

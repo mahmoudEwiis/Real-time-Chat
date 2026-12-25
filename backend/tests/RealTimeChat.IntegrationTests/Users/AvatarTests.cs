@@ -9,14 +9,6 @@ namespace RealTimeChat.IntegrationTests.Users;
 
 public class AvatarTests(DatabaseApiFactory factory)
 {
-    // An EXIF block whose only entry says "rotate 90 degrees clockwise to display".
-    private static readonly byte[] RotatedExif =
-    [
-        0xFF, 0xE1, 0x00, 0x22, .. "Exif\0\0"u8,
-        .. "MM"u8, 0x00, 0x2A, 0x00, 0x00, 0x00, 0x08,
-        0x00, 0x01, 0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    ];
-
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -24,7 +16,7 @@ public class AvatarTests(DatabaseApiFactory factory)
     {
         using var client = await SignedInClient.CreateAsync(factory);
 
-        var user = await UploadAsync(client, CreateImage(800, 300, SKEncodedImageFormat.Png));
+        var user = await UploadAsync(client, TestImage.Create(800, 300, SKEncodedImageFormat.Png));
 
         using var anonymous = factory.CreateClient();
         using var response = await anonymous.GetAsync(user.AvatarUrl, Token);
@@ -38,8 +30,7 @@ public class AvatarTests(DatabaseApiFactory factory)
     public async Task Photo_orientation_is_applied_and_metadata_removed()
     {
         using var client = await SignedInClient.CreateAsync(factory);
-        var jpeg = CreateImage(400, 400, SKEncodedImageFormat.Jpeg);
-        byte[] rotated = [.. jpeg[..2], .. RotatedExif, .. jpeg[2..]];
+        var rotated = TestImage.CreateRotated(400, 400);
 
         var user = await UploadAsync(client, rotated);
 
@@ -56,8 +47,8 @@ public class AvatarTests(DatabaseApiFactory factory)
     public async Task Replacing_and_removing_delete_the_old_file()
     {
         using var client = await SignedInClient.CreateAsync(factory);
-        var first = await UploadAsync(client, CreateImage(50, 50, SKEncodedImageFormat.Png));
-        var second = await UploadAsync(client, CreateImage(50, 50, SKEncodedImageFormat.Webp));
+        var first = await UploadAsync(client, TestImage.Create(50, 50, SKEncodedImageFormat.Png));
+        var second = await UploadAsync(client, TestImage.Create(50, 50, SKEncodedImageFormat.Webp));
 
         Assert.Equal(HttpStatusCode.NotFound, await GetStatusAsync(client, first.AvatarUrl!));
         Assert.Equal(HttpStatusCode.OK, await GetStatusAsync(client, second.AvatarUrl!));
@@ -78,18 +69,6 @@ public class AvatarTests(DatabaseApiFactory factory)
 
         await ProblemAssert.HasCodeAsync(script, HttpStatusCode.BadRequest, "users.invalid_avatar");
         await ProblemAssert.HasCodeAsync(large, HttpStatusCode.BadRequest, "users.invalid_avatar");
-    }
-
-    private static byte[] CreateImage(int width, int height, SKEncodedImageFormat format)
-    {
-        using var bitmap = new SKBitmap(width, height);
-        using var canvas = new SKCanvas(bitmap);
-        using var paint = new SKPaint { Color = SKColors.Red };
-        canvas.Clear(SKColors.Blue);
-        canvas.DrawRect(0, 0, width / 2f, height, paint);
-        canvas.Flush();
-        using var data = bitmap.Encode(format, 95);
-        return data.ToArray();
     }
 
     private static async Task<UserResponse> UploadAsync(SignedInClient client, byte[] image)

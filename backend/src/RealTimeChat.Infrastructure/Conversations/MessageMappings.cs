@@ -7,6 +7,15 @@ namespace RealTimeChat.Infrastructure.Conversations;
 
 internal static class MessageMappings
 {
+    public static readonly Expression<Func<Attachment, AttachmentResponse>> ToAttachment = attachment =>
+        new AttachmentResponse(
+            attachment.Id,
+            attachment.Kind,
+            attachment.FileName,
+            attachment.Size,
+            attachment.Width,
+            attachment.Height);
+
     /// <param name="dbContext">The database that the messages come from.</param>
     /// <param name="readerId">Who will see the response. Replies must not reveal messages that are hidden from them, or deleted.</param>
     public static Expression<Func<Message, MessageResponse>> ToResponse(ApplicationDbContext dbContext, Guid readerId) =>
@@ -37,6 +46,11 @@ internal static class MessageMappings
                         .Select(user => user.DisplayName)
                         .First(),
                     Body = replied.Body.Substring(0, RepliedMessageResponse.BodyMaxLength),
+                    Attachment = replied.Attachments
+                        .AsQueryable()
+                        .OrderBy(attachment => attachment.Position)
+                        .Select(ToAttachment)
+                        .FirstOrDefault(),
                     IsVisible = replied.DeletedAt == null && dbContext.Set<ConversationMember>().Any(member =>
                         member.ConversationId == replied.ConversationId
                         && member.UserId == readerId
@@ -47,8 +61,14 @@ internal static class MessageMappings
                     replied.Number,
                     replied.IsVisible ? replied.SenderId : null,
                     replied.IsVisible ? replied.SenderName : null,
-                    replied.IsVisible ? replied.Body : null))
+                    replied.IsVisible ? replied.Body : null,
+                    replied.IsVisible ? replied.Attachment : null))
                 .FirstOrDefault(),
+            message.Attachments
+                .AsQueryable()
+                .OrderBy(attachment => attachment.Position)
+                .Select(ToAttachment)
+                .ToList(),
             message.Reactions
                 .OrderBy(reaction => reaction.ReactedAt)
                 .ThenBy(reaction => reaction.UserId)

@@ -45,6 +45,7 @@ public sealed record GroupResponse(
 /// <param name="Body">The text, or the name of a group that was created or renamed. Otherwise empty, also when it was deleted.</param>
 /// <param name="AffectedUsers">The other people whom a change of the group was about.</param>
 /// <param name="ReplyTo">The message that this one answers, if there is one.</param>
+/// <param name="Attachments">The files and images that were sent with it. The text is empty if there is only this.</param>
 /// <param name="Reactions">How people reacted to it, from the oldest reaction to the newest.</param>
 /// <param name="SentAt">When the server received it.</param>
 /// <param name="EditedAt">When the text was last edited, if it was.</param>
@@ -61,6 +62,7 @@ public sealed record MessageResponse(
     string Body,
     IReadOnlyList<AffectedUserResponse> AffectedUsers,
     RepliedMessageResponse? ReplyTo,
+    IReadOnlyList<AttachmentResponse> Attachments,
     IReadOnlyList<ReactionResponse> Reactions,
     DateTimeOffset SentAt,
     DateTimeOffset? EditedAt,
@@ -85,9 +87,17 @@ public sealed record AffectedUserResponse(Guid Id, string DisplayName);
 /// <param name="SenderId">The user who sent it.</param>
 /// <param name="SenderName">Their display name.</param>
 /// <param name="Body">The beginning of the text.</param>
-public sealed record RepliedMessageResponse(Guid Id, long Number, Guid? SenderId, string? SenderName, string? Body)
+/// <param name="Attachment">The first attachment, if there is one.</param>
+public sealed record RepliedMessageResponse(
+    Guid Id,
+    long Number,
+    Guid? SenderId,
+    string? SenderName,
+    string? Body,
+    AttachmentResponse? Attachment)
 {
     public const int BodyMaxLength = 200;
 
-    public RepliedMessageResponse WithoutContent() => new(Id, Number, SenderId: null, SenderName: null, Body: null);
+    public RepliedMessageResponse WithoutContent() =>
+        new(Id, Number, SenderId: null, SenderName: null, Body: null, Attachment: null);
 }

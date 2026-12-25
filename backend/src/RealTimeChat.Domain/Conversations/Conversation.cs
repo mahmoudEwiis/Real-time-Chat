@@ -94,9 +94,16 @@ public sealed class Conversation : Entity
     /// Creates the next message. The caller checks that the sender is a member, and makes sure that
     /// simultaneous messages are saved one after the other, because each one needs its own number.
     /// </summary>
-    public Message Post(Guid senderId, Guid clientId, string body, DateTimeOffset now, Message? replyTo = null)
+    public Message Post(
+        Guid senderId,
+        Guid clientId,
+        string body,
+        DateTimeOffset now,
+        Message? replyTo = null,
+        IReadOnlyCollection<Attachment>? attachments = null)
     {
-        var message = Message.Create(Id, LastMessageNumber + 1, senderId, clientId, body, replyTo, now);
+        var message = Message.Create(
+            Id, LastMessageNumber + 1, senderId, clientId, body, replyTo, attachments ?? [], now);
         LastMessageNumber = message.Number;
         LastActivityAt = now;
 
@@ -116,7 +123,7 @@ public sealed class Conversation : Entity
 
     /// <summary>
     /// Removes the text of a message for everybody. The same rules apply as for <see cref="Edit"/>,
-    /// but the message needs its reactions, because they are removed too.
+    /// but the message needs its reactions and attachments, because they are removed too.
     /// </summary>
     public void Delete(Message message, DateTimeOffset now)
     {

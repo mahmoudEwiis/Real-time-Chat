@@ -10,7 +10,8 @@ internal sealed class ConversationConfiguration :
     IEntityTypeConfiguration<Conversation>,
     IEntityTypeConfiguration<ConversationMember>,
     IEntityTypeConfiguration<Message>,
-    IEntityTypeConfiguration<MessageReaction>
+    IEntityTypeConfiguration<MessageReaction>,
+    IEntityTypeConfiguration<Attachment>
 {
     public const string DirectKeyIndex = "ix_conversations_direct_key";
     public const string ClientIdIndex = "ix_messages_sender_id_client_id";
@@ -92,6 +93,26 @@ internal sealed class ConversationConfiguration :
             .WithMany()
             .HasForeignKey(reaction => reaction.UserId)
             .HasConstraintName("fk_message_reactions_users_user_id")
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    public void Configure(EntityTypeBuilder<Attachment> builder)
+    {
+        builder.ToTable("attachments");
+        builder.Property(attachment => attachment.Id).ValueGeneratedNever();
+        builder.Property(attachment => attachment.Kind).HasConversion<string>().HasMaxLength(KindMaxLength);
+        builder.Property(attachment => attachment.FileName).HasMaxLength(Attachment.FileNameMaxLength);
+
+        // Finds the few that nobody has sent.
+        builder.HasIndex(attachment => attachment.UploadedAt).HasFilter("message_id IS NULL");
+
+        builder.HasOne<Message>()
+            .WithMany(message => message.Attachments)
+            .HasForeignKey(attachment => attachment.MessageId);
+        builder.HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(attachment => attachment.UploaderId)
+            .HasConstraintName("fk_attachments_users_uploader_id")
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

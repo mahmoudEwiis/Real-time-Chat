@@ -25,7 +25,7 @@ public class ReplyTests(DatabaseApiFactory factory)
         var answer = await SendAsync(omar, conversation.Id, "Yes", replyToId: question.Id);
 
         Assert.Equal(
-            new RepliedMessageResponse(question.Id, 1, sara.UserId, sara.User.DisplayName, new string('س', 200)),
+            new RepliedMessageResponse(question.Id, 1, sara.UserId, sara.User.DisplayName, new string('س', 200), null),
             answer.ReplyTo);
         Assert.Null(question.ReplyTo);
         await live.NextMessageAsync();
@@ -85,7 +85,7 @@ public class ReplyTests(DatabaseApiFactory factory)
         var answer = await SendAsync(omar, group.Id, "I know", replyToId: secret.Id);
         using var guessed = await TrySendAsync(mona, group.Id, "What?", replyToId: secret.Id);
 
-        var hidden = new RepliedMessageResponse(secret.Id, secret.Number, null, null, null);
+        var hidden = new RepliedMessageResponse(secret.Id, secret.Number, null, null, null, null);
         Assert.Equal("Secret", answer.ReplyTo!.Body);
         Assert.Equal(answer.ReplyTo, (await omarLive.NextMessageAsync()).ReplyTo);
         Assert.Equal(hidden, (await monaLive.NextMessageAsync()).ReplyTo);
