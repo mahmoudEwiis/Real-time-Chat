@@ -24,11 +24,9 @@ internal sealed class MessageService(
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        // Locks the conversation until the message is saved. Others who send to it wait here, so every
-        // message gets the next number, and a repeated request finds the message of the first one.
-        var conversation = await dbContext.Conversations
-            .FromSql($"SELECT * FROM conversations WHERE id = {conversationId} FOR UPDATE")
-            .SingleOrDefaultAsync(cancellationToken);
+        // Others who send to it wait here, so every message gets the next number, and a repeated
+        // request finds the message of the first one.
+        var conversation = await LockAsync(conversationId, cancellationToken);
 
         // A separate query, because the first one would not notice that the sender was removed while it waited.
         if (conversation is null
@@ -84,20 +82,55 @@ internal sealed class MessageService(
         await transaction.CommitAsync(cancellationToken);
 
         // The message is sent now, so tell the others even when the sender disconnects at this moment.
-        var response = await dbContext.Messages
-            .Where(message => message.Id == sent.Id)
-            .Select(MessageMappings.ToResponse(dbContext, senderId))
-            .SingleAsync(CancellationToken.None);
-        var members = await dbContext.Set<ConversationMember>()
-            .Where(member => member.ConversationId == conversationId)
-            .Select(member => new { member.UserId, member.HiddenUpToNumber })
-            .ToListAsync(CancellationToken.None);
-        foreach (var group in members.GroupBy(member => member.HiddenUpToNumber < (replyTo?.Number ?? long.MaxValue)))
+        var response = await GetAsync(sent.Id, senderId);
+        await TellMembersAsync(response, notifier.MessageSentAsync);
+
+        return response;
+    }
+
+    public async Task<Result<MessageResponse>> EditAsync(
+        Guid userId,
+        Guid conversationId,
+        Guid messageId,
+        EditMessageRequest request,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        // Changes are numbered, so they have to wait for each other as well.
+        var conversation = await LockAsync(conversationId, cancellationToken);
+        if (conversation is null
+            || await FindHiddenUpToAsync(userId, conversationId, cancellationToken) is not { } hiddenUpTo)
         {
-            // People who joined later must not see an older message through a reply to it.
-            var visible = group.Key ? response : response with { ReplyTo = response.ReplyTo?.WithoutContent() };
-            await notifier.MessageSentAsync([.. group.Select(member => member.UserId)], visible);
+            return ConversationErrors.NotFound;
         }
+
+        var message = await dbContext.Messages.SingleOrDefaultAsync(
+            item => item.Id == messageId && item.ConversationId == conversationId && item.Number > hiddenUpTo,
+            cancellationToken);
+        if (message is null)
+        {
+            return MessageErrors.NotFound;
+        }
+
+        if (message.SenderId != userId || message.Kind is not MessageKind.Text)
+        {
+            return MessageErrors.NotEditable;
+        }
+
+        var body = request.Body.Trim();
+        if (message.Body == body)
+        {
+            // Also happens when a device tries again because it did not get the answer.
+            return await GetAsync(messageId, userId);
+        }
+
+        conversation.Edit(message, body, timeProvider.GetUtcNow());
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        var response = await GetAsync(messageId, userId);
+        await TellMembersAsync(response, notifier.MessageEditedAsync);
 
         return response;
     }
@@ -146,11 +179,68 @@ internal sealed class MessageService(
             cancellationToken);
     }
 
+    public async Task<Result<CursorPage<MessageResponse>>> ListChangesAsync(
+        Guid userId,
+        Guid conversationId,
+        ListMessageChangesRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (await FindHiddenUpToAsync(userId, conversationId, cancellationToken) is not { } hiddenUpTo)
+        {
+            return ConversationErrors.NotFound;
+        }
+
+        return await ToPageAsync(
+            userId,
+            dbContext.Messages
+                .Where(message => message.ConversationId == conversationId
+                    && message.ChangeNumber > 0
+                    && message.ChangeNumber > request.After
+                    && message.Number > hiddenUpTo
+                    && (message.Number >= request.From || dbContext.Messages.Any(
+                        reply => reply.ReplyToId == message.Id && reply.Number >= request.From)))
+                .OrderBy(message => message.ChangeNumber),
+            request.Limit,
+            cancellationToken,
+            message => message.ChangeNumber);
+    }
+
+    /// <summary>Makes others who change the conversation wait until the transaction ends.</summary>
+    private Task<Conversation?> LockAsync(Guid conversationId, CancellationToken cancellationToken) =>
+        dbContext.Conversations
+            .FromSql($"SELECT * FROM conversations WHERE id = {conversationId} FOR UPDATE")
+            .SingleOrDefaultAsync(cancellationToken);
+
+    private Task<MessageResponse> GetAsync(Guid messageId, Guid readerId) =>
+        dbContext.Messages
+            .Where(message => message.Id == messageId)
+            .Select(MessageMappings.ToResponse(dbContext, readerId))
+            .SingleAsync(CancellationToken.None);
+
+    private async Task TellMembersAsync(
+        MessageResponse message,
+        Func<IReadOnlyCollection<Guid>, MessageResponse, Task> notifyAsync)
+    {
+        var members = await dbContext.Set<ConversationMember>()
+            .Where(member => member.ConversationId == message.ConversationId
+                && member.HiddenUpToNumber < message.Number)
+            .Select(member => new { member.UserId, member.HiddenUpToNumber })
+            .ToListAsync(CancellationToken.None);
+        var repliedNumber = message.ReplyTo?.Number ?? long.MaxValue;
+        foreach (var group in members.GroupBy(member => member.HiddenUpToNumber < repliedNumber))
+        {
+            // People who joined later must not see an older message through a reply to it.
+            var visible = group.Key ? message : message with { ReplyTo = message.ReplyTo?.WithoutContent() };
+            await notifyAsync([.. group.Select(member => member.UserId)], visible);
+        }
+    }
+
     private async Task<CursorPage<MessageResponse>> ToPageAsync(
         Guid readerId,
         IQueryable<Message> messages,
         int limit,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<MessageResponse, long>? getCursor = null)
     {
         // One extra row tells whether there is another page.
         var items = await messages
@@ -164,7 +254,8 @@ internal sealed class MessageService(
         }
 
         items.RemoveAt(limit);
-        return new CursorPage<MessageResponse>(items, items[^1].Number.ToString(CultureInfo.InvariantCulture));
+        var cursor = getCursor is null ? items[^1].Number : getCursor(items[^1]);
+        return new CursorPage<MessageResponse>(items, cursor.ToString(CultureInfo.InvariantCulture));
     }
 
     /// <summary>Returns up to which number messages are hidden from the user, or null if they are not a member.</summary>

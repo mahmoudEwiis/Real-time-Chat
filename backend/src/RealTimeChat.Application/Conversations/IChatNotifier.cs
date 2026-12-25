@@ -11,6 +11,9 @@ public interface IChatNotifier
     /// <summary>Goes to every device of the members, including the sender's other ones.</summary>
     Task MessageSentAsync(IReadOnlyCollection<Guid> memberIds, MessageResponse message);
 
+    /// <summary>Goes to every device of the members who can see the message.</summary>
+    Task MessageEditedAsync(IReadOnlyCollection<Guid> memberIds, MessageResponse message);
+
     Task ConversationAddedAsync(IReadOnlyCollection<Guid> userIds, ConversationAddedEvent added);
 
     Task ConversationRemovedAsync(IReadOnlyCollection<Guid> userIds, ConversationRemovedEvent removed);

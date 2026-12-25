@@ -1,5 +1,4 @@
 using FluentValidation;
-using RealTimeChat.Domain.Conversations;
 
 namespace RealTimeChat.Application.Conversations;
 
@@ -10,7 +9,5 @@ public sealed record SendMessageRequest(string Body, Guid? ReplyToId = null);
 internal sealed class SendMessageRequestValidator : AbstractValidator<SendMessageRequest>
 {
     public SendMessageRequestValidator() =>
-        RuleFor(request => request.Body)
-            .NotEmpty()
-            .MaximumLength(Message.BodyMaxLength);
+        RuleFor(request => request.Body).ValidBody();
 }

@@ -61,4 +61,39 @@ public sealed class MessagesController(IMessageService messageService) : Control
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error);
     }
+
+    /// <summary>Reads changes to messages that a device has, from the oldest change to the newest.</summary>
+    [HttpGet("changes")]
+    [ProducesResponseType<CursorPage<MessageResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ListChanges(
+        Guid conversationId,
+        [FromQuery] ListMessageChangesRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await messageService.ListChangesAsync(
+            User.GetUserId(), conversationId, request, cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error);
+    }
+
+    /// <summary>Replaces the text of the user's own message.</summary>
+    [HttpPut("{messageId:guid}/body")]
+    [EnableRateLimiting(RateLimitingExtensions.MessagesPolicy)]
+    [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Edit(
+        Guid conversationId,
+        Guid messageId,
+        EditMessageRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await messageService.EditAsync(
+            User.GetUserId(), conversationId, messageId, request, cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error);
+    }
 }

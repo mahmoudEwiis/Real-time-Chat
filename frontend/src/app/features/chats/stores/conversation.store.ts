@@ -103,6 +103,18 @@ export class ConversationStore {
     }
   }
 
+  /** Shows the new text when it is the newest message of its conversation. */
+  applyEdit(message: Message): void {
+    this.items.update(
+      (items) =>
+        items?.map((item) =>
+          item.lastMessage?.id === message.id && isNewer(message, item.lastMessage)
+            ? { ...item, lastMessage: message }
+            : item,
+        ) ?? null,
+    );
+  }
+
   /** The user has read everything up to this number on this device. */
   markRead(conversationId: string, readNumber: number): void {
     this.items.update(
@@ -227,6 +239,11 @@ function withRead(conversation: Conversation, readNumber: number): Conversation 
   };
 }
 
+/** Whether the first one is a later version of the same message. */
+function isNewer(a: Message | null, b: Message | null): boolean {
+  return a !== null && a.id === b?.id && a.changeNumber > b.changeNumber;
+}
+
 /** Messages can arrive or be read while the list is loading, and then the loaded list is behind. */
 function keepNewer(
   loaded: readonly Conversation[],
@@ -243,7 +260,12 @@ function keepNewer(
       return (known.lastMessage?.number ?? 0) > (item.lastMessage?.number ?? 0)
         ? // Changes to a group do not come with the messages, so only the loaded one has them.
           withRead({ ...known, group: item.group }, item.receipt.readNumber)
-        : withRead(item, known.receipt.readNumber);
+        : withRead(
+            isNewer(known.lastMessage, item.lastMessage)
+              ? { ...item, lastMessage: known.lastMessage }
+              : item,
+            known.receipt.readNumber,
+          );
     }),
   );
 }

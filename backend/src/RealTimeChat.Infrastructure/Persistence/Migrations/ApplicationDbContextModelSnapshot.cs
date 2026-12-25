@@ -257,6 +257,10 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_activity_at");
 
+                    b.Property<long>("LastChangeNumber")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_change_number");
+
                     b.Property<long>("LastMessageNumber")
                         .HasColumnType("bigint")
                         .HasColumnName("last_message_number");
@@ -337,6 +341,10 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(4000)")
                         .HasColumnName("body");
 
+                    b.Property<long>("ChangeNumber")
+                        .HasColumnType("bigint")
+                        .HasColumnName("change_number");
+
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uuid")
                         .HasColumnName("client_id");
@@ -344,6 +352,10 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ConversationId")
                         .HasColumnType("uuid")
                         .HasColumnName("conversation_id");
+
+                    b.Property<DateTimeOffset?>("EditedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("edited_at");
 
                     b.Property<string>("Kind")
                         .IsRequired()
@@ -372,6 +384,11 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ReplyToId")
                         .HasDatabaseName("ix_messages_reply_to_id");
+
+                    b.HasIndex("ConversationId", "ChangeNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_messages_conversation_id_change_number")
+                        .HasFilter("change_number > 0");
 
                     b.HasIndex("ConversationId", "Number")
                         .IsUnique()

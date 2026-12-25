@@ -16,13 +16,25 @@ export interface OutgoingMessage {
   readonly error: unknown;
 }
 
+/** A sent message whose text the user is changing. */
+export interface MessageEdit {
+  readonly message: Message;
+  readonly text: string;
+  readonly saving: boolean;
+  readonly error: unknown;
+}
+
 interface ThreadEvents {
   sent(message: Message): void;
+  edited(message: Message): void;
   unsentChanged(): void;
 }
 
 /** After a longer absence, the newest messages matter more than a complete list. */
 const MAX_MISSED_PAGES = 5;
+
+/** As long as the quotes that the API returns. */
+const QUOTE_LENGTH = 200;
 
 /** The messages of one conversation. */
 export class Thread {
@@ -35,6 +47,10 @@ export class Thread {
   private readonly offline = signal(false);
   private readonly backoff = new Backoff();
   private sending = false;
+  /** The device knows every change up to this one. */
+  private knownChange = 0;
+  /** Whether there may be changes that it was not told about. */
+  private changesMissed = false;
   private closed = false;
 
   // One request at a time, so a page is never merged into a list that another one is replacing.
@@ -47,6 +63,10 @@ export class Thread {
   readonly draft = signal('');
   /** The message that the draft answers. */
   readonly replyingTo = signal<RepliedMessage | null>(null);
+
+  private readonly currentEdit = signal<MessageEdit | null>(null);
+  /** Separate from the draft, which is still there afterwards. */
+  readonly edit = this.currentEdit.asReadonly();
 
   /** From the oldest to the newest, without gaps. Null until the first page has been loaded. */
   readonly messages = this.items.asReadonly();
@@ -70,7 +90,10 @@ export class Thread {
   /** Loads the newest messages. */
   refresh(): Promise<void> {
     return this.load(
-      () => this.loadNewest(),
+      async () => {
+        await this.loadNewest();
+        await this.loadChanges();
+      },
       () => this.refresh(),
     );
   }
@@ -86,11 +109,13 @@ export class Thread {
           );
           this.items.update((current) => merge(current ?? [], missed.items));
           if (missed.nextCursor === null) {
+            await this.loadChanges();
             return;
           }
         }
 
         await this.loadNewest();
+        await this.loadChanges();
       },
       () => this.sync(),
     );
@@ -119,6 +144,60 @@ export class Thread {
   async receive(message: Message): Promise<void> {
     await this.add(message);
     this.latestReceived.set(message);
+  }
+
+  /** Shows a new text of a message that is here. */
+  async receiveEdit(message: Message): Promise<void> {
+    this.apply([message]);
+    if (this.loading()) {
+      // An answer that is on its way may contain the old text.
+      await this.loadQueue;
+      this.apply([message]);
+    }
+  }
+
+  /** The next time that messages are loaded, changes to the others are loaded too. */
+  expectChanges(): void {
+    this.changesMissed = true;
+  }
+
+  startEdit(message: Message): void {
+    this.currentEdit.set({ message, text: message.body, saving: false, error: null });
+  }
+
+  changeEdit(text: string): void {
+    this.currentEdit.update((edit) => edit && { ...edit, text });
+  }
+
+  cancelEdit(): void {
+    this.currentEdit.set(null);
+  }
+
+  async saveEdit(): Promise<void> {
+    const edit = this.currentEdit();
+    if (edit === null || edit.saving) {
+      return;
+    }
+
+    const { id, body } = edit.message;
+    const text = edit.text.trim();
+    if (text === body) {
+      this.cancelEdit();
+      return;
+    }
+
+    // The user may have cancelled, or started to edit another message, before the answer arrives.
+    const update = (next: MessageEdit | null) =>
+      this.currentEdit.update((current) => (current?.message.id === id ? next : current));
+    update({ ...edit, saving: true, error: null });
+    try {
+      const edited = await firstValueFrom(this.chat.editMessage(this.conversationId, id, text));
+      void this.receiveEdit(edited);
+      this.events.edited(edited);
+      update(null);
+    } catch (error) {
+      update({ ...edit, saving: false, error });
+    }
   }
 
   /** Sends the text, as an answer if the user has chosen a message. */
@@ -221,14 +300,75 @@ export class Thread {
     this.events.unsentChanged();
   }
 
-  private async loadNewest(): Promise<void> {
+  /** Loads changes to the messages that are here, if some may have been missed. */
+  private async loadChanges(): Promise<void> {
+    if (!this.changesMissed) {
+      return;
+    }
+
+    // Set again by an interruption that happens from now on.
+    this.changesMissed = false;
+    try {
+      for (let page = 0; page < MAX_MISSED_PAGES; page++) {
+        const oldest = this.items()?.[0];
+        if (oldest === undefined) {
+          return;
+        }
+
+        const changes = await firstValueFrom(
+          this.chat.listChanges(this.conversationId, this.knownChange, oldest.number),
+        );
+        this.apply(changes.items);
+        this.knownChange = changes.items.at(-1)?.changeNumber ?? this.knownChange;
+        if (changes.nextCursor === null) {
+          return;
+        }
+      }
+
+      await this.loadNewest(true);
+    } catch (error) {
+      this.changesMissed = true;
+      throw error;
+    }
+  }
+
+  /** Replaces older versions of messages, also where they are quoted. */
+  private apply(changed: readonly Message[]): void {
+    const items = this.items();
+    if (items === null) {
+      return;
+    }
+
+    // Changes can arrive in a different order than they were made.
+    const latest = new Map(changed.map((message) => [message.id, message]));
+    for (const item of items) {
+      if (item.changeNumber >= (latest.get(item.id)?.changeNumber ?? Infinity)) {
+        latest.set(item.id, item);
+      }
+    }
+
+    this.items.set(
+      items.map((item) => {
+        const message = latest.get(item.id) ?? item;
+        const quoted = message.replyTo && latest.get(message.replyTo.id);
+        return message.replyTo && quoted
+          ? { ...message, replyTo: { ...message.replyTo, body: beginningOf(quoted.body) } }
+          : message;
+      }),
+    );
+  }
+
+  private async loadNewest(replace = false): Promise<void> {
     const page = await firstValueFrom(this.chat.listMessages(this.conversationId));
     const newest = [...page.items].reverse();
     const current = this.items();
 
     // Too much was missed to connect both parts, so continue from the new one.
-    if (current === null || (newest[0]?.number ?? 0) > lastNumber(current) + 1) {
+    if (replace || current === null || (newest[0]?.number ?? 0) > lastNumber(current) + 1) {
       this.items.set(newest);
+      // Later changes to these messages have higher numbers than all of them.
+      this.knownChange = Math.max(0, ...newest.map((message) => message.changeNumber));
+      this.changesMissed = false;
       this.olderCursor.set(page.nextCursor);
     } else {
       this.items.set(merge(current, newest));
@@ -260,7 +400,19 @@ function lastNumber(messages: readonly Message[]): number {
   return messages.at(-1)?.number ?? 0;
 }
 
+/** Counts characters like the API does, so that no emoji is cut in half. */
+function beginningOf(body: string): string {
+  return [...body].slice(0, QUOTE_LENGTH).join('');
+}
+
+/** An answer can be older than a change that has already arrived. */
 function merge(a: readonly Message[], b: readonly Message[]): readonly Message[] {
-  const byNumber = new Map([...a, ...b].map((message) => [message.number, message]));
+  const byNumber = new Map(a.map((message) => [message.number, message]));
+  for (const message of b) {
+    const known = byNumber.get(message.number);
+    if (known === undefined || message.changeNumber >= known.changeNumber) {
+      byNumber.set(message.number, message);
+    }
+  }
   return [...byNumber.values()].sort((first, second) => first.number - second.number);
 }

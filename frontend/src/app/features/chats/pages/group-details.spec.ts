@@ -70,6 +70,8 @@ describe('Group details', () => {
         affectedUsers: [],
         replyTo: null,
         sentAt: '2020-01-01T10:00:00Z',
+        editedAt: null,
+        changeNumber: 0,
       },
       lastActivityAt: '2020-01-01T10:00:00Z',
     };

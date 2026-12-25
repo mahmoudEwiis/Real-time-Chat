@@ -63,6 +63,8 @@ describe('Chats', () => {
         affectedUsers: [],
         replyTo: null,
         sentAt: at,
+        editedAt: null,
+        changeNumber: 0,
       },
     };
   }

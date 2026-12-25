@@ -28,6 +28,9 @@ public sealed class Conversation : Entity
     /// <summary>The number of the newest message, or 0 when there is none.</summary>
     public long LastMessageNumber { get; private set; }
 
+    /// <summary>The number of the latest change to a message, or 0 when none has changed.</summary>
+    public long LastChangeNumber { get; private set; }
+
     /// <summary>When the newest message was sent, or when the conversation started.</summary>
     public DateTimeOffset LastActivityAt { get; private set; }
 
@@ -98,6 +101,21 @@ public sealed class Conversation : Entity
         LastActivityAt = now;
 
         return message;
+    }
+
+    /// <summary>
+    /// Replaces the text of a message. The caller checks who may do this, and makes sure that
+    /// simultaneous changes wait, like for <see cref="Post"/>.
+    /// </summary>
+    public void Edit(Message message, string body, DateTimeOffset now)
+    {
+        if (message.ConversationId != Id)
+        {
+            throw new ArgumentException("The message belongs to another conversation.", nameof(message));
+        }
+
+        message.Edit(body, LastChangeNumber + 1, now);
+        LastChangeNumber = message.ChangeNumber;
     }
 
     /// <summary>

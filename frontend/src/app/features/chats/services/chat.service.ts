@@ -52,6 +52,28 @@ export class ChatService {
     );
   }
 
+  editMessage(conversationId: string, id: string, body: string): Observable<Message> {
+    return this.http.put<Message>(['conversations', conversationId, 'messages', id, 'body'], {
+      body,
+    });
+  }
+
+  /**
+   * Reads changes to messages that are already here.
+   * @param after the number of the last known change
+   * @param from the number of the oldest message that is here
+   */
+  listChanges(
+    conversationId: string,
+    after: number,
+    from: number,
+  ): Observable<CursorPage<Message>> {
+    return this.http.get<CursorPage<Message>>(
+      ['conversations', conversationId, 'messages', 'changes'],
+      { query: { after, from } },
+    );
+  }
+
   /** Reports how far the user has received and read the conversation. */
   acknowledge(conversationId: string, receipt: Receipt): Observable<Receipt> {
     return this.http.put<Receipt>(['conversations', conversationId, 'receipt'], receipt);

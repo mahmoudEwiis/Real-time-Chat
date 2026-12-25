@@ -32,4 +32,22 @@ public interface IMessageService
         Guid conversationId,
         ListMissedMessagesRequest request,
         CancellationToken cancellationToken);
+
+    /// <summary>Replaces the text of a message that the user has written.</summary>
+    Task<Result<MessageResponse>> EditAsync(
+        Guid userId,
+        Guid conversationId,
+        Guid messageId,
+        EditMessageRequest request,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Reads messages that changed after a device has loaded them, or that are quoted by one of
+    /// those. The cursor is the number of the change to continue after.
+    /// </summary>
+    Task<Result<CursorPage<MessageResponse>>> ListChangesAsync(
+        Guid userId,
+        Guid conversationId,
+        ListMessageChangesRequest request,
+        CancellationToken cancellationToken);
 }

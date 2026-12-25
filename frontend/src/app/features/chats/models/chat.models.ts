@@ -49,6 +49,9 @@ export interface Message {
   /** The message that this one answers. */
   readonly replyTo: RepliedMessage | null;
   readonly sentAt: string;
+  readonly editedAt: string | null;
+  /** Grows with every change, so the version with the highest one is the current one. */
+  readonly changeNumber: number;
 }
 
 export interface Presence {

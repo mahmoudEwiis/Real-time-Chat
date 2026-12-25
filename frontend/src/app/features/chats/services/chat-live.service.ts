@@ -45,6 +45,7 @@ export class ChatLiveService {
       typing.stop(message.conversationId, message.senderId);
       threads.receive(message);
     });
+    hub.on('MessageEdited', (message: Message) => threads.receiveEdit(message));
     // Both need the current state from the server. The list asks for it once, even when they coincide.
     hub.on('ConversationAdded', () => void conversations.refresh());
     hub.on('ConversationChanged', ({ conversationId }: ConversationEvent) => {
@@ -73,6 +74,7 @@ export class ChatLiveService {
 
     this.onConnected(() => {
       void conversations.refresh();
+      threads.expectChanges();
       threads.resumeSending();
     });
 

@@ -95,6 +95,7 @@ import { TypingStore } from '../stores/typing.store';
           [thread]="thread()"
           [isGroup]="conversation.value().group !== null"
           (reply)="replyTo($event)"
+          (edit)="edit($event)"
           #list
         />
         @if (thread().error()) {
@@ -188,7 +189,13 @@ export class ConversationPage {
   }
 
   protected replyTo({ id, number, senderId, senderName, body }: Message): void {
+    this.thread().cancelEdit();
     this.thread().replyingTo.set({ id, number, senderId, senderName, body });
+    this.composer()?.focus();
+  }
+
+  protected edit(message: Message): void {
+    this.thread().startEdit(message);
     this.composer()?.focus();
   }
 

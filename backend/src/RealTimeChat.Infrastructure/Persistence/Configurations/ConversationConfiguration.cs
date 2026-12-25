@@ -58,6 +58,10 @@ internal sealed class ConversationConfiguration :
 
         // Also serves reading the history of a conversation page by page.
         builder.HasIndex(message => new { message.ConversationId, message.Number }).IsUnique();
+        // Few messages change, so only those are in the index.
+        builder.HasIndex(message => new { message.ConversationId, message.ChangeNumber })
+            .HasFilter("change_number > 0")
+            .IsUnique();
         builder.HasIndex(message => new { message.SenderId, message.ClientId })
             .HasDatabaseName(ClientIdIndex)
             .IsUnique();

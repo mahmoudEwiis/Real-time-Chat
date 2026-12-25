@@ -87,4 +87,31 @@ public class MessageTests
         Assert.Throws<ArgumentException>(() => elsewhere.Post(_omar, Guid.NewGuid(), "Here", Now, question));
         Assert.Throws<ArgumentException>(() => elsewhere.Post(_omar, Guid.NewGuid(), "Nice", Now, notice));
     }
+
+    [Fact]
+    public void Changes_are_numbered_across_the_conversation()
+    {
+        var first = _conversation.Post(_sara, Guid.NewGuid(), "1", Now);
+        var second = _conversation.Post(_omar, Guid.NewGuid(), "2", Now);
+
+        _conversation.Edit(second, "two", Now.AddMinutes(1));
+        _conversation.Edit(first, "one", Now.AddMinutes(2));
+
+        Assert.Equal(("one", 2, Now.AddMinutes(2)), (first.Body, first.ChangeNumber, first.EditedAt));
+        Assert.Equal(("two", 1, Now.AddMinutes(1)), (second.Body, second.ChangeNumber, second.EditedAt));
+        Assert.Equal((2, 2, Now), (_conversation.LastChangeNumber, _conversation.LastMessageNumber, _conversation.LastActivityAt));
+    }
+
+    [Fact]
+    public void Only_texts_of_the_conversation_can_be_edited()
+    {
+        var group = Conversation.StartGroup("Friends", _sara, [_omar], Now);
+        var notice = group.Announce(MessageKind.GroupCreated, _sara, [], Now);
+        var message = _conversation.Post(_sara, Guid.NewGuid(), "Hello", Now);
+
+        Assert.Throws<InvalidOperationException>(() => group.Edit(notice, "Hi", Now));
+        Assert.Throws<ArgumentException>(() => group.Edit(message, "Hi", Now));
+        Assert.Throws<ArgumentException>(() => _conversation.Edit(message, " ", Now));
+        Assert.Equal((0, 0), (group.LastChangeNumber, _conversation.LastChangeNumber));
+    }
 }

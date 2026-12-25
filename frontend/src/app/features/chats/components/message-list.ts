@@ -134,6 +134,9 @@ const NEWEST_MARGIN = 50;
                     </p>
                   } @else if (!row.error) {
                     <p class="flex items-center justify-end gap-1 text-xs text-ink-muted">
+                      @if (row.message?.editedAt) {
+                        <span>{{ t('messages.edited') }}</span>
+                      }
                       <time [attr.datetime]="row.at">{{ row.time }}</time>
                       @if (row.status) {
                         <app-message-status-icon [status]="row.status" />
@@ -154,6 +157,18 @@ const NEWEST_MARGIN = 50;
                   >
                     <app-icon name="reply" />
                   </button>
+                  @if (row.isOwn) {
+                    <button
+                      type="button"
+                      class="message-action button-icon size-10 text-ink-muted hover:text-brand"
+                      appTooltipSide="top"
+                      [appTooltip]="t('edits.edit')"
+                      [attr.aria-label]="t('edits.edit')"
+                      (click)="edit.emit(message)"
+                    >
+                      <app-icon name="edit" />
+                    </button>
+                  }
                 }
               </div>
               @if (row.isOwn) {
@@ -206,6 +221,8 @@ export class MessageList implements OnInit {
   readonly isGroup = input.required<boolean>();
   /** The user wants to answer this message. */
   readonly reply = output<Message>();
+  /** The user wants to change this message. */
+  readonly edit = output<Message>();
 
   private readonly i18n = inject(I18nService);
   private readonly user = inject(AuthStore).user;

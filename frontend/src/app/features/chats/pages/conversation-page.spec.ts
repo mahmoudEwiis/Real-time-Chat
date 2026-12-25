@@ -71,6 +71,8 @@ describe('Messages', () => {
       affectedUsers: [],
       replyTo: null,
       sentAt: '2020-01-01T10:00:00Z',
+      editedAt: null,
+      changeNumber: 0,
       ...values,
     };
   }
@@ -125,6 +127,7 @@ describe('Messages', () => {
     after = 0,
     nextCursor: string | null = null,
     presence = offline,
+    changed: Message[] = [],
   ) {
     hub.connect();
     (await next('/api/conversations/with-omar')).flush(conversation(null, presence));
@@ -133,6 +136,9 @@ describe('Messages', () => {
       nextCursor: null,
     });
     (await next(`${MESSAGES}/missed?after=${after}`)).flush({ items: missed, nextCursor });
+    if (nextCursor === null && (after > 0 || missed.length > 0)) {
+      (await next(/\/messages\/changes\?/)).flush({ items: changed, nextCursor: null });
+    }
   }
 
   function type(text: string) {
@@ -231,6 +237,82 @@ describe('Messages', () => {
 
     await vi.waitFor(() => expect(list()).toContain(en['replies.hidden']));
     expect(page.querySelector('button:has(app-message-quote)')).toBeNull();
+  });
+
+  it('edits an own message without losing the draft', async () => {
+    await open([message(2, 'sara', { body: 'Helo' }), message(1, 'omar')]);
+    const edits = page.querySelectorAll<HTMLButtonElement>('app-message-list [aria-label="Edit"]');
+    expect(edits).toHaveLength(1);
+    type('A draft');
+
+    edits[0].click();
+    await vi.waitFor(() => expect(field().value).toBe('Helo'));
+    type('Hello');
+    press();
+    const refused = await next(`${MESSAGES}/message-2/body`);
+    expect(refused.request.method).toBe('PUT');
+    expect(refused.request.body).toEqual({ body: 'Hello' });
+    refused.flush({ code: 'rate_limited' }, { status: 429, statusText: 'Too Many Requests' });
+    await vi.waitFor(() =>
+      expect(page.querySelector('app-composer')?.textContent).toContain(en['errors.rate_limited']),
+    );
+    expect(field().value).toBe('Hello');
+
+    press();
+    const edited = message(2, 'sara', { body: 'Hello', editedAt: 'later', changeNumber: 1 });
+    (await next(`${MESSAGES}/message-2/body`)).flush(edited);
+
+    await vi.waitFor(() => expect(bodies()).toEqual(['Message 1', 'Hello']));
+    expect(list()).toContain(en['messages.edited']);
+    await vi.waitFor(() => expect(field().value).toBe('A draft'));
+    expect(page.querySelector('app-conversation-list li')?.textContent).toContain('Hello');
+  });
+
+  it('leaves a message alone when editing is cancelled or changes nothing', async () => {
+    await open([message(1, 'sara')]);
+    const edit = page.querySelector<HTMLButtonElement>('app-message-list [aria-label="Edit"]')!;
+
+    edit.click();
+    await vi.waitFor(() => expect(field().value).toBe('Message 1'));
+    type('Something else');
+    field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await vi.waitFor(() => expect(field().value).toBe(''));
+
+    edit.click();
+    await vi.waitFor(() => expect(field().value).toBe('Message 1'));
+    press();
+    await vi.waitFor(() => expect(field().value).toBe(''));
+    expect(bodies()).toEqual(['Message 1']);
+  });
+
+  it('shows the latest version of an edited message, also in replies to it', async () => {
+    const original = { id: 'message-1', number: 1, senderId: 'id-omar', senderName: 'omar' };
+    await open([
+      message(2, 'sara', { replyTo: { ...original, body: 'Message 1' } }),
+      message(1, 'omar'),
+    ]);
+
+    hub.send('MessageEdited', message(1, 'omar', { body: 'New', changeNumber: 2 }));
+    hub.send('MessageEdited', message(1, 'omar', { body: 'Old', changeNumber: 1 }));
+
+    await vi.waitFor(() => expect(bodies()).toEqual(['New', 'Message 2']));
+    expect(page.querySelector('app-message-quote')?.textContent).toContain('New');
+  });
+
+  it('asks for changes that were missed', async () => {
+    await open([message(2, 'omar', { changeNumber: 4 }), message(1, 'omar')]);
+    const changed = message(1, 'omar', { body: 'Changed', changeNumber: 5 });
+
+    hub.connect();
+    (await next('/api/conversations/with-omar')).flush(conversation(null));
+    (await next('/api/conversations')).flush({ items: [conversation(null)], nextCursor: null });
+    (await next(`${MESSAGES}/missed?after=2`)).flush({ items: [], nextCursor: null });
+    (await next(`${MESSAGES}/changes?after=4&from=1`)).flush({
+      items: [changed],
+      nextCursor: null,
+    });
+
+    await vi.waitFor(() => expect(bodies()).toEqual(['Changed', 'Message 2']));
   });
 
   it('adds older messages above', async () => {
@@ -411,6 +493,7 @@ describe('Messages', () => {
       items: [message(4, 'omar')],
       nextCursor: null,
     });
+    (await next(/\/messages\/changes\?/)).flush({ items: [], nextCursor: null });
 
     await vi.waitFor(() =>
       expect(bodies()).toEqual(['Message 1', 'Message 2', 'Message 3', 'Message 4']),
@@ -656,6 +739,7 @@ describe('Messages', () => {
       hub.connect();
       (await next('/api/conversations/with-omar')).flush(conversation(null));
       (await next(`${MESSAGES}/missed?after=1`)).flush({ items: [], nextCursor: null });
+      (await next(/\/messages\/changes\?/)).flush({ items: [], nextCursor: null });
       const older = await next('/api/conversations');
 
       look();

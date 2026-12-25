@@ -37,6 +37,15 @@ public sealed class Message : Entity
 
     public DateTimeOffset SentAt { get; private set; }
 
+    /// <summary>When the text was last edited. Null if it is still the first one.</summary>
+    public DateTimeOffset? EditedAt { get; private set; }
+
+    /// <summary>
+    /// The position of the last change among all changes to messages of the conversation. Devices use
+    /// it to ask for what they missed. 0 if the message never changed.
+    /// </summary>
+    public long ChangeNumber { get; private set; }
+
     internal static Message Create(
         Guid conversationId,
         long number,
@@ -46,8 +55,7 @@ public sealed class Message : Entity
         Message? replyTo,
         DateTimeOffset now)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(body);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(body.Length, BodyMaxLength, nameof(body));
+        CheckBody(body);
         if (replyTo is not null && (replyTo.ConversationId != conversationId || replyTo.Kind is not MessageKind.Text))
         {
             throw new ArgumentException("Only texts in the same conversation can be answered.", nameof(replyTo));
@@ -84,4 +92,23 @@ public sealed class Message : Entity
             AffectedUserIds = affectedUserIds,
             SentAt = now,
         };
+
+    internal void Edit(string body, long changeNumber, DateTimeOffset now)
+    {
+        CheckBody(body);
+        if (Kind is not MessageKind.Text)
+        {
+            throw new InvalidOperationException("Only texts can be edited.");
+        }
+
+        Body = body;
+        EditedAt = now;
+        ChangeNumber = changeNumber;
+    }
+
+    private static void CheckBody(string body)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(body);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(body.Length, BodyMaxLength, nameof(body));
+    }
 }

@@ -12,6 +12,8 @@ public interface IChatClient
 {
     Task MessageSent(MessageResponse message);
 
+    Task MessageEdited(MessageResponse message);
+
     Task ConversationAdded(ConversationAddedEvent added);
 
     Task ConversationRemoved(ConversationRemovedEvent removed);

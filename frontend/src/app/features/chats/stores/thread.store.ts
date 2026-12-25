@@ -43,6 +43,17 @@ export class ThreadStore {
     this.conversations.applyMessage(message);
   }
 
+  /** Shows a new text that was written on any device. */
+  receiveEdit(message: Message): void {
+    void this.threads.get(message.conversationId)?.receiveEdit(message);
+    this.conversations.applyEdit(message);
+  }
+
+  /** Call this after an interruption. Closed conversations catch up when they are opened again. */
+  expectChanges(): void {
+    this.threads.forEach((thread) => thread.expectChanges());
+  }
+
   /** Sends waiting messages now, because the server can probably be reached again. */
   resumeSending(): void {
     this.threads.forEach((thread) => thread.resumeSending());
@@ -53,6 +64,7 @@ export class ThreadStore {
     if (thread === undefined) {
       thread = new Thread(conversationId, this.chat, {
         sent: (message) => this.conversations.applyMessage(message),
+        edited: (message) => this.conversations.applyEdit(message),
         unsentChanged: () => this.saveUnsent(),
       });
       this.threads.set(conversationId, thread);

@@ -49,5 +49,7 @@ internal static class MessageMappings
                     replied.IsVisible ? replied.SenderName : null,
                     replied.IsVisible ? replied.Body : null))
                 .FirstOrDefault(),
-            message.SentAt);
+            message.SentAt,
+            message.EditedAt,
+            message.ChangeNumber);
 }

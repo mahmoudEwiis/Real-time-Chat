@@ -10,4 +10,10 @@ public static class MessageErrors
     /// <summary>Also used for messages of the system, and for those that the sender cannot see.</summary>
     public static readonly Error ReplyNotFound =
         Error.NotFound("messages.reply_not_found", "The message to reply to does not exist in this conversation.");
+
+    public static readonly Error NotFound =
+        Error.NotFound("messages.not_found", "The message does not exist in this conversation.");
+
+    public static readonly Error NotEditable =
+        Error.Forbidden("messages.not_editable", "You can only edit texts that you have written.");
 }

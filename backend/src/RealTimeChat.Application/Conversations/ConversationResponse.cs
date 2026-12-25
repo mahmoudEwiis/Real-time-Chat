@@ -46,6 +46,8 @@ public sealed record GroupResponse(
 /// <param name="AffectedUsers">The other people whom a change of the group was about.</param>
 /// <param name="ReplyTo">The message that this one answers, if there is one.</param>
 /// <param name="SentAt">When the server received it.</param>
+/// <param name="EditedAt">When the text was last edited, if it was.</param>
+/// <param name="ChangeNumber">Grows with every change, so the version with the highest one is the current one.</param>
 public sealed record MessageResponse(
     Guid Id,
     Guid ConversationId,
@@ -57,7 +59,9 @@ public sealed record MessageResponse(
     string Body,
     IReadOnlyList<AffectedUserResponse> AffectedUsers,
     RepliedMessageResponse? ReplyTo,
-    DateTimeOffset SentAt);
+    DateTimeOffset SentAt,
+    DateTimeOffset? EditedAt,
+    long ChangeNumber);
 
 /// <param name="Id">The user.</param>
 /// <param name="DisplayName">Their display name.</param>
