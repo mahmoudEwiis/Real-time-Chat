@@ -79,11 +79,11 @@ internal sealed class ConversationService(
         var conversations = OfUser(userId).Where(conversation =>
             conversation.LastMessageNumber > 0 || conversation.Name != null);
 
-        if (request.Cursor is not null && ConversationCursor.TryParse(request.Cursor, out var last))
+        if (request.Cursor is not null && TimeCursor.TryParse(request.Cursor, out var last))
         {
             conversations = conversations.Where(conversation => EF.Functions.LessThan(
                 ValueTuple.Create(conversation.LastActivityAt, conversation.Id),
-                ValueTuple.Create(last.LastActivityAt, last.Id)));
+                ValueTuple.Create(last.Time, last.Id)));
         }
 
         // One extra row tells whether there is another page.
@@ -100,7 +100,7 @@ internal sealed class ConversationService(
         }
 
         items.RemoveAt(request.Limit);
-        var cursor = new ConversationCursor(items[^1].LastActivityAt, items[^1].Id);
+        var cursor = new TimeCursor(items[^1].LastActivityAt, items[^1].Id);
         return new CursorPage<ConversationResponse>(items, cursor.ToString());
     }
 

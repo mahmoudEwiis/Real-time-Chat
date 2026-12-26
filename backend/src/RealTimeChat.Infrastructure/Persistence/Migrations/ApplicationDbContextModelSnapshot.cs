@@ -53,6 +53,15 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_roles_normalized_name");
 
                     b.ToTable("roles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("0199f000-0000-7000-8000-000000000001"),
+                            ConcurrencyStamp = "0199f000-0000-7000-8000-000000000001",
+                            Name = "administrator",
+                            NormalizedName = "ADMINISTRATOR"
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -546,11 +555,26 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("reporter_id");
 
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<Guid?>("ResolvedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resolved_by_id");
+
                     b.HasKey("Id")
                         .HasName("pk_reports");
 
                     b.HasIndex("ReportedUserId")
                         .HasDatabaseName("ix_reports_reported_user_id");
+
+                    b.HasIndex("ResolvedById")
+                        .HasDatabaseName("ix_reports_resolved_by_id");
+
+                    b.HasIndex("ReportedAt", "Id")
+                        .HasDatabaseName("ix_reports_open")
+                        .HasFilter("resolved_at IS NULL");
 
                     b.HasIndex("ReporterId", "MessageId")
                         .IsUnique()
@@ -561,6 +585,10 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_reports_reporter_id_reported_user_id")
                         .HasFilter("message_id IS NULL");
+
+                    b.HasIndex(new[] { "ReportedAt", "Id" }, "Resolved")
+                        .HasDatabaseName("ix_reports_resolved")
+                        .HasFilter("resolved_at IS NOT NULL");
 
                     b.ToTable("reports", (string)null);
                 });
@@ -672,6 +700,10 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text")
                         .HasColumnName("security_stamp");
+
+                    b.Property<DateTimeOffset?>("SuspendedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("suspended_at");
 
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean")
@@ -866,6 +898,12 @@ namespace RealTimeChat.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_reports_users_reporter_id");
+
+                    b.HasOne("RealTimeChat.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ResolvedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_reports_users_resolved_by_id");
                 });
 
             modelBuilder.Entity("RealTimeChat.Domain.Users.UserBlock", b =>

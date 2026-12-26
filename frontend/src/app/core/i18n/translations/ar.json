@@ -71,6 +71,7 @@
   "errors.auth.locked_out": "محاولات خاطئة كثيرة. حاول مرة أخرى بعد بضع دقائق.",
   "errors.auth.refresh_in_progress": "تم تجديد جلستك للتو. حاول مرة أخرى.",
   "errors.auth.session_not_found": "تم تسجيل الخروج من هذا الجهاز بالفعل.",
+  "errors.auth.suspended": "تم إيقاف هذا الحساب.",
   "errors.auth.user_name_taken": "اسم المستخدم هذا محجوز بالفعل.",
   "errors.conversations.blocked": "لا يمكنك مراسلة هذا الشخص.",
   "errors.conversations.not_found": "هذه المحادثة غير موجودة.",

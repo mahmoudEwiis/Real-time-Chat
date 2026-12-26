@@ -14,6 +14,9 @@ public static class AuthErrors
     public static readonly Error LockedOut =
         Error.Forbidden("auth.locked_out", "Too many failed attempts. Try again in a few minutes.");
 
+    public static readonly Error Suspended =
+        Error.Forbidden("auth.suspended", "An administrator has suspended this account.");
+
     public static readonly Error InvalidRefreshToken =
         Error.Unauthorized("auth.invalid_refresh_token", "The session has ended. Sign in again.");
 

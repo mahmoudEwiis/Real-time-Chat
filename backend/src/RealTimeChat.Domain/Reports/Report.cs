@@ -30,6 +30,11 @@ public sealed class Report : Entity
 
     public DateTimeOffset ReportedAt { get; private set; }
 
+    /// <summary>Null while no administrator has handled the report.</summary>
+    public DateTimeOffset? ResolvedAt { get; private set; }
+
+    public Guid? ResolvedById { get; private set; }
+
     public static Report AboutUser(
         Guid reporterId,
         Guid userId,
@@ -63,7 +68,23 @@ public sealed class Report : Entity
         return report;
     }
 
-    /// <summary>The reporter says it again, maybe differently. The latest version counts.</summary>
+    /// <summary>An administrator has handled it. The first one counts.</summary>
+    public void Resolve(Guid administratorId, DateTimeOffset now)
+    {
+        if (ResolvedAt is null)
+        {
+            ResolvedAt = now;
+            ResolvedById = administratorId;
+        }
+    }
+
+    public void Reopen()
+    {
+        ResolvedAt = null;
+        ResolvedById = null;
+    }
+
+    /// <summary>The reporter says it again, maybe differently. The latest version counts, and is open.</summary>
     public void Repeat(Message? message, ReportReason reason, string? details, DateTimeOffset now)
     {
         if (message?.Id != MessageId)
@@ -87,6 +108,7 @@ public sealed class Report : Entity
         Reason = reason;
         Details = details;
         ReportedAt = now;
+        Reopen();
     }
 
     private static void CheckReporter(Guid reporterId, Guid reportedUserId)

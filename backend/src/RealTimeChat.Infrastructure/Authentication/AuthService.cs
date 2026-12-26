@@ -67,6 +67,12 @@ internal sealed class AuthService(
             return AuthErrors.InvalidCredentials;
         }
 
+        // Only after the password, so that nobody else learns about it.
+        if (user.SuspendedAt is not null)
+        {
+            return AuthErrors.Suspended;
+        }
+
         await userManager.ResetAccessFailedCountAsync(user);
 
         var refreshToken = await sessions.StartAsync(user.Id, userAgent, cancellationToken);
@@ -83,7 +89,7 @@ internal sealed class AuthService(
 
         var user = await userManager.FindByIdAsync(rotation.Value.UserId.ToString());
 
-        return user is null ? AuthErrors.InvalidRefreshToken : await CreateTokensAsync(user, rotation.Value);
+        return user is null or { SuspendedAt: not null } ? AuthErrors.InvalidRefreshToken : await CreateTokensAsync(user, rotation.Value);
     }
 
     private async Task<AuthTokens> CreateTokensAsync(ApplicationUser user, IssuedRefreshToken refreshToken)

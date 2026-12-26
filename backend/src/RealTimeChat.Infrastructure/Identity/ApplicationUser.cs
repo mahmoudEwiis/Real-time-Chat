@@ -17,6 +17,9 @@ public sealed class ApplicationUser : IdentityUser<Guid>, IAuditable
     /// <summary>When the user was last connected. Only up to date while they are offline.</summary>
     public DateTimeOffset? LastSeenAt { get; set; }
 
+    /// <summary>Set while an administrator keeps the user from signing in.</summary>
+    public DateTimeOffset? SuspendedAt { get; set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset? UpdatedAt { get; private set; }

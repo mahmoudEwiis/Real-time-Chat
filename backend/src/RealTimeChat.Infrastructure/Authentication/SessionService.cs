@@ -73,7 +73,11 @@ internal sealed partial class SessionService(
     }
 
     public Task<bool> IsActiveAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken) =>
-        ActiveSessions(userId).AnyAsync(session => session.Id == sessionId, cancellationToken);
+        // A login that was already running can start a session after all others of the user have ended.
+        ActiveSessions(userId).AnyAsync(
+            session => session.Id == sessionId
+                && dbContext.Users.Any(user => user.Id == userId && user.SuspendedAt == null),
+            cancellationToken);
 
     public async Task<IReadOnlyList<SessionResponse>> ListAsync(
         Guid userId,
@@ -99,6 +103,9 @@ internal sealed partial class SessionService(
 
     public Task RevokeOthersAsync(Guid userId, Guid currentSessionId, CancellationToken cancellationToken) =>
         RevokeAsync(ActiveSessions(userId).Where(session => session.Id != currentSessionId), cancellationToken);
+
+    public Task RevokeAllAsync(Guid userId, CancellationToken cancellationToken) =>
+        RevokeAsync(ActiveSessions(userId), cancellationToken);
 
     public async Task LogoutAsync(string? refreshToken, CancellationToken cancellationToken)
     {

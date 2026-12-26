@@ -3,12 +3,14 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using RealTimeChat.Application.Administration;
 using RealTimeChat.Application.Authentication;
 using RealTimeChat.Application.Conversations;
 using RealTimeChat.Application.Presence;
 using RealTimeChat.Application.Reports;
 using RealTimeChat.Application.Storage;
 using RealTimeChat.Application.Users;
+using RealTimeChat.Infrastructure.Administration;
 using RealTimeChat.Infrastructure.Authentication;
 using RealTimeChat.Infrastructure.Conversations;
 using RealTimeChat.Infrastructure.Identity;
@@ -67,6 +69,10 @@ public static class DependencyInjection
         services.AddScoped<IReceiptService, ReceiptService>();
         services.AddScoped<ITypingService, TypingService>();
         services.AddScoped<IReportService, ReportService>();
+
+        services.AddOptions<AdministrationOptions>().BindConfiguration(AdministrationOptions.SectionName);
+        services.AddScoped<IAdministrationService, AdministrationService>();
+        services.AddScoped<AdministratorSetup>();
 
         services.AddOptions<PresenceOptions>()
             .BindConfiguration(PresenceOptions.SectionName)

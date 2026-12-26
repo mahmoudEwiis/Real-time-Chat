@@ -1,4 +1,5 @@
 using FluentValidation;
+using RealTimeChat.Application.Common;
 
 namespace RealTimeChat.Application.Conversations;
 
@@ -11,7 +12,7 @@ internal sealed class ListConversationsRequestValidator : AbstractValidator<List
     public ListConversationsRequestValidator()
     {
         RuleFor(request => request.Cursor)
-            .Must(cursor => cursor is null || ConversationCursor.TryParse(cursor, out _))
+            .Must(cursor => cursor is null || TimeCursor.TryParse(cursor, out _))
             .WithMessage("Use the cursor of the previous page.");
         RuleFor(request => request.Limit).InclusiveBetween(1, 50);
     }

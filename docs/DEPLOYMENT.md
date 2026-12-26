@@ -38,6 +38,15 @@ Environment variables; two underscores separate a section from its setting.
 | `Jwt__SigningKey`                   | At least 32 random characters. Required.                              |
 | `Database__MigrateOnStart`          | `true` updates the database when the API starts.                      |
 | `ReverseProxy__ClientAddressHeader` | Header with the client's address. Only for a proxy that overwrites it. |
+| `Administration__UserNames`         | User names of all administrators, separated by commas. See below.     |
 | `Storage__RootPath`                 | Folder for uploaded files. Put it on a volume to keep them.           |
 
 `backend/.env.example` lists the optional ones.
+
+### Administrators
+
+Administrators read reports and suspend accounts. Register the account first, then add its user name
+to `Administration__UserNames` and restart. Do not add a name that nobody has registered: whoever
+takes it would become an administrator at the next start. The setting is the complete list, so
+removing a name takes the role away and signs that user out. An empty value removes everybody, and
+without the setting nothing changes.

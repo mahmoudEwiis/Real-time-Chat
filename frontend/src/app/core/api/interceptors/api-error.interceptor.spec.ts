@@ -63,6 +63,7 @@ describe('API errors', () => {
     'auth.locked_out',
     'auth.refresh_in_progress',
     'auth.session_not_found',
+    'auth.suspended',
     'auth.user_name_taken',
     'rate_limited',
     'users.invalid_avatar',

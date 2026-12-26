@@ -12,5 +12,5 @@ internal static class UserMappings
     public static UserResponse ToResponse(this ApplicationUser user) =>
         new(user.Id, user.UserName!, user.DisplayName, user.Email!, user.Bio, GetAvatarUrl(user.AvatarId));
 
-    private static string? GetAvatarUrl(Guid? avatarId) => avatarId is null ? null : $"/api/avatars/{avatarId}";
+    public static string? GetAvatarUrl(Guid? avatarId) => avatarId is null ? null : $"/api/avatars/{avatarId}";
 }

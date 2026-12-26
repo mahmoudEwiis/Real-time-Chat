@@ -71,6 +71,7 @@
   "errors.auth.locked_out": "Too many failed attempts. Try again in a few minutes.",
   "errors.auth.refresh_in_progress": "Your session was just refreshed. Try again.",
   "errors.auth.session_not_found": "This device is already signed out.",
+  "errors.auth.suspended": "This account has been suspended.",
   "errors.auth.user_name_taken": "This user name is already taken.",
   "errors.conversations.blocked": "You cannot write to this person.",
   "errors.conversations.not_found": "This conversation does not exist.",

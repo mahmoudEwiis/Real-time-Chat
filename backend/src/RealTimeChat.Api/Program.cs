@@ -10,6 +10,7 @@ using RealTimeChat.Api.RealTime;
 using RealTimeChat.Api.Validation;
 using RealTimeChat.Application;
 using RealTimeChat.Infrastructure;
+using RealTimeChat.Infrastructure.Administration;
 using RealTimeChat.Infrastructure.Persistence;
 using Scalar.AspNetCore;
 
@@ -65,4 +66,5 @@ app.MapHealthChecks("/health/ready").AllowAnonymous();
 app.MapClientApp();
 
 await app.Services.MigrateDatabaseIfConfiguredAsync();
+await app.Services.SetUpAdministratorsAsync();
 await app.RunAsync();
