@@ -1,0 +1,46 @@
+# Runs the whole project on one computer: "docker compose up --build". See docs/DEPLOYMENT.md.
+name: realtime-chat
+
+services:
+  app:
+    build: .
+    image: realtime-chat
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Database: "Host=database;Database=realtimechat;Username=realtimechat;Password=${DATABASE_PASSWORD:?Set it in .env}"
+      Database__MigrateOnStart: "true"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set it in .env}
+      Administration__UserNames: ${ADMINISTRATORS:-}
+      ReverseProxy__ClientAddressHeader: ${CLIENT_ADDRESS_HEADER:-}
+    ports:
+      # Only this computer can connect. Others need https, so they have to come through a proxy.
+      - "127.0.0.1:${PORT:-8080}:8080"
+    volumes:
+      - uploads:/app/uploads
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # Not published: only the application can reach it.
+  database:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: realtimechat
+      POSTGRES_USER: realtimechat
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set it in .env}
+    volumes:
+      # Since version 18 the data is in a folder per version below this one.
+      - database:/var/lib/postgresql
+    healthcheck:
+      # Over the network, because the server only accepts local connections while it is being set up.
+      test: [CMD, pg_isready, --host=127.0.0.1, --username=realtimechat, --dbname=realtimechat]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  database:
+  uploads:

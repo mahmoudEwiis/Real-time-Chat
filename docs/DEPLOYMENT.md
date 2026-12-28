@@ -3,6 +3,33 @@
 One container serves the web application and the API. They share an origin, which the refresh token
 cookie depends on, so the frontend needs no address of the API and the API needs no CORS.
 
+## Docker Compose
+
+Runs the application together with its own PostgreSQL. It needs only
+[Docker](https://docs.docker.com/get-started/get-docker/), no .NET, Node or database.
+
+1. Copy `.env.example` to `.env` and fill in the two secrets.
+2. Run `docker compose up --build --detach`. The first build takes several minutes.
+3. Open <http://localhost:8080>.
+
+`docker compose logs app` shows what the API reports, and `docker compose down` stops everything.
+The database and the uploaded files are in volumes, so they survive that and every update.
+`docker compose down --volumes` deletes them for good.
+
+The variables in this `.env` have shorter names than the settings below; `compose.yaml` assigns
+them. `ADMINISTRATORS` is always the complete list here: without it nobody is an administrator.
+
+### On a server
+
+Only the computer itself can connect to the port. For others, put a proxy with https on the same
+computer, such as [Caddy](https://caddyserver.com/docs/quick-starts/reverse-proxy). It has to pass on
+WebSockets. Browsers do not keep people signed in without https. Set `CLIENT_ADDRESS_HEADER` to the
+header in which the proxy sends the client's address; otherwise all people share the limit for
+signing in.
+
+Back up both volumes. A new major version of PostgreSQL cannot read the data of an older one, so it
+has to be exported and imported again.
+
 ## Free hosting: Render and Neon
 
 This is meant for trying the project out, not for real use; see the limits below.

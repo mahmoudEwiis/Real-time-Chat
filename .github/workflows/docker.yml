@@ -3,9 +3,9 @@ name: Docker
 on:
   push:
     branches: [main]
-    paths: [backend/**, frontend/**, .editorconfig, Dockerfile, .dockerignore, .github/workflows/docker.yml]
+    paths: [backend/**, frontend/**, .editorconfig, .env.example, Dockerfile, .dockerignore, compose.yaml, .github/workflows/docker.yml]
   pull_request:
-    paths: [backend/**, frontend/**, .editorconfig, Dockerfile, .dockerignore, .github/workflows/docker.yml]
+    paths: [backend/**, frontend/**, .editorconfig, .env.example, Dockerfile, .dockerignore, compose.yaml, .github/workflows/docker.yml]
 
 permissions:
   contents: read
@@ -15,34 +15,47 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  image:
+  compose:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:18
-        env:
-          POSTGRES_DB: realtimechat
-          POSTGRES_PASSWORD: ci-only
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
+    env:
+      APP: http://localhost:8080
+    defaults:
+      run:
+        # Unlike the default, also fails when a command before a pipe fails.
+        shell: bash
     steps:
       - uses: actions/checkout@v7
-      - run: docker build --tag realtime-chat .
-      - name: Start it on an empty database
-        run: >-
-          docker run --detach --name app --network host
-          --env "ConnectionStrings__Database=Host=localhost;Database=realtimechat;Username=postgres;Password=ci-only"
-          --env Jwt__SigningKey=ci-only-signing-key-0123456789-0123456789
-          --env Database__MigrateOnStart=true
-          realtime-chat
-      - name: Check the API and the web application
+      - name: Fill in the secrets as described in the example
         run: |
-          curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors localhost:8080/health/ready
-          curl --fail --silent --show-error localhost:8080/chats | grep "<app-root>"
+          sed --expression "s/^DATABASE_PASSWORD=$/&$(openssl rand -hex 24)/" \
+            --expression "s/^JWT_SIGNING_KEY=$/&$(openssl rand -hex 32)/" .env.example > .env
+      - run: docker compose build
+      - name: Start it on an empty database
+        run: |
+          docker compose up --detach
+          curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors "$APP/health/ready"
+      - name: Check the web application and an upload
+        run: |
+          curl --fail --silent --show-error "$APP/chats" | grep "<app-root>"
+
+          curl --fail --silent --show-error --output /dev/null --json \
+            '{"userName":"docker","displayName":"Docker","email":"docker@example.com","password":"ci-only-password"}' \
+            "$APP/api/auth/register"
+          token=$(curl --fail --silent --show-error \
+            --json '{"login":"docker","password":"ci-only-password"}' "$APP/api/auth/login" | jq --raw-output .accessToken)
+          echo "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" \
+            | base64 --decode > avatar.png
+          avatar=$(curl --fail --silent --show-error --request PUT --header "Authorization: Bearer $token" \
+            --form "file=@avatar.png;type=image/png" "$APP/api/users/me/avatar" | jq --raw-output .avatarUrl)
+          echo "AVATAR=$avatar" >> "$GITHUB_ENV"
+      - name: Check that data survives new containers
+        run: |
+          docker compose down
+          docker compose up --detach
+          curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors "$APP/health/ready"
+          curl --fail --silent --show-error --output /dev/null "$APP$AVATAR"
+          curl --fail --silent --show-error --output /dev/null \
+            --json '{"login":"docker","password":"ci-only-password"}' "$APP/api/auth/login"
       - if: failure()
-        run: docker logs app
+        run: docker compose logs
