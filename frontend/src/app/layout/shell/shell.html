@@ -15,7 +15,7 @@
       <ul
         class="flex justify-around md:h-full md:flex-col md:items-center md:justify-start md:gap-2"
       >
-        @for (link of links; track link.path) {
+        @for (link of links(); track link.path) {
           <!-- On large screens, everything except the chats is at the bottom. -->
           <li class="md:nth-2:mt-auto">
             <a

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { signedInGuard, signedOutGuard } from './core/auth/guards/auth.guards';
+import { administratorGuard, signedInGuard, signedOutGuard } from './core/auth/guards/auth.guards';
 import { TranslationKey } from './core/i18n/models/translation.models';
 
 export const routes: Routes = [
@@ -94,6 +94,15 @@ export const routes: Routes = [
             ],
           },
         ],
+      },
+      {
+        path: 'administration',
+        title: 'administration.title' satisfies TranslationKey,
+        canActivate: [administratorGuard],
+        loadComponent: () =>
+          import('./features/administration/pages/reports/reports').then(
+            (module) => module.Reports,
+          ),
       },
       {
         path: 'profile',

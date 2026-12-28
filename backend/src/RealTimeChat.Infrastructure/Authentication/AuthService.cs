@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using RealTimeChat.Application.Administration;
 using RealTimeChat.Application.Authentication;
 using RealTimeChat.Application.Users;
 using RealTimeChat.Domain.Common;
@@ -98,7 +99,11 @@ internal sealed class AuthService(
         var accessToken = accessTokenIssuer.Issue(user.Id, refreshToken.SessionId, user.UserName!, roles);
 
         return new AuthTokens(
-            new LoginResponse(accessToken.Value, accessToken.ExpiresAt, user.ToResponse()),
+            new LoginResponse(
+                accessToken.Value,
+                accessToken.ExpiresAt,
+                roles.Contains(Roles.Administrator),
+                user.ToResponse()),
             refreshToken.Value,
             refreshToken.ExpiresAt);
     }

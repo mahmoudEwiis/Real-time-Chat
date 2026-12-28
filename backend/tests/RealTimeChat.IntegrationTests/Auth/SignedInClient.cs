@@ -37,11 +37,12 @@ internal sealed class SignedInClient : IDisposable
     public Task<HttpResponseMessage> RefreshAsync() =>
         Http.PostAsync("/api/auth/refresh", content: null, TestContext.Current.CancellationToken);
 
-    public async Task UseTokenAsync(HttpResponseMessage response)
+    public async Task<LoginResponse> UseTokenAsync(HttpResponseMessage response)
     {
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<LoginResponse>(TestContext.Current.CancellationToken);
         Http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body!.AccessToken);
+        return body;
     }
 
     private Guid ReadId(string claim) => Guid.Parse(

@@ -31,6 +31,7 @@ export class AuthStore {
   /** Why the session of an earlier visit could not be continued, although it may still exist. */
   readonly restoreError = this.restoreFailure.asReadonly();
   readonly isSignedIn = computed(() => this.current() !== null);
+  readonly isAdministrator = computed(() => this.current()?.isAdministrator === true);
 
   constructor() {
     this.window?.addEventListener('storage', (event) => {

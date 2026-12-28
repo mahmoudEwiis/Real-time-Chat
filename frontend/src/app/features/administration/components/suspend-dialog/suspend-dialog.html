@@ -1,0 +1,12 @@
+<app-dialog [heading]="t('administration.suspend_title', { name: user()?.displayName ?? '' })">
+  <div class="grid gap-3">
+    <p>{{ t('administration.suspend_text') }}</p>
+    <app-error-message [error]="error()" />
+    <button type="button" class="button-primary" [disabled]="busy()" (click)="confirm()">
+      {{ t('administration.suspend') }}
+    </button>
+    <button type="button" class="button-secondary" #cancel (click)="dialog().close()">
+      {{ t('administration.cancel') }}
+    </button>
+  </div>
+</app-dialog>

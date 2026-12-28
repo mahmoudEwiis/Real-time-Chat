@@ -9,6 +9,8 @@ export interface User {
 
 export interface Session {
   readonly accessToken: string;
+  /** Only decides what the application shows. The API checks the access token. */
+  readonly isAdministrator: boolean;
   readonly user: User;
 }
 

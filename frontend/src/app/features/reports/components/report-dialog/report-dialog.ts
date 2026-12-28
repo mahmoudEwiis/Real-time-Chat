@@ -11,24 +11,16 @@ import {
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ErrorMessage } from '../../../../core/api/components/error-message/error-message';
-import { TranslationKey } from '../../../../core/i18n/models/translation.models';
 import { I18nService } from '../../../../core/i18n/services/i18n.service';
 import { Dialog } from '../../../../shared/components/dialog/dialog';
 import {
   REPORT_DETAILS_MAX_LENGTH,
   REPORT_REASONS,
+  REPORT_REASON_LABELS,
   ReportReason,
   ReportTarget,
 } from '../../models/report.models';
 import { ReportService } from '../../services/report.service';
-
-const REASON_LABELS: Readonly<Record<ReportReason, TranslationKey>> = {
-  spam: 'reports.spam',
-  harassment: 'reports.harassment',
-  inappropriate: 'reports.inappropriate',
-  impersonation: 'reports.impersonation',
-  other: 'reports.other',
-};
 
 /** Asks why the user reports a message or a person, and says when the report has arrived. */
 @Component({
@@ -48,7 +40,7 @@ export class ReportDialog {
   protected readonly dialog = viewChild.required(Dialog);
   protected readonly reasons = REPORT_REASONS.map((value) => ({
     value,
-    label: REASON_LABELS[value],
+    label: REPORT_REASON_LABELS[value],
   }));
   protected readonly maxLength = REPORT_DETAILS_MAX_LENGTH;
 

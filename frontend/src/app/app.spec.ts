@@ -40,10 +40,10 @@ describe('App', () => {
 
   const next = (url: string) => vi.waitFor(() => server.expectOne(url));
 
-  async function signIn() {
+  async function signIn(isAdministrator = false) {
     const login = TestBed.inject(AuthStore).login({ login: 'sara', password: 'test' });
     const user = { id: '1', userName: 'sara', displayName: 'سارة' };
-    (await next('/api/auth/login')).flush({ accessToken: 'token', user });
+    (await next('/api/auth/login')).flush({ accessToken: 'token', isAdministrator, user });
     await login;
   }
 
@@ -72,6 +72,7 @@ describe('App', () => {
     ['/unknown', '/chats'],
     ['/login', '/chats'],
     ['/register?returnUrl=%2Fsettings', '/settings'],
+    ['/administration', '/chats'],
   ])('takes a signed-in user from %s to %s', async (url, expected) => {
     await signIn();
 
@@ -106,6 +107,23 @@ describe('App', () => {
     await vi.waitFor(() => expect(current()).toBe(en['settings.title']));
     await stable();
     expect(document.activeElement?.tagName).toBe('MAIN');
+  });
+
+  it('shows the administration to administrators only', async () => {
+    const link = (page: HTMLElement) => page.querySelector('nav a[href="/administration"]');
+    await signIn();
+    const { page, stable } = await open('/settings');
+    expect(link(page)).toBeNull();
+
+    await signIn(true);
+    await stable();
+    expect(link(page)).not.toBeNull();
+    await router.navigateByUrl('/administration');
+    expect(router.url).toBe('/administration');
+    (await next('/api/administration/reports?status=open')).flush({ items: [], nextCursor: null });
+    await vi.waitFor(() =>
+      expect(page.querySelector('main')?.textContent).toContain(en['administration.nothing_open']),
+    );
   });
 
   function signOut(page: HTMLElement) {

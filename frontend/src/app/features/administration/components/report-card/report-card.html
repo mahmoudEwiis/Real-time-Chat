@@ -1,0 +1,111 @@
+<article class="card grid grid-cols-1 gap-4" [attr.aria-labelledby]="'report-' + report().id">
+  <header class="flex items-center gap-3">
+    <app-avatar
+      class="size-11"
+      [name]="user().profile.displayName"
+      [url]="user().profile.avatarUrl"
+    />
+    <div class="min-w-0 flex-1">
+      <h2
+        class="truncate font-semibold outline-none"
+        tabindex="-1"
+        [id]="'report-' + report().id"
+        #heading
+      >
+        <bdi>{{ user().profile.displayName }}</bdi>
+      </h2>
+      <p class="truncate text-sm text-ink-muted">
+        <bdi dir="ltr">&#64;{{ user().profile.userName }}</bdi>
+      </p>
+    </div>
+    @if (user().suspendedAt) {
+      <span
+        class="shrink-0 rounded-full border border-danger px-2.5 py-0.5 text-sm font-medium text-danger"
+        >{{ t('administration.suspended') }}</span
+      >
+    }
+  </header>
+
+  <div class="grid gap-1">
+    <p class="flex items-baseline justify-between gap-3">
+      <strong class="font-medium">{{ reason() }}</strong>
+      <time class="shrink-0 text-sm text-ink-muted" [attr.datetime]="report().reportedAt">{{
+        time()
+      }}</time>
+    </p>
+    @if (hasOtherReports()) {
+      <p class="text-sm text-ink-muted">
+        {{ t('administration.open_reports', { count: user().openReports }) }}
+      </p>
+    }
+  </div>
+
+  @if (report().message; as message) {
+    <div class="grid gap-1">
+      <h3 class="text-sm font-medium text-ink-muted">{{ t('administration.about_message') }}</h3>
+      @if (message.body) {
+        <!-- Spaces in the template would be shown as well. -->
+        <blockquote
+          class="rounded-lg bg-canvas px-3 py-2 wrap-anywhere whitespace-pre-wrap"
+          dir="auto"
+          [textContent]="message.body"
+        ></blockquote>
+      } @else {
+        <p>{{ t('administration.only_attachments') }}</p>
+      }
+    </div>
+  } @else {
+    <p>{{ t('administration.about_person') }}</p>
+  }
+
+  @if (report().details; as details) {
+    <div class="grid gap-1">
+      <h3 class="text-sm font-medium text-ink-muted">{{ t('administration.details') }}</h3>
+      <p><bdi class="wrap-anywhere whitespace-pre-wrap" [textContent]="details"></bdi></p>
+    </div>
+  }
+
+  <div class="grid gap-1 text-sm text-ink-muted">
+    <p class="wrap-anywhere">
+      {{ t('administration.reported_by') }}
+      <bdi>{{ report().reporter.displayName }}</bdi> (<bdi dir="ltr"
+        >&#64;{{ report().reporter.userName }}</bdi
+      >)
+    </p>
+    @if (resolution(); as text) {
+      <p>{{ text }}</p>
+    }
+  </div>
+
+  <app-error-message [error]="error()" />
+  <div class="flex flex-wrap gap-3">
+    @if (report().resolution) {
+      <button type="button" class="button-secondary" [disabled]="busy()" (click)="reopen.emit()">
+        {{ t('administration.reopen') }}
+      </button>
+    } @else {
+      <button type="button" class="button-primary" [disabled]="busy()" (click)="resolve.emit()">
+        {{ t('administration.resolve') }}
+      </button>
+    }
+    @if (user().suspendedAt) {
+      <button
+        type="button"
+        class="button-secondary"
+        [disabled]="busy()"
+        (click)="endSuspension.emit()"
+      >
+        {{ t('administration.end_suspension') }}
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="button-secondary"
+        [disabled]="busy()"
+        (click)="startSuspension.emit()"
+      >
+        {{ t('administration.suspend') }}
+      </button>
+    }
+  </div>
+</article>

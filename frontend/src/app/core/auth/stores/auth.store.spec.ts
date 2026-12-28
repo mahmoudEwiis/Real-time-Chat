@@ -33,7 +33,7 @@ describe('Authentication', () => {
 
   function session(accessToken: string, userId = 'sara'): Session {
     const user = { id: userId, userName: userId, displayName: userId, email: `${userId}@test` };
-    return { accessToken, user: { ...user, bio: null, avatarUrl: null } };
+    return { accessToken, isAdministrator: false, user: { ...user, bio: null, avatarUrl: null } };
   }
 
   /** Lets promise chains continue until they send their next request. */

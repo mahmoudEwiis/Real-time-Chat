@@ -1,3 +1,5 @@
+import { TranslationKey } from '../../../core/i18n/models/translation.models';
+
 /** The same ones as in the API. */
 export const REPORT_REASONS = [
   'spam',
@@ -8,6 +10,14 @@ export const REPORT_REASONS = [
 ] as const;
 
 export type ReportReason = (typeof REPORT_REASONS)[number];
+
+export const REPORT_REASON_LABELS: Readonly<Record<ReportReason, TranslationKey>> = {
+  spam: 'reports.spam',
+  harassment: 'reports.harassment',
+  inappropriate: 'reports.inappropriate',
+  impersonation: 'reports.impersonation',
+  other: 'reports.other',
+};
 
 /** The same limit as in the API. */
 export const REPORT_DETAILS_MAX_LENGTH = 1000;
