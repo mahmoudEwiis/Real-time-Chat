@@ -22,7 +22,11 @@ internal sealed class AvatarService(ApplicationDbContext dbContext, IFileStorage
         await using var avatar = original.Draw(Size, Size);
 
         var avatarId = Guid.NewGuid();
-        await storage.SaveAsync(GetKey(avatarId), avatar, cancellationToken);
+        var saved = await storage.SaveAsync(GetKey(avatarId), avatar, cancellationToken);
+        if (!saved.IsSuccess)
+        {
+            return saved.Error;
+        }
 
         return await ReplaceAsync(userId, avatarId, cancellationToken);
     }

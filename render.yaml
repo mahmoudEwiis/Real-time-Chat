@@ -17,5 +17,8 @@ services:
       # Requests come through Cloudflare, which sets this header itself.
       - key: ReverseProxy__ClientAddressHeader
         value: CF-Connecting-IP
+      # The disk of the free plan is empty after every restart.
+      - key: Storage__Provider
+        value: Database
       - key: PORT
         value: "8080"

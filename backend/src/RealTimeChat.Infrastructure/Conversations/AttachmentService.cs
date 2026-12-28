@@ -88,7 +88,11 @@ internal sealed class AttachmentService(
         // find a file without a row.
         dbContext.Attachments.Add(attachment);
         await dbContext.SaveChangesAsync(cancellationToken);
-        await storage.SaveAsync(AttachmentCleaner.GetKey(attachment.Id), content, cancellationToken);
+        var saved = await storage.SaveAsync(AttachmentCleaner.GetKey(attachment.Id), content, cancellationToken);
+        if (!saved.IsSuccess)
+        {
+            return saved.Error;
+        }
 
         return new AttachmentResponse(
             attachment.Id,

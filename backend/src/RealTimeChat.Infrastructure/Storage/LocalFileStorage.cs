@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using RealTimeChat.Application.Storage;
+using RealTimeChat.Domain.Common;
 
 namespace RealTimeChat.Infrastructure.Storage;
 
@@ -9,13 +10,15 @@ public sealed class LocalFileStorage(IOptions<StorageOptions> options, IHostEnvi
     private readonly string _root = Path.TrimEndingDirectorySeparator(
         Path.GetFullPath(options.Value.RootPath, environment.ContentRootPath));
 
-    public async Task SaveAsync(string key, Stream content, CancellationToken cancellationToken)
+    public async Task<Result> SaveAsync(string key, Stream content, CancellationToken cancellationToken)
     {
         var path = GetPath(key);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
         await using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true);
         await content.CopyToAsync(file, cancellationToken);
+
+        return Result.Success();
     }
 
     public Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken)

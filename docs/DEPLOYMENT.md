@@ -51,8 +51,9 @@ Every push to `main` is deployed automatically.
 ### Limits of the free plans
 
 - The service sleeps after 15 minutes without traffic. The next visitor waits until it has started.
-- Uploaded pictures and files are lost whenever the service sleeps, restarts or is updated, because
-  they are stored on its disk. Messages and accounts are in the database and stay.
+- Neon stores up to 1 GB for each project, and refuses changes above that. Render loses the files on
+  its disk with every restart, so pictures and files are in the database too, and may take 500 MB of
+  it together. After that, new files are refused, but messages still work.
 - Run one instance only: presence and live messages are kept in memory.
 
 ## Settings
@@ -67,6 +68,8 @@ Environment variables; two underscores separate a section from its setting.
 | `ReverseProxy__ClientAddressHeader` | Header with the client's address. Only for a proxy that overwrites it. |
 | `Administration__UserNames`         | User names of all administrators, separated by commas. See below.     |
 | `Storage__RootPath`                 | Folder for uploaded files. Put it on a volume to keep them.           |
+| `Storage__Provider`                 | `Folder` (default) or `Database`. Changing it does not move files.    |
+| `Storage__DatabaseLimitMegabytes`   | Space for all files together in the database. 500 by default.         |
 
 `backend/.env.example` lists the optional ones.
 

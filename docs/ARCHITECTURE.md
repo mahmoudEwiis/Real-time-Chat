@@ -1,7 +1,8 @@
 # Architecture
 
 One server process serves the web application, the API and the live connections. PostgreSQL stores
-everything except uploaded files, which are in a folder.
+everything except uploaded files, which are in a folder or, if the host has no lasting disk, in the
+database too.
 
 ```mermaid
 flowchart LR
@@ -139,7 +140,11 @@ and never opened by the browser on our address.
 Attachments can only be loaded by members of the conversation. Profile pictures are public, but have
 addresses that cannot be guessed.
 
-`IFileStorage` is the only code that knows where files are. Storing them elsewhere needs one new class.
+`IFileStorage` is the only code that knows where files are, so another place needs one new class. There
+are two: a folder, and a table for hosts whose disk is empty after a restart. The table is read in
+parts of 1 MB, so that large downloads need little memory and a slow one does not occupy a database
+connection. All files together have a limit there, because a full database could not store messages
+either.
 
 ## Protection against misuse
 

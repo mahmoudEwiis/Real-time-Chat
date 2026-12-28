@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using RealTimeChat.Application.Administration;
 using RealTimeChat.Application.Authentication;
 using RealTimeChat.Application.Conversations;
@@ -86,7 +87,12 @@ public static class DependencyInjection
             .BindConfiguration(StorageOptions.SectionName)
             .ValidateDataAnnotations()
             .ValidateOnStart();
-        services.AddSingleton<IFileStorage, LocalFileStorage>();
+        services.AddSingleton<LocalFileStorage>();
+        services.AddScoped<DatabaseFileStorage>();
+        services.AddScoped<IFileStorage>(provider =>
+            provider.GetRequiredService<IOptions<StorageOptions>>().Value.Provider is StorageProvider.Database
+                ? provider.GetRequiredService<DatabaseFileStorage>()
+                : provider.GetRequiredService<LocalFileStorage>());
         services.AddScoped<SessionService>();
         services.AddScoped<ISessionService>(provider => provider.GetRequiredService<SessionService>());
 

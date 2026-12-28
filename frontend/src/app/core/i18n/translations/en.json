@@ -122,6 +122,7 @@
   "errors.rate_limited": "Too many requests. Wait a moment and try again.",
   "errors.reports.own": "You cannot report yourself or your own messages.",
   "errors.server": "Something went wrong on our side. Try again later.",
+  "errors.storage.full": "There is no space for more files at the moment. You can still send messages.",
   "errors.unauthorized": "Sign in to continue.",
   "errors.unknown": "Something went wrong. Try again.",
   "errors.users.cannot_block_self": "You cannot block yourself.",
